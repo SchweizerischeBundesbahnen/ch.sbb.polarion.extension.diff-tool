@@ -39,7 +39,7 @@ class DiffToolRestApplicationTest {
             assertNotNull(DiffToolRestApplication.getExecutionService());
             assertNotNull(DiffToolRestApplication.getExecutionMonitor());
         } finally {
-            NamedSettingsRegistry.INSTANCE.getAll().clear();
+            NamedSettingsRegistry.INSTANCE.clear();
         }
     }
 

@@ -775,7 +775,7 @@ class PolarionServiceTest {
 
             assertFalse(polarionService.userAuthorizedForMerge("projectId"));
         } finally {
-            NamedSettingsRegistry.INSTANCE.getAll().clear();
+            NamedSettingsRegistry.INSTANCE.clear();
         }
     }
 
@@ -795,7 +795,7 @@ class PolarionServiceTest {
 
             assertTrue(polarionService.userAuthorizedForMerge("projectId"));
         } finally {
-            NamedSettingsRegistry.INSTANCE.getAll().clear();
+            NamedSettingsRegistry.INSTANCE.clear();
         }
     }
 
@@ -824,7 +824,7 @@ class PolarionServiceTest {
 
             assertTrue(polarionService.userAuthorizedForMerge("projectId"));
         } finally {
-            NamedSettingsRegistry.INSTANCE.getAll().clear();
+            NamedSettingsRegistry.INSTANCE.clear();
         }
     }
 

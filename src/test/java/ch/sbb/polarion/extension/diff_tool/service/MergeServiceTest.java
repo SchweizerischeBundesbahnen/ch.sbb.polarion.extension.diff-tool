@@ -111,7 +111,7 @@ class MergeServiceTest {
     @AfterEach
     void tearDown() {
         // Unregister our mock settings
-        NamedSettingsRegistry.INSTANCE.getAll().clear();
+        NamedSettingsRegistry.INSTANCE.clear();
     }
 
     @Test
