@@ -62,6 +62,6 @@ public class TestUtils {
     }
 
     public void clearSettings() {
-        NamedSettingsRegistry.INSTANCE.getAll().clear();
+        NamedSettingsRegistry.INSTANCE.clear();
     }
 }

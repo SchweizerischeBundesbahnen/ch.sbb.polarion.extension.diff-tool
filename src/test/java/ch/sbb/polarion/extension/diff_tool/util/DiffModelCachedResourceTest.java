@@ -64,7 +64,7 @@ class DiffModelCachedResourceTest {
         mockedScopeUtils.close();
 
         // Unregister our mock settings
-        NamedSettingsRegistry.INSTANCE.getAll().clear();
+        NamedSettingsRegistry.INSTANCE.clear();
 
         // Clear the cache between tests
         clearCache();
@@ -150,7 +150,7 @@ class DiffModelCachedResourceTest {
 
         try {
             // Replace the mock in the registry
-            NamedSettingsRegistry.INSTANCE.getAll().clear();
+            NamedSettingsRegistry.INSTANCE.clear();
             NamedSettingsRegistry.INSTANCE.register(List.of(testMock));
 
             // Execute concurrent get requests
@@ -182,7 +182,7 @@ class DiffModelCachedResourceTest {
             assertEquals(1, loadCounter.get(), "Model should be loaded only once");
         } finally {
             // Unregister our mock settings
-            NamedSettingsRegistry.INSTANCE.getAll().clear();
+            NamedSettingsRegistry.INSTANCE.clear();
 
             executorService.shutdownNow(); // Ensure executor is shut down
         }

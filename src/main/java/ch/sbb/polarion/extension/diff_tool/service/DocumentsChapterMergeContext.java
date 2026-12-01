@@ -18,7 +18,6 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.NotNull;
-import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -165,12 +164,12 @@ public final class DocumentsChapterMergeContext extends SettingsAwareMergeContex
     }
 
     @Override
-    public @NonNull Map<String, IWorkItem> getItemMapping() {
+    public @NotNull Map<String, IWorkItem> getItemMapping() {
         return itemMapping;
     }
 
     @Override
-    public @NonNull Map<String, String> getCommentIdMapping() {
+    public @NotNull Map<String, String> getCommentIdMapping() {
         return commentIdMapping;
     }
 }

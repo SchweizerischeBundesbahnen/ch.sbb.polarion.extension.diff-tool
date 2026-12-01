@@ -96,7 +96,7 @@ class BaseFormExtensionTest {
         polarionServiceMockedConstruction.close();
         mockScopeUtils.close();
 
-        NamedSettingsRegistry.INSTANCE.getAll().clear();
+        NamedSettingsRegistry.INSTANCE.clear();
     }
 
     @Test
