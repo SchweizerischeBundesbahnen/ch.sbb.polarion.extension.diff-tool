@@ -36,7 +36,7 @@ import com.polarion.alm.shared.dle.compare.DleWorkItemsComparator;
 import com.polarion.alm.shared.dle.compare.DleWorkitemsMatcher;
 import com.polarion.alm.shared.dle.compare.merge.DuplicateWorkItemAction;
 import com.polarion.alm.tracker.internal.model.HyperlinkStruct;
-import com.polarion.alm.tracker.internal.model.IInternalWorkItem;
+import com.polarion.alm.tracker.ipi.model.IInternalWorkItem;
 import com.polarion.alm.tracker.internal.model.LinkRoleOpt;
 import com.polarion.alm.tracker.internal.model.TestSteps;
 import com.polarion.alm.tracker.internal.model.module.Module;

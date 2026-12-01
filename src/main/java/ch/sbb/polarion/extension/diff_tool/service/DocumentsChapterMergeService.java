@@ -15,7 +15,7 @@ import ch.sbb.polarion.extension.diff_tool.service.DocumentsChapterMergeContext.
 import ch.sbb.polarion.extension.diff_tool.util.CommentUtils;
 import com.polarion.alm.projects.model.IUniqueObject;
 import com.polarion.alm.shared.api.transaction.TransactionalExecutor;
-import com.polarion.alm.tracker.internal.model.IInternalWorkItem;
+import com.polarion.alm.tracker.ipi.model.IInternalWorkItem;
 import com.polarion.alm.tracker.model.IModule;
 import com.polarion.alm.tracker.model.IModuleComment;
 import com.polarion.alm.tracker.model.ITypeOpt;
