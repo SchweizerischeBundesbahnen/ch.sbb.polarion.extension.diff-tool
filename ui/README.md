@@ -188,7 +188,7 @@ Maven runs the Vitest suite (dockerized) in the `test` phase. Useful flags:
 
 | Flag                    |                                                                                                        |
 | ----------------------- | ------------------------------------------------------------------------------------------------------ |
-| `-DskipJsTests=true`    | skip both JS suites. CI does NOT skip Vitest: it runs it in the Maven build                            |
+| `-Dui.tests.skip=true`    | skip both JS suites. CI does NOT skip Vitest: it runs it in the Maven build                            |
 | `-DskipJsE2eTests=true` | skip only the Playwright suite - what CI's Maven build passes, since its `e2e` job runs it per browser |
 | `-DjsTestsNoDocker`     | run Vitest directly instead of in the image                                                            |
 | `-DskipVisualJsTests`   | keep behaviour tests, drop the pixel comparisons                                                       |

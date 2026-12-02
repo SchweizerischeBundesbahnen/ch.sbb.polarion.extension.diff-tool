@@ -27,7 +27,7 @@ mvn test
 mvn verify
 
 # Skip JavaScript tests during build
-mvn clean package -DskipJsTests=true
+mvn clean package -Dui.tests.skip=true
 
 # The test phase runs BOTH JS suites: the Vitest suite inside the pinned Playwright Docker image, then
 # the Playwright E2E suite (which needs the browsers - `npx playwright install` once in ui/).

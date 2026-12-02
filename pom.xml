@@ -93,14 +93,14 @@
         <!-- Most of the UI build - node/npm, `npm ci`, `npm run build`, the dockerized Vitest run with
              its coverage gate in the `test` phase, and the copy into webapp/diff-tool-app - is inherited
              from the generic parent's `ui-build-react-app` profile, which activates on the presence of
-             ui/package.json. Its defaults (vite.sources.root, vite.destination.root, skipJsTests,
-             jsTestCommand, jsTestExtraArgs) already match what this pom used to declare.
+             ui/package.json. Its defaults (ui.sources.root, ui.destination.root, ui.tests.skip,
+             ui.tests.npmCommand, ui.tests.npmExtraArgs) already match what this pom used to declare.
 
              What is diff-tool's own is the Playwright end-to-end suite in ui/e2e, which runs in the
              `test` phase alongside Vitest - as it has since before the React migration, so that a plain
              `mvn install` exercises the diff/merge viewer end to end. Skipping:
                -DskipJsE2eTests=true  drop only the e2e suite, keep Vitest and its coverage gate
-               -DskipJsTests=true     drop both JS suites
+               -Dui.tests.skip=true     drop both JS suites
                -DskipTests=true       drop the Java tests and, via frontend-maven-plugin's own skipTests
                                       parameter, both JS suites with them
              It needs the Playwright browsers present: `npx playwright install` once in ui/, or
@@ -109,14 +109,14 @@
     </properties>
 
     <profiles>
-        <!-- -DskipJsTests=true has to turn off both JS suites, not just the parent's Vitest run, so it
-             switches the e2e flag too. Matched on the exact value, so -DskipJsTests=false does not
+        <!-- -Dui.tests.skip=true has to turn off both JS suites, not just the parent's Vitest run, so it
+             switches the e2e flag too. Matched on the exact value, so -Dui.tests.skip=false does not
              accidentally activate this (property activation fires on any value otherwise). -->
         <profile>
             <id>skip-js-e2e-tests-with-all-js-tests</id>
             <activation>
                 <property>
-                    <name>skipJsTests</name>
+                    <name>ui.tests.skip</name>
                     <value>true</value>
                 </property>
             </activation>
@@ -268,7 +268,7 @@
                                     <followSymlinks>false</followSymlinks>
                                 </fileset>
                                 <fileset>
-                                    <directory>${vite.destination.root}/app</directory>
+                                    <directory>${ui.destination.root}/app</directory>
                                     <followSymlinks>false</followSymlinks>
                                 </fileset>
                             </filesets>
@@ -287,7 +287,7 @@
                                  markdown2html in generate-sources, deletes the about.html it just rendered. -->
                             <filesets combine.self="override">
                                 <fileset>
-                                    <directory>${vite.destination.root}/app</directory>
+                                    <directory>${ui.destination.root}/app</directory>
                                     <followSymlinks>false</followSymlinks>
                                 </fileset>
                             </filesets>
