@@ -117,21 +117,20 @@ The `ui/` Vitest suite runs in the `test` phase alongside the Java tests. By def
 | Flag | Effect |
 | --- | --- |
 | `-Dui.tests.skip` | Skip all UI tests (Java tests still run). Use on a host without Docker. |
-| `-DjsTestsNoDocker` | Run the tests natively (`npm run test:coverage:full`) instead of the Docker image. Needs the Playwright browser on the host (see the install flags below). |
-| `-DinstallPlaywright` | Install the Chromium browser plus its OS libraries (the with-deps variant) before the tests. Needs a Debian/Ubuntu host with `apt-get` and root/sudo. |
-| `-DinstallPlaywrightNoDeps` | Install the Chromium browser binary only. For hosts without `apt-get`/root; the host must already provide Chromium's system libraries. |
-| `-DskipVisualJsTests` | Exclude the pixel-based visual-regression tests (`*.visual.test.tsx`), which only reproduce inside the Docker image. Only effective together with `-DjsTestsNoDocker`. |
+| `-Dui.tests.withoutDocker` | Run the tests natively (`npm run test:coverage:full`) instead of the Docker image. Needs the Playwright browser on the host (see `-Dui.playwright.install`). |
+| `-Dui.playwright.install` | Install the Chromium browser binary before the tests. The host must already provide Chromium's system libraries. On a Debian/Ubuntu host with root, add `-Dui.playwright.installArgs=--with-deps` to install them too. |
+| `-Dui.tests.npmExtraArgs="-- --exclude **/*.visual.test.tsx"` | Exclude the pixel-based visual-regression tests (`*.visual.test.tsx`), which only reproduce inside the Docker image. Only useful together with `-Dui.tests.withoutDocker`. |
 | `-DskipJsE2eTests` | Skip the Playwright end-to-end suite in `ui/e2e`, keeping Vitest and its coverage gate. It runs by default and needs the browsers installed; CI passes this flag. |
 
 Docker-less run of the behavior tests:
 
 ```bash
-mvn clean install -DjsTestsNoDocker -DinstallPlaywrightNoDeps -DskipVisualJsTests -DskipJsE2eTests=true
+mvn clean install -Dui.tests.withoutDocker -Dui.playwright.install -Dui.tests.npmExtraArgs="-- --exclude **/*.visual.test.tsx" -DskipJsE2eTests=true
 ```
 
 `-DskipJsE2eTests=true` belongs in that line: without it the build still runs `npx playwright install`
 and the end-to-end suite, which downloads the full browser set and then needs the very OS libraries
-`-DinstallPlaywrightNoDeps` exists to avoid.
+`-Dui.playwright.install` exists to avoid.
 
 ## Debugging
 

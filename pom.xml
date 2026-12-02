@@ -104,7 +104,7 @@
                -DskipTests=true       drop the Java tests and, via frontend-maven-plugin's own skipTests
                                       parameter, both JS suites with them
              It needs the Playwright browsers present: `npx playwright install` once in ui/, or
-             -DinstallPlaywright (from the parent) to have the build fetch them. -->
+             -Dui.playwright.install (from the parent; ui.playwright.installArgs adds the OS libraries) to have the build fetch them. -->
         <skipJsE2eTests>false</skipJsE2eTests>
     </properties>
 

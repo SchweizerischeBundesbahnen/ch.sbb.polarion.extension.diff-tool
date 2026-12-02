@@ -32,10 +32,10 @@ mvn clean package -Dui.tests.skip=true
 # The test phase runs BOTH JS suites: the Vitest suite inside the pinned Playwright Docker image, then
 # the Playwright E2E suite (which needs the browsers - `npx playwright install` once in ui/).
 # Escape hatches:
-#   -DjsTestsNoDocker      run Vitest directly (no Docker on this host); the visual suites skip
+#   -Dui.tests.withoutDocker      run Vitest directly (no Docker on this host); the visual suites skip
 #                          themselves outside the reference image, so pixels are simply not compared
-#   -DskipVisualJsTests    do not even load the visual suites (only with -DjsTestsNoDocker)
-#   -DinstallPlaywright    download the browser binaries (and OS deps)
+#   -Dui.tests.npmExtraArgs="-- --exclude **/*.visual.test.tsx"    do not even load the visual suites (only with -Dui.tests.withoutDocker)
+#   -Dui.playwright.install -Dui.playwright.installArgs=--with-deps    download the browser binaries (and OS deps)
 #   -DskipJsE2eTests       drop only the Playwright E2E suite, keeping Vitest and the coverage gate
 ```
 
