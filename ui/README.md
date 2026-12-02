@@ -142,7 +142,7 @@ editing a markdown file, render it again (a Maven build, or its markdown2html ex
 Maven runs **both** JS suites in the `test` phase - Vitest (dockerized, with the coverage gate) and then
 the Playwright E2E suite, as it did before the React migration. The browser binaries are not downloaded
 by the build, so run `npx playwright install` once in `ui/` (or build with `-Dui.playwright.install -Dui.playwright.installArgs=--with-deps`, or
-`-DskipJsE2eTests=true` to leave the suite out).
+`-Dui.tests.e2e.skip=true` to leave the suite out).
 
 ## Testing
 
@@ -189,7 +189,7 @@ Maven runs the Vitest suite (dockerized) in the `test` phase. Useful flags:
 | Flag                    |                                                                                                        |
 | ----------------------- | ------------------------------------------------------------------------------------------------------ |
 | `-Dui.tests.skip=true`    | skip both JS suites. CI does NOT skip Vitest: it runs it in the Maven build                            |
-| `-DskipJsE2eTests=true` | skip only the Playwright suite - what CI's Maven build passes, since its `e2e` job runs it per browser |
+| `-Dui.tests.e2e.skip=true` | skip only the Playwright suite - what CI's Maven build passes, since its `e2e` job runs it per browser |
 | `-Dui.tests.withoutDocker` | Run the tests natively (`npm run test:coverage:full`) instead of the Docker image. Needs the Playwright browser on the host (see `-Dui.playwright.install`). |
 | `-Dui.tests.npmExtraArgs="-- --exclude **/*.visual.test.tsx"` | Exclude the pixel-based visual-regression tests (`*.visual.test.tsx`), which only reproduce inside the Docker image. Only useful together with `-Dui.tests.withoutDocker`. |
 | `-Dui.playwright.install` | Install the Chromium browser binary before the tests. The host must already provide Chromium's system libraries. On a Debian/Ubuntu host with root, add `-Dui.playwright.installArgs=--with-deps` to install them too. |

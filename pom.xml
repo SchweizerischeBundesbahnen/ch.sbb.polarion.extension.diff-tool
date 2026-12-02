@@ -99,13 +99,13 @@
              What is diff-tool's own is the Playwright end-to-end suite in ui/e2e, which runs in the
              `test` phase alongside Vitest - as it has since before the React migration, so that a plain
              `mvn install` exercises the diff/merge viewer end to end. Skipping:
-               -DskipJsE2eTests=true  drop only the e2e suite, keep Vitest and its coverage gate
+               -Dui.tests.e2e.skip=true  drop only the e2e suite, keep Vitest and its coverage gate
                -Dui.tests.skip=true     drop both JS suites
                -DskipTests=true       drop the Java tests and, via frontend-maven-plugin's own skipTests
                                       parameter, both JS suites with them
              It needs the Playwright browsers present: `npx playwright install` once in ui/, or
              -Dui.playwright.install (from the parent; ui.playwright.installArgs adds the OS libraries) to have the build fetch them. -->
-        <skipJsE2eTests>false</skipJsE2eTests>
+        <ui.tests.e2e.skip>false</ui.tests.e2e.skip>
     </properties>
 
     <profiles>
@@ -121,7 +121,7 @@
                 </property>
             </activation>
             <properties>
-                <skipJsE2eTests>true</skipJsE2eTests>
+                <ui.tests.e2e.skip>true</ui.tests.e2e.skip>
             </properties>
         </profile>
     </profiles>
@@ -201,7 +201,7 @@
             <!-- The Playwright end-to-end suite, in the `test` phase next to the parent's Vitest run
                  (which is declared first, so the fast suite fails first). Not in a profile: a plain
                  `mvn install` has always run the viewer's e2e suite, and the migration must not quietly
-                 take that away. CI's build job opts out with -DskipJsE2eTests=true, because its own
+                 take that away. CI's build job opts out with -Dui.tests.e2e.skip=true, because its own
                  per-browser `e2e` job covers the same suite three times over. -->
             <plugin>
                 <groupId>com.github.eirslett</groupId>
@@ -221,7 +221,7 @@
                         <phase>generate-resources</phase>
                         <configuration>
                             <arguments>playwright install</arguments>
-                            <skip>${skipJsE2eTests}</skip>
+                            <skip>${ui.tests.e2e.skip}</skip>
                         </configuration>
                     </execution>
                     <execution>
@@ -232,7 +232,7 @@
                         <phase>test</phase>
                         <configuration>
                             <arguments>run e2e:headless</arguments>
-                            <skip>${skipJsE2eTests}</skip>
+                            <skip>${ui.tests.e2e.skip}</skip>
                         </configuration>
                     </execution>
                 </executions>

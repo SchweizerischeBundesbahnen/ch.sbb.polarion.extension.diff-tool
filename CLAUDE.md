@@ -36,7 +36,7 @@ mvn clean package -Dui.tests.skip=true
 #                          themselves outside the reference image, so pixels are simply not compared
 #   -Dui.tests.npmExtraArgs="-- --exclude **/*.visual.test.tsx"    do not even load the visual suites (only with -Dui.tests.withoutDocker)
 #   -Dui.playwright.install -Dui.playwright.installArgs=--with-deps    download the browser binaries (and OS deps)
-#   -DskipJsE2eTests       drop only the Playwright E2E suite, keeping Vitest and the coverage gate
+#   -Dui.tests.e2e.skip       drop only the Playwright E2E suite, keeping Vitest and the coverage gate
 ```
 
 ### Frontend Development (in ui/ directory)
@@ -131,7 +131,7 @@ document of the same space and name in the target project, looked up with `POST
 three Document Properties fragments.
 
 Playwright browser binaries are not installed by the Maven build; run `npx playwright install` in
-`ui/` once, or build with `-DskipJsE2eTests=true`. CI needs neither: its Maven build runs the Vitest
+`ui/` once, or build with `-Dui.tests.e2e.skip=true`. CI needs neither: its Maven build runs the Vitest
 suite in the pinned Docker image and skips the E2E suite, which has its own per-browser job.
 
 ### Single Test Execution
