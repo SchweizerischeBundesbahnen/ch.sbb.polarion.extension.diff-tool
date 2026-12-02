@@ -1,5 +1,34 @@
 # Changelog
 
+## [9.6.0](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/compare/v9.5.0...v9.6.0) (2026-12-02)
+
+
+### Features
+
+* publish to JFrog instead of Maven Central ([#881](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/881)) ([640e6da](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/640e6da5b1898896c6f197230e8790b3eeb64faf)), closes [#880](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/880)
+
+
+### Bug Fixes
+
+* **deps:** update dependency @testing-library/jest-dom to v8 ([#856](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/856)) ([007d3ce](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/007d3cefaebde23b478852e3806d9258900c8a09))
+* **deps:** update dependency @trivago/prettier-plugin-sort-imports to v6.0.3 ([#869](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/869)) ([433f51d](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/433f51d0784adda6e0c57b0639f91fcb46ad9381))
+* **deps:** update dependency @types/node to v26.6.11 ([#871](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/871)) ([0074c56](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/0074c56c6be17be29bf324c051b59364ddeea1c8))
+* **deps:** update dependency @types/node to v26.6.7 ([#866](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/866)) ([764a233](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/764a23300c223264fa8e3cdd483df86d0b34be85))
+* **deps:** update dependency @types/react to v19.3.1 ([#867](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/867)) ([545fa22](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/545fa2268b6189e30ced0ecd9448aae31c036e06))
+* **deps:** update dependency @types/react to v19.3.3 ([#868](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/868)) ([744086c](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/744086c75ebd579d1a70491792c70c5c2ab4f235))
+* **deps:** update dependency chartjs-plugin-zoom to v3 ([#859](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/859)) ([e8fc99a](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/e8fc99a0a898b69a2ee688e555048515565a404d))
+* **deps:** update dependency cross-spawn to v7.1.0 [security] ([#874](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/874)) ([84c5d87](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/84c5d87ab2a4660840a13a6ae9f62214605e6710))
+* **deps:** update dependency eslint to v10.16.0 ([#877](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/877)) ([e9eb62c](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/e9eb62c71f07911799afd43b5c57e5985a964cfd))
+* **deps:** update dependency eslint-config-prettier to v10.1.9 ([#875](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/875)) ([5911984](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/5911984cd43f3f6c434d0696178e183b9ec189b6))
+* **deps:** update dependency org.awaitility:awaitility to v4.4.0 ([#878](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/878)) ([4fac344](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/4fac34430a2d394fb410b6728c83050ba8edf9a7))
+* **deps:** update dependency typescript-eslint to v8.73.0 ([#850](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/850)) ([0aa419e](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/0aa419e7ea26a7f3f1e88e4094d819bce6b24cf2))
+* **deps:** update dependency typescript-eslint to v8.74.0 ([#865](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/865)) ([becf473](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/becf4737ad454971a89ecd466a12f693af2a3452))
+* **deps:** update dependency vite to v8.4.0 ([#872](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/872)) ([ff126d8](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/ff126d8df234594aebb1cdfbdfacb3d2efa43836))
+* **deps:** update npm to v12.2.3 ([#853](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/853)) ([9fd9b14](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/9fd9b141aa22375f7106cb5bbb181ba1aea6f0da))
+* **deps:** update vitest monorepo to v5.1.1 ([#855](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/855)) ([58a5ade](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/58a5ade1c03787dbffa25a7a5d40e45162df1f71))
+* **deps:** update vitest monorepo to v5.1.2 ([#870](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/870)) ([6089a81](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/6089a81ec8b12120de1d0d334a799614b7e30c6e))
+* update generic to 16.5.0 ([#879](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/879)) ([78393d0](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/78393d04c6be72fc2c3e0bf30db793f68e255d74))
+
 ## [9.5.0](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/compare/v9.4.5...v9.5.0) (2026-11-20)
 
 
