@@ -12,8 +12,8 @@ const uiDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const script = process.argv[2] || 'test';
 
 // Anything after the script name is forwarded to the inner npm run, so flags reach vitest inside the
-// container - e.g. `-- --exclude **/*.visual.test.tsx`, which the Maven -DskipVisualJsTests profile
-// appends. Single-quoted so globs are passed through literally instead of being expanded by the
+// container - e.g. `-- --exclude **/*.visual.test.tsx`, which Maven appends
+// through -Dui.tests.npmExtraArgs. Single-quoted so globs are passed through literally instead of being expanded by the
 // container's shell against /work.
 const forwarded = process.argv
   .slice(3)

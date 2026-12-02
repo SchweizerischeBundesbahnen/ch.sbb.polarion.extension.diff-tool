@@ -28,7 +28,7 @@ or move a chapter of one document, with everything below it, into another docume
 
 > [!IMPORTANT]
 > Starting from version 5.0.0 only latest version of Polarion is supported.
-> Right now it is Polarion 2606.
+> Right now it is Polarion 2612.
 
 ## Documentation
 
@@ -43,7 +43,7 @@ or move a chapter of one document, with everything below it, into another docume
 ## Compatibility
 
 This extension is compatible with:
-* Polarion 2606
+* Polarion 2612
 * Java 21
 * [PDF-Exporter](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.pdf-exporter) v9
 

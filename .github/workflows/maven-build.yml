@@ -74,7 +74,7 @@ jobs:
           # Docker), matching every other converted extension. The Playwright E2E suite, which a local
           # build does run, is skipped here only because the `e2e` job below already runs it once per
           # browser on its own runner.
-          mvn --batch-mode -s "${SETTINGS_XML}" clean verify -DskipJsE2eTests=true "${SONAR_ARGS[@]}"
+          mvn --batch-mode -s "${SETTINGS_XML}" clean verify -Dui.tests.e2e.skip=true "${SONAR_ARGS[@]}"
       - name: 📦 Build with Maven for PRs
         if: github.event_name == 'pull_request'
         env:
@@ -92,7 +92,7 @@ jobs:
           # Docker), matching every other converted extension. The Playwright E2E suite, which a local
           # build does run, is skipped here only because the `e2e` job below already runs it once per
           # browser on its own runner.
-          mvn --batch-mode -s "${SETTINGS_XML}" clean verify -DskipJsE2eTests=true "${SONAR_ARGS[@]}"
+          mvn --batch-mode -s "${SETTINGS_XML}" clean verify -Dui.tests.e2e.skip=true "${SONAR_ARGS[@]}"
       - name: 📋 Analyze dependencies
         run: mvn --batch-mode -s "${SETTINGS_XML}" dependency:analyze
         continue-on-error: false

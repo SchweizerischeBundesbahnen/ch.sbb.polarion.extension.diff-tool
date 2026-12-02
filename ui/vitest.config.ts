@@ -20,7 +20,7 @@ const componentDir = (testFileName: string): string => testFileName.split(/[\\/]
 // container; everywhere else (a developer's macOS/Windows box, a plain CI runner) the visual suites skip
 // themselves rather than failing on the host's font metrics - which shift both the antialiasing and the
 // rendered element height, i.e. a red run that says nothing about the code. Without this,
-// `npm run test:coverage:full` was unusable off Docker, which is also what -DjsTestsNoDocker runs.
+// `npm run test:coverage:full` was unusable off Docker, which is also what -Dui.tests.withoutDocker runs.
 const pixelReferences = process.env.PIXEL_REFERENCES === '1';
 
 export default defineConfig({
