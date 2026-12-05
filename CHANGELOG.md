@@ -1,5 +1,14 @@
 # Changelog
 
+## [10.0.1](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/compare/v10.0.0...v10.0.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** update dependency globals to v17.15.0 ([#893](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/893)) ([f5b0b03](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/f5b0b03c4b79823e33faa1edbeb3207bd8653f4e))
+* **deps:** update dependency vite to v8.4.1 ([#895](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/895)) ([943ea8b](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/943ea8b4f1488507429e13dd40502cbfd4538113))
+* **deps:** update playwright monorepo to v1.65.2 ([#892](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/892)) ([6b5a0e6](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/6b5a0e632ed4af01772a6c152ca161c9a2b45eae))
+
 ## [10.0.0](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/compare/v9.6.0...v10.0.0) (2026-12-04)
 
 
