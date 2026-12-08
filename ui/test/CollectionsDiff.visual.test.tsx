@@ -61,8 +61,15 @@ function renderPairedWithoutDifferences() {
   );
 }
 
+/** The merge pane shows the notice a second after the diff loads: wait for it, or a capture depends on the timing. */
 const noDifferencesShown = () =>
-  vi.waitFor(() => expect(document.querySelector('.no-differences')).not.toBeNull(), { timeout: 10000 });
+  vi.waitFor(
+    () => {
+      const pane = document.querySelector<HTMLElement>('.header .merge-pane.merge-pane-no-differences');
+      expect(pane?.style.display).toBe('flex');
+    },
+    { timeout: 10000 },
+  );
 
 async function headerLoaded() {
   await vi.waitFor(() => expect(document.querySelector('[data-testid="LEFT-collection"]')).not.toBeNull(), {
