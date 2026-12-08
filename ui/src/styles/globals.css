@@ -270,6 +270,13 @@ a:hover {
   opacity: 1;
 }
 
+/* A diff without differences has nothing to merge: the notice takes the place of the controls, centered. */
+.merge-pane.merge-pane-no-differences {
+  justify-content: center;
+  padding-left: 0.6rem;
+  padding-right: 0.6rem;
+}
+
 .link-role-direction {
   margin-bottom: 1rem;
   padding: 0.8rem 1rem;
@@ -1074,9 +1081,8 @@ a.wi-tag.moved:hover {
   text-overflow: ellipsis;
 }
 
-/* The notice of a diff without differences, right below the comparison header */
+/* The notice of a diff without differences, which the merge pane shows in place of its controls */
 .no-differences {
-  margin: 40px 0 12px;
   text-align: center;
 }
 
@@ -1108,6 +1114,14 @@ a.wi-tag.moved:hover {
   .floating-button,
   .swap-button {
     display: none !important;
+  }
+
+  /* Except the notice of a diff without differences: the PDF says so too. The rule overrides both the one
+     above and the inline display of the pane, so the notice prints even before the pane is shown. */
+  .merge-pane.merge-pane-no-differences {
+    display: block !important;
+    padding: 0.6rem 0;
+    background-color: #ffffff;
   }
 
   .app-header {

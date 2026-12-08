@@ -101,8 +101,15 @@ function renderDocumentsWithSpaceTitles() {
   );
 }
 
+/** The merge pane shows the notice a second after the diff loads: wait for it, or a capture depends on the timing. */
 const noDifferencesShown = () =>
-  vi.waitFor(() => expect(document.querySelector('.no-differences')).not.toBeNull(), { timeout: 10000 });
+  vi.waitFor(
+    () => {
+      const pane = document.querySelector<HTMLElement>('.header .merge-pane.merge-pane-no-differences');
+      expect(pane?.style.display).toBe('flex');
+    },
+    { timeout: 10000 },
+  );
 
 /** The same two documents compared by their document fields, or by their content (`compareAs`). */
 function renderDocumentsAs(compareAs: 'Fields' | 'Content') {
@@ -322,7 +329,7 @@ describe.skipIf(!__PIXEL_REFERENCES__)('Documents diff viewer visual', () => {
     await shoot('documents-diff-unified-field-issues');
   });
 
-  it('the "No differences" notice below the header of a diff without differences', async () => {
+  it('the "No differences" notice in the merge pane of a diff without differences', async () => {
     renderDocumentsWithoutDifferences();
     await noDifferencesShown();
     await shoot('documents-diff-no-differences');

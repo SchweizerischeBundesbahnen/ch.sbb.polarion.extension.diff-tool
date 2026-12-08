@@ -23,7 +23,6 @@ import useSwapDocuments from "@/utils/useSwapDocuments";
 import ComparisonHeader from "@/components/ComparisonHeader";
 import SwapDocumentsButton from "@/components/SwapDocumentsButton";
 import * as DiffTypes from "@/DiffTypes";
-import NoDifferences from "@/components/NoDifferences";
 
 const REQUIRED_PARAMS = ['sourceProjectId', 'sourceSpaceId', 'sourceDocument', 'targetProjectId', 'targetSpaceId', 'targetDocument'];
 
@@ -150,10 +149,10 @@ export default function DocumentsContentDiff({ enclosingCollections }) {
           swapButton={<SwapDocumentsButton clearedSelection="pairs" onClick={swapDocuments} />} />
 
       <MergePane leftContext={docsData.leftDocument} rightContext={docsData.rightDocument}  diff_type={DiffTypes.DOCUMENTS_CONTENT_DIFF}
-                 mergingContext={mergingContext} mergeCallback={mergeCallback} loadingContext={loadingContext} />
+                 mergingContext={mergingContext} mergeCallback={mergeCallback} loadingContext={loadingContext}
+                 noDifferences={context.state.dataLoaded && !docsData.pairedContentAnchors.some(containsDiff)} />
     </div>
 
-    <NoDifferences visible={context.state.dataLoaded && !docsData.pairedContentAnchors.some(containsDiff)} />
     <ErrorsOverlay loadingContext={loadingContext}/>
     <MergeInProgressOverlay mergeInProgress={mergeInProgress}/>
 

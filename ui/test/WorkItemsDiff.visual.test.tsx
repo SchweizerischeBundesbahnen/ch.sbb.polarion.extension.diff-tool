@@ -46,8 +46,15 @@ function renderWorkItemsWithoutDifferences() {
   );
 }
 
+/** The merge pane shows the notice a second after the diff loads: wait for it, or a capture depends on the timing. */
 const noDifferencesShown = () =>
-  vi.waitFor(() => expect(document.querySelector('.no-differences')).not.toBeNull(), { timeout: 10000 });
+  vi.waitFor(
+    () => {
+      const pane = document.querySelector<HTMLElement>('.header .merge-pane.merge-pane-no-differences');
+      expect(pane?.style.display).toBe('flex');
+    },
+    { timeout: 10000 },
+  );
 
 async function loaded() {
   await vi.waitFor(() => expect(document.querySelector('.header .merge-pane')).not.toBeNull(), { timeout: 10000 });
