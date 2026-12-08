@@ -7,8 +7,8 @@ import { jsonResponse } from './mockFetch';
 import { fixture, pairDiff, renderViewer, restoreUrl } from './viewerHarness';
 
 // The "No differences" notice of the documents viewer, of the collections viewer which embeds it, and of the
-// work items viewer: shown below the comparison header once a diff has
-// loaded and found nothing, and never while the diff loads or when it found differences.
+// work items viewer: shown in the merge pane, in place of its controls, once a diff has loaded and found
+// nothing, and never while the diff loads or when it found differences.
 
 const DOCUMENTS =
   '/documents?sourceProjectId=elibrary&sourceSpaceId=Specification&sourceDocument=Catalog%20Specification' +
@@ -121,7 +121,22 @@ function renderWorkItems(fieldDiffs?: unknown[], { redundant = [] as string[], p
   );
 }
 
-const notice = () => document.querySelector('#diff-body > .no-differences');
+const notice = () => document.querySelector('#diff-body .header .merge-pane > .no-differences');
+
+/** The notice is shown, and the merge controls it takes the place of are not: there is nothing to merge. */
+async function noticeShown(): Promise<void> {
+  await vi.waitFor(() => expect(notice()?.textContent).toBe('No differences'), { timeout: 10000 });
+  const pane = document.querySelector('.merge-pane')!;
+  expect(pane.classList).toContain('merge-pane-no-differences');
+  expect(pane.querySelector('.merge-button')).toBeNull();
+  expect(pane.querySelector('.merge-pane-status')).toBeNull();
+}
+
+/** The notice is not shown, and the merge controls are. */
+function noticeNotShown(): void {
+  expect(notice()).toBeNull();
+  expect(document.querySelector('.merge-pane .merge-button')).not.toBeNull();
+}
 
 /** Waits for the diff to load: the viewer shows its merge pane only then. */
 async function loaded(): Promise<void> {
@@ -139,7 +154,7 @@ describe('No differences notice', () => {
   it('shows when no work item pair differs', async () => {
     renderDocuments(DOCUMENTS, { pairDiff: noDiff });
 
-    await vi.waitFor(() => expect(notice()?.textContent).toBe('No differences'), { timeout: 10000 });
+    await noticeShown();
     expect(notice()!.getAttribute('role')).toBe('status');
   });
 
@@ -148,13 +163,13 @@ describe('No differences notice', () => {
 
     await vi.waitFor(() => expect(document.querySelector('.wi-diff')).not.toBeNull(), { timeout: 10000 });
     await loaded();
-    expect(notice()).toBeNull();
+    noticeNotShown();
   });
 
   it('shows when no document field differs', async () => {
     renderDocuments(`${DOCUMENTS}&compareAs=Fields`, { fields: fieldsWithoutDiffs() });
 
-    await vi.waitFor(() => expect(notice()?.textContent).toBe('No differences'), { timeout: 10000 });
+    await noticeShown();
   });
 
   it('does not show when document fields differ', async () => {
@@ -162,26 +177,26 @@ describe('No differences notice', () => {
 
     await loaded();
     await vi.waitFor(() => expect(document.querySelector('.wi-diff')).not.toBeNull(), { timeout: 10000 });
-    expect(notice()).toBeNull();
+    noticeNotShown();
   });
 
   it('shows when no content between work items differs', async () => {
     renderDocuments(`${DOCUMENTS}&compareAs=Content`, { content: contentWithoutDiffs() });
 
-    await vi.waitFor(() => expect(notice()?.textContent).toBe('No differences'), { timeout: 10000 });
+    await noticeShown();
   });
 
   it('does not show when content between work items differs', async () => {
     renderDocuments(`${DOCUMENTS}&compareAs=Content`);
 
     await loaded();
-    expect(notice()).toBeNull();
+    noticeNotShown();
   });
 
   it('shows in the collections viewer for a paired document without differences', async () => {
     renderCollections(COLLECTIONS, fixture('collection-merge.json'));
 
-    await vi.waitFor(() => expect(notice()?.textContent).toBe('No differences'), { timeout: 10000 });
+    await noticeShown();
   });
 
   it('does not show in the collections viewer for a document without a counterpart', async () => {
@@ -196,7 +211,7 @@ describe('No differences notice', () => {
   it('shows in the work items viewer when no pair differs', async () => {
     renderWorkItems([]);
 
-    await vi.waitFor(() => expect(notice()?.textContent).toBe('No differences'), { timeout: 10000 });
+    await noticeShown();
   });
 
   it('does not show in the work items viewer when every selected work item was left out', async () => {
@@ -206,7 +221,7 @@ describe('No differences notice', () => {
       timeout: 10000,
     });
     await loaded();
-    expect(notice()).toBeNull();
+    noticeNotShown();
   });
 
   it('does not show in the work items viewer when some selected work items were left out', async () => {
@@ -214,7 +229,7 @@ describe('No differences notice', () => {
 
     await vi.waitFor(() => expect(document.querySelector('.wi-diff')).not.toBeNull(), { timeout: 10000 });
     await loaded();
-    expect(notice()).toBeNull();
+    noticeNotShown();
   });
 
   it('does not show in the work items viewer when a pair differs', async () => {
@@ -222,6 +237,6 @@ describe('No differences notice', () => {
 
     await vi.waitFor(() => expect(document.querySelector('.wi-diff')).not.toBeNull(), { timeout: 10000 });
     await loaded();
-    expect(notice()).toBeNull();
+    noticeNotShown();
   });
 });

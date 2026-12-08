@@ -1,16 +1,8 @@
-interface Props {
-  /** True once the diff is loaded completely and found no differences. */
-  visible: boolean;
-}
-
 /**
- * The notice below the comparison header of a diff without differences. Without it the result area stays
- * empty, which reads like a diff that did not load. It is part of the page, so a PDF export shows it too.
+ * The notice of a diff without differences. The merge pane shows it in place of its controls, since such a
+ * diff has nothing to merge. The print rules keep it in a PDF export.
  */
-export default function NoDifferences({ visible }: Readonly<Props>) {
-  if (!visible) {
-    return null;
-  }
+export default function NoDifferences() {
   return (
     <div className="no-differences" role="status">
       <span>No differences</span>

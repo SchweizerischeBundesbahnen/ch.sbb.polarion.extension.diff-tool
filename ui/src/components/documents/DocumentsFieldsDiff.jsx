@@ -23,7 +23,6 @@ import useSwapDocuments from "@/utils/useSwapDocuments";
 import ComparisonHeader from "@/components/ComparisonHeader";
 import SwapDocumentsButton from "@/components/SwapDocumentsButton";
 import * as DiffTypes from "@/DiffTypes";
-import NoDifferences from "@/components/NoDifferences";
 
 const REQUIRED_PARAMS = ['sourceProjectId', 'sourceSpaceId', 'sourceDocument', 'targetProjectId', 'targetSpaceId', 'targetDocument'];
 
@@ -162,10 +161,10 @@ export default function DocumentsFieldsDiff({ enclosingCollections }) {
 
       <ProgressBar loadingContext={loadingContext}/>
       <MergePane leftContext={fieldsData.leftDocument} rightContext={fieldsData.rightDocument} diff_type={DiffTypes.DOCUMENTS_FIELDS_DIFF}
-                 mergingContext={mergingContext} mergeCallback={mergeCallback} loadingContext={loadingContext}/>
+                 mergingContext={mergingContext} mergeCallback={mergeCallback} loadingContext={loadingContext}
+                 noDifferences={context.state.dataLoaded && !context.state.diffsExist} />
     </div>
 
-    <NoDifferences visible={context.state.dataLoaded && !context.state.diffsExist} />
     <ErrorsOverlay loadingContext={loadingContext}/>
     <MergeInProgressOverlay mergeInProgress={mergeInProgress}/>
 
