@@ -1,5 +1,10 @@
 import { expect } from '@playwright/test';
-import { test } from './test-utils';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { pickOption, test } from './test-utils';
+
+const fixturesDir = fileURLToPath(new URL('./fixtures/', import.meta.url));
 
 // End-to-end cover of the batch PDF export of the Documents topic: the page renders each selected pair in the
 // documents viewer, embedded in a hidden frame, converts what the viewer shows to PDF and downloads one file
@@ -153,5 +158,43 @@ test.describe('documents batch PDF export topic', () => {
     await expect(dialog.locator('.result')).toHaveText('Export interrupted by user');
     await expect(dialog.locator('.batch-export-row.interrupted')).toHaveCount(2);
     expect(downloads).toEqual([]);
+  });
+
+  // The merge pane holds the "No differences" notice, and a print rule keeps it, the rest of the pane hidden.
+  // So the HTML the PDF is made of must hold the notice, in the pane marked as one without differences.
+  const exportsNoDifferencesNotice = async (page, compareAs = undefined) => {
+    await page.goto(TOPIC_URL);
+    await expect(page.locator('.target-cell').first()).toContainText('Design / Catalog Design');
+    if (compareAs) {
+      await pickOption(page, 'batch-compare-as', compareAs);
+    }
+    await page.locator('.items-table input.select-all').check();
+    await page.locator('#compare-items').click();
+
+    const dialog = page.locator('.batch-export-progress');
+    await expect(dialog.locator('.result')).toHaveText('Export successfully finished', { timeout: 30_000 });
+
+    expect(convertedHtml).toHaveLength(2);
+    for (const html of convertedHtml) {
+      expect(html).toMatch(/class="merge-pane merge-pane-no-differences"[^>]*>\s*<div class="no-differences" role="status"><span>No differences<\/span><\/div>/);
+      expect(html).not.toContain('class="merge-button"');
+    }
+  };
+
+  test('keeps the "No differences" notice in the PDF of work items without differences', async ({ page }) => {
+    await page.route('**/diff/document-workitems', (route) => route.fulfill(json({ fieldDiffs: [] })));
+    await exportsNoDifferencesNotice(page);
+  });
+
+  test('keeps the "No differences" notice in the PDF of content without differences', async ({ page }) => {
+    const content = JSON.parse(fs.readFileSync(path.join(fixturesDir, 'documents-content.json'), 'utf8'));
+    content.pairedContentAnchors.forEach((pair) =>
+      [pair.leftAnchor, pair.rightAnchor].filter(Boolean).forEach((anchor) => {
+        anchor.diffAbove = null;
+        anchor.diffBelow = null;
+      }),
+    );
+    await page.route('**/diff/documents-content', (route) => route.fulfill(json(content)));
+    await exportsNoDifferencesNotice(page, 'Content between work items');
   });
 });

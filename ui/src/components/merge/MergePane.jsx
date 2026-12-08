@@ -7,6 +7,7 @@ import AppContext from "@/components/AppContext";
 import {LEFT_TO_RIGHT} from "@/components/merge/useMergingContext";
 import * as DiffTypes from "@/DiffTypes";
 import * as DiffViewModes from "@/DiffViewModes";
+import NoDifferences from "@/components/NoDifferences";
 
 export const LINK_ROLE_DIRECTION_DIRECT = "DIRECT";
 export const LINK_ROLE_DIRECTION_REVERSE = "REVERSE";
@@ -19,7 +20,11 @@ const LINK_ROLE_DIRECTION_HINTS = {
 /** A pair with a source work item and no target one: merging it creates the target work item. */
 const createsWorkItem = (pair) => typeof pair === 'object' && !!pair.leftWorkItem && !pair.rightWorkItem;
 
-export default function MergePane({rightContext, diff_type, mergingContext, mergeCallback, loadingContext}) {
+/**
+ * The merge toolbar below the comparison header. A diff without differences has nothing to merge: the toolbar
+ * then shows the "No differences" notice in place of its controls.
+ */
+export default function MergePane({rightContext, diff_type, mergingContext, mergeCallback, loadingContext, noDifferences = false}) {
   const appContext = useContext(AppContext);
 
   const [display, setDisplay] = useState('none');
@@ -79,7 +84,8 @@ export default function MergePane({rightContext, diff_type, mergingContext, merg
 
   return (
       <>
-        <div className="merge-pane" style={{ display: display }}>
+        <div className={`merge-pane${noDifferences ? " merge-pane-no-differences" : ""}`} style={{ display: display }}>
+          {noDifferences ? <NoDifferences /> : <>
           <div className="merge-pane-selection">
             <label className="select-all" style={{
               display: selectAllVisible ? "inline-flex" : "none"
@@ -107,6 +113,7 @@ export default function MergePane({rightContext, diff_type, mergingContext, merg
               {appContext.state.diffViewMode === DiffViewModes.SIDE_BY_SIDE && <FontAwesomeIcon icon={faArrowRightLong} />}
             </button>
           </div>
+          </>}
         </div>
         <Modal title="Merge confirmation" cancelButtonTitle="Cancel" actionButtonTitle="Merge" actionButtonHandler={merge}
                visible={modalVisible} setVisible={setModalVisible} className="modal-md" testId="merge-confirmation-modal">
