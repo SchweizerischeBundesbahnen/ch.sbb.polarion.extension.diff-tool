@@ -400,6 +400,98 @@ class PolarionServiceTest {
     }
 
     @Test
+    void testGetPairedWorkItemsShowsWorkItemsLinkedByOtherRoleAsRemovedAndAdded() {
+        ITrackerProject trackerProject = mock(ITrackerProject.class);
+
+        Calendar calendar = Calendar.getInstance();
+        calendar.add(Calendar.HOUR_OF_DAY, -1);
+        IModule source = mockDocument("source", calendar.getTime());
+        calendar.add(Calendar.HOUR_OF_DAY, -1);
+        IModule copy = mockDocument("copy", calendar.getTime());
+
+        IWorkItem source1 = mockWorkItem(trackerProject, source, "1", true, false, "open");
+        IWorkItem source2 = mockWorkItem(trackerProject, source, "2", true, false, "open");
+        IWorkItem source3 = mockWorkItem(trackerProject, source, "3", true, false, "open");
+        when(source.getAllWorkItems()).thenReturn(List.of(source1, source2, source3));
+
+        IWorkItem copy11 = mockWorkItem(trackerProject, copy, "11", true, false, "open");
+        IWorkItem copy12 = mockWorkItem(trackerProject, copy, "12", true, false, "open");
+        IWorkItem copy13 = mockWorkItem(trackerProject, copy, "13", true, false, "open");
+        when(copy.getAllWorkItems()).thenReturn(List.of(copy11, copy12, copy13));
+
+        // 11 and 12 are copies of 1 and 2, linked by the selected role. 13 is a new work item, which only relates to 3
+        ILinkedWorkItemStruct copy11ToSource1 = mockLink(source1, LINK_ROLE_ID_1);
+        ILinkedWorkItemStruct copy12ToSource2 = mockLink(source2, LINK_ROLE_ID_1);
+        ILinkedWorkItemStruct copy13ToSource3 = mockLink(source3, LINK_ROLE_ID_2);
+        ILinkedWorkItemStruct source1FromCopy11 = mockLink(copy11, LINK_ROLE_ID_1);
+        ILinkedWorkItemStruct source2FromCopy12 = mockLink(copy12, LINK_ROLE_ID_1);
+        ILinkedWorkItemStruct source3FromCopy13 = mockLink(copy13, LINK_ROLE_ID_2);
+        mockLinks(copy11, List.of(copy11ToSource1), List.of());
+        mockLinks(copy12, List.of(copy12ToSource2), List.of());
+        mockLinks(copy13, List.of(copy13ToSource3), List.of());
+        mockLinks(source1, List.of(), List.of(source1FromCopy11));
+        mockLinks(source2, List.of(), List.of(source2FromCopy12));
+        mockLinks(source3, List.of(), List.of(source3FromCopy13));
+
+        ILinkRoleOpt role = mock(ILinkRoleOpt.class);
+        lenient().when(role.getId()).thenReturn(LINK_ROLE_ID_1);
+
+        List<WorkItemsPair> result = polarionService.getPairedWorkItems(source, copy, false, role, Collections.emptyList());
+
+        // 3 and 13 are linked, but not by the selected role: 3 is shown as removed, 13 as added, not left out
+        assertEquals(List.of(
+                Pair.of("ID-1", "ID-11"),
+                Pair.of("ID-2", "ID-12"),
+                Pair.of("ID-3", null),
+                Pair.of(null, "ID-13")
+        ), idPairs(result));
+    }
+
+    @Test
+    void testGetPairedWorkItemsShowsWorkItemLinkedByOtherRoleAsAddedNextToPairedOne() {
+        ITrackerProject trackerProject = mock(ITrackerProject.class);
+
+        Calendar calendar = Calendar.getInstance();
+        calendar.add(Calendar.HOUR_OF_DAY, -1);
+        IModule source = mockDocument("source", calendar.getTime());
+        calendar.add(Calendar.HOUR_OF_DAY, -1);
+        IModule copy = mockDocument("copy", calendar.getTime());
+
+        IWorkItem source1 = mockWorkItem(trackerProject, source, "1", true, false, "open");
+        when(source.getAllWorkItems()).thenReturn(List.of(source1));
+
+        IWorkItem copy11 = mockWorkItem(trackerProject, copy, "11", true, false, "open");
+        IWorkItem copy12 = mockWorkItem(trackerProject, copy, "12", true, false, "open");
+        when(copy.getAllWorkItems()).thenReturn(List.of(copy11, copy12));
+
+        // 12 is the copy of 1, linked by the selected role. 11 is a new work item, which only relates to 1
+        ILinkedWorkItemStruct copy11ToSource1 = mockLink(source1, LINK_ROLE_ID_2);
+        ILinkedWorkItemStruct copy12ToSource1 = mockLink(source1, LINK_ROLE_ID_1);
+        ILinkedWorkItemStruct source1FromCopy11 = mockLink(copy11, LINK_ROLE_ID_2);
+        ILinkedWorkItemStruct source1FromCopy12 = mockLink(copy12, LINK_ROLE_ID_1);
+        mockLinks(copy11, List.of(copy11ToSource1), List.of());
+        mockLinks(copy12, List.of(copy12ToSource1), List.of());
+        mockLinks(source1, List.of(), List.of(source1FromCopy11, source1FromCopy12));
+
+        ILinkRoleOpt role = mock(ILinkRoleOpt.class);
+        lenient().when(role.getId()).thenReturn(LINK_ROLE_ID_1);
+
+        List<WorkItemsPair> result = polarionService.getPairedWorkItems(source, copy, false, role, Collections.emptyList());
+
+        // 1 keeps its copy 12 as counterpart. 11 is shown as added, at its place in the copy
+        assertEquals(List.of(
+                Pair.of(null, "ID-11"),
+                Pair.of("ID-1", "ID-12")
+        ), idPairs(result));
+    }
+
+    private static List<Pair<String, String>> idPairs(List<WorkItemsPair> pairs) {
+        return pairs.stream().map(pair -> Pair.of(
+                pair.getLeftWorkItem() == null ? null : pair.getLeftWorkItem().getId(),
+                pair.getRightWorkItem() == null ? null : pair.getRightWorkItem().getId())).toList();
+    }
+
+    @Test
     void testGetPairedWorkItemsLeavesOutCounterpartOfIgnoredWorkItem() {
         ITrackerProject trackerProject = mock(ITrackerProject.class);
 
