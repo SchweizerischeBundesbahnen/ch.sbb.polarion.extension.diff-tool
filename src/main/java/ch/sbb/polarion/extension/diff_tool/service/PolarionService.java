@@ -520,21 +520,27 @@ public class PolarionService extends ch.sbb.polarion.extension.generic.service.P
                         context.getOutlineNumber(w, inversePair) != null).findFirst().orElse(null);
     }
 
+    /**
+     * Pairs the work item with the work items of the opposite document it is linked to by the selected link role.
+     * Links of other roles do not pair: a work item linked into the opposite document only by them has no counterpart there.
+     * A work item whose only counterparts have a status to ignore is left out, as those counterparts are.
+     */
     private Set<Pair<IWorkItem, IWorkItem>> pairByModuleLinks(@NotNull IWorkItem workItem, @NotNull List<IWorkItem> oppositeWorkItems, boolean inversePair, @NotNull CalculatePairsContext context) {
         Set<Pair<IWorkItem, IWorkItem>> pairs = new HashSet<>();
-        AtomicBoolean moduleLinksExist = new AtomicBoolean(false);
+        AtomicBoolean counterpartIgnored = new AtomicBoolean(false);
         Stream.concat(workItem.getLinkedWorkItemsStructsDirect().stream(), workItem.getLinkedWorkItemsStructsBack().stream()).forEach(linkedWorkItemStruct -> {
             IWorkItem linkedStructItem = linkedWorkItemStruct.getLinkedItem();
             IWorkItem linkedWorkItem = oppositeWorkItems.stream().filter(w -> Objects.equals(w.getId(), linkedStructItem.getId())).findFirst().orElse(null);
 
-            if (linkedWorkItem != null && context.getOutlineNumber(linkedWorkItem, inversePair) != null) {
-                moduleLinksExist.set(true);
-                if (context.isSuitableLinkRole(linkedWorkItemStruct.getLinkRole()) && (!inversePair || !context.hasStatusToIgnore(linkedWorkItem))) {
+            if (linkedWorkItem != null && context.getOutlineNumber(linkedWorkItem, inversePair) != null && context.isSuitableLinkRole(linkedWorkItemStruct.getLinkRole())) {
+                if (inversePair && context.hasStatusToIgnore(linkedWorkItem)) {
+                    counterpartIgnored.set(true);
+                } else {
                     pairs.add(pair(workItem, linkedWorkItem, inversePair));
                 }
             }
         });
-        return !moduleLinksExist.get() && pairs.isEmpty() ? Set.of(pair(workItem, null, inversePair)) : pairs;
+        return pairs.isEmpty() && !counterpartIgnored.get() ? Set.of(pair(workItem, null, inversePair)) : pairs;
     }
 
     private boolean notDiffRelated(@NotNull IWorkItem workItem, boolean inversePair, @NotNull CalculatePairsContext context) {

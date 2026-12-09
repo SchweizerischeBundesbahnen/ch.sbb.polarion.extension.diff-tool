@@ -350,18 +350,83 @@ class PolarionServiceTest {
         lenient().when(role.getId()).thenReturn(LINK_ROLE_ID_1);
         List<WorkItemsPair> resultList = polarionService.getPairedWorkItems(document1, document2, false, role, Collections.singletonList("draft"));
 
-        assertEquals(6, resultList.size());
+        assertEquals(8, resultList.size());
         Set<Pair<String, String>> idsPairSet = resultList.stream().map(
                 pair -> Pair.of(pair.getLeftWorkItem() == null ? null : pair.getLeftWorkItem().getId(),
                         pair.getRightWorkItem() == null ? null : pair.getRightWorkItem().getId())).collect(Collectors.toSet());
-        assertTrue(idsPairSet.containsAll(List.<Pair<String, String>>of(
+        // 14 and 24 are linked only by another role than the selected one, so neither has a counterpart
+        assertEquals(Set.<Pair<String, String>>of(
                 Pair.of("ID-11", "ID-21"),
                 Pair.of("ID-11", "ID-22"),
                 Pair.of("ID-12", "ID-21"),
                 Pair.of("ID-12", "ID-22"),
+                Pair.of("ID-14", null),
                 Pair.of("ID-16", null),
-                Pair.of(null, "ID-23")
-        )));
+                Pair.of(null, "ID-23"),
+                Pair.of(null, "ID-24")
+        ), idsPairSet);
+    }
+
+    @Test
+    void testGetPairedWorkItemsLinkedByOtherRoleOnly() {
+        ITrackerProject trackerProject = mock(ITrackerProject.class);
+
+        Calendar calendar = Calendar.getInstance();
+        calendar.add(Calendar.HOUR_OF_DAY, -1);
+        IModule leftDocument = mockDocument("left", calendar.getTime());
+        calendar.add(Calendar.HOUR_OF_DAY, -1);
+        IModule rightDocument = mockDocument("right", calendar.getTime());
+
+        IWorkItem left = mockWorkItem(trackerProject, leftDocument, "L", true, false, "open");
+        when(leftDocument.getAllWorkItems()).thenReturn(List.of(left));
+        IWorkItem right = mockWorkItem(trackerProject, rightDocument, "R", true, false, "open");
+        when(rightDocument.getAllWorkItems()).thenReturn(List.of(right));
+
+        // A copy linked to its origin by one role, compared by another: the documents have nothing in common
+        ILinkedWorkItemStruct leftToRight = mockLink(right, LINK_ROLE_ID_2);
+        ILinkedWorkItemStruct rightFromLeft = mockLink(left, LINK_ROLE_ID_2);
+        mockLinks(left, List.of(leftToRight), List.of());
+        mockLinks(right, List.of(), List.of(rightFromLeft));
+
+        ILinkRoleOpt role = mock(ILinkRoleOpt.class);
+        lenient().when(role.getId()).thenReturn(LINK_ROLE_ID_1);
+
+        List<WorkItemsPair> result = polarionService.getPairedWorkItems(leftDocument, rightDocument, false, role, Collections.emptyList());
+
+        List<Pair<String, String>> idPairs = result.stream().map(pair -> Pair.of(
+                pair.getLeftWorkItem() == null ? null : pair.getLeftWorkItem().getId(),
+                pair.getRightWorkItem() == null ? null : pair.getRightWorkItem().getId())).toList();
+        assertEquals(List.of(Pair.of("ID-L", null), Pair.of(null, "ID-R")), idPairs);
+    }
+
+    @Test
+    void testGetPairedWorkItemsLeavesOutCounterpartOfIgnoredWorkItem() {
+        ITrackerProject trackerProject = mock(ITrackerProject.class);
+
+        Calendar calendar = Calendar.getInstance();
+        calendar.add(Calendar.HOUR_OF_DAY, -1);
+        IModule leftDocument = mockDocument("left", calendar.getTime());
+        calendar.add(Calendar.HOUR_OF_DAY, -1);
+        IModule rightDocument = mockDocument("right", calendar.getTime());
+
+        IWorkItem ignoredLeft = mockWorkItem(trackerProject, leftDocument, "L", true, false, "draft");
+        when(leftDocument.getAllWorkItems()).thenReturn(List.of(ignoredLeft));
+        IWorkItem right = mockWorkItem(trackerProject, rightDocument, "R", true, false, "open");
+        when(rightDocument.getAllWorkItems()).thenReturn(List.of(right));
+
+        ILinkedWorkItemStruct leftToRight = mockLink(right, LINK_ROLE_ID_1);
+        ILinkedWorkItemStruct rightFromLeft = mockLink(ignoredLeft, LINK_ROLE_ID_1);
+        mockLinks(ignoredLeft, List.of(leftToRight), List.of());
+        mockLinks(right, List.of(), List.of(rightFromLeft));
+
+        ILinkRoleOpt role = mock(ILinkRoleOpt.class);
+        lenient().when(role.getId()).thenReturn(LINK_ROLE_ID_1);
+
+        List<String> statusesToIgnore = List.of("draft");
+        List<WorkItemsPair> result = polarionService.getPairedWorkItems(leftDocument, rightDocument, false, role, statusesToIgnore);
+
+        // The left work item is ignored for its status, and its counterpart with it: it is not shown as added
+        assertTrue(result.isEmpty());
     }
 
     @Test

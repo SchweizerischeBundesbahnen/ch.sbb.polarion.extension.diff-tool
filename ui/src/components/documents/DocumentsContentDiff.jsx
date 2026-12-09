@@ -86,6 +86,10 @@ export default function DocumentsContentDiff({ enclosingCollections }) {
     }
   }, [mergingContext.selectAllTrigger]);
 
+  // An anchor of one document only, e.g. a work item without a counterpart, is a difference of the documents' structure.
+  // It has no text to merge, so it counts only for the "No differences" notice, not for the selection.
+  const isUnpaired = (anchorsPair) => !anchorsPair.leftAnchor || !anchorsPair.rightAnchor;
+
   const containsDiff = (anchorsPair) => {
     return containsDiffAbove(anchorsPair) || containsDiffBelow(anchorsPair);
   };
@@ -150,7 +154,7 @@ export default function DocumentsContentDiff({ enclosingCollections }) {
 
       <MergePane leftContext={docsData.leftDocument} rightContext={docsData.rightDocument}  diff_type={DiffTypes.DOCUMENTS_CONTENT_DIFF}
                  mergingContext={mergingContext} mergeCallback={mergeCallback} loadingContext={loadingContext}
-                 noDifferences={context.state.dataLoaded && !docsData.pairedContentAnchors.some(containsDiff)} />
+                 noDifferences={context.state.dataLoaded && !docsData.pairedContentAnchors.some(pair => containsDiff(pair) || isUnpaired(pair))} />
     </div>
 
     <ErrorsOverlay loadingContext={loadingContext}/>
