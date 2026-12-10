@@ -194,6 +194,8 @@ test.describe('documents batch PDF export topic', () => {
         anchor.diffBelow = null;
       }),
     );
+    // An anchor without a counterpart is a difference too
+    content.pairedContentAnchors = content.pairedContentAnchors.filter((pair) => pair.leftAnchor && pair.rightAnchor);
     await page.route('**/diff/documents-content', (route) => route.fulfill(json(content)));
     await exportsNoDifferencesNotice(page, 'Content between work items');
   });
