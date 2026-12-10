@@ -28,8 +28,11 @@ function fieldsWithoutDiffs(): unknown {
   return fields;
 }
 
-/** The content fixture with no text differing between work items. */
-function contentWithoutDiffs(): unknown {
+/**
+ * The content fixture with no text differing between work items. Its anchors without a counterpart are kept
+ * only with `unpairedAnchors`: they are a difference of the documents' structure.
+ */
+function contentWithoutDiffs({ unpairedAnchors = false } = {}): unknown {
   const content = structuredClone(fixture('documents-content.json')) as {
     pairedContentAnchors: Record<string, { diffAbove?: unknown; diffBelow?: unknown } | null>[];
   };
@@ -39,6 +42,9 @@ function contentWithoutDiffs(): unknown {
       anchor!.diffBelow = null;
     }),
   );
+  if (!unpairedAnchors) {
+    content.pairedContentAnchors = content.pairedContentAnchors.filter((pair) => pair.leftAnchor && pair.rightAnchor);
+  }
   return content;
 }
 
@@ -184,6 +190,14 @@ describe('No differences notice', () => {
     renderDocuments(`${DOCUMENTS}&compareAs=Content`, { content: contentWithoutDiffs() });
 
     await noticeShown();
+  });
+
+  it('does not show when the text between work items does not differ, but a work item has no counterpart', async () => {
+    renderDocuments(`${DOCUMENTS}&compareAs=Content`, { content: contentWithoutDiffs({ unpairedAnchors: true }) });
+
+    await loaded();
+    await vi.waitFor(() => expect(document.querySelector('[data-testid="EL-63024_NONE"]')).not.toBeNull());
+    noticeNotShown();
   });
 
   it('does not show when content between work items differs', async () => {
