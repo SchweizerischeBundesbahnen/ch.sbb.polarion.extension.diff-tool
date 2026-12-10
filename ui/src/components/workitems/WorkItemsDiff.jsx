@@ -19,7 +19,6 @@ import Modal from "@/components/Modal";
 import MergePane from "@/components/merge/MergePane";
 import MergeResultModal from "@/components/merge/MergeResultModal";
 import * as DiffTypes from "@/DiffTypes";
-import NoDifferences from "@/components/NoDifferences";
 
 const REQUIRED_PARAMS = ['sourceProjectId', 'targetProjectId', 'linkRole', 'ids'];
 
@@ -114,12 +113,12 @@ export default function WorkItemsDiff() {
           source={[<ProjectHeader project={workItemsData.leftProject} side={DIFF_SIDES.LEFT} />]}
           target={[<ProjectHeader project={workItemsData.rightProject} side={DIFF_SIDES.RIGHT} />]} />
       <ProgressBar loadingContext={loadingContext} />
+      {/* Work items with several counterparts are left out of the comparison, so their result is unknown */}
       <MergePane leftContext={workItemsData.leftProject} rightContext={workItemsData.rightProject}  diff_type={DiffTypes.WORK_ITEMS_DIFF}
-                 mergingContext={mergingContext} mergeCallback={mergeCallback} loadingContext={loadingContext} />
+                 mergingContext={mergingContext} mergeCallback={mergeCallback} loadingContext={loadingContext}
+                 noDifferences={context.state.dataLoaded && !context.state.diffsExist && !workItemsData.leftWorkItemIdsWithRedundancy?.length} />
     </div>
 
-    {/* Work items with several counterparts are left out of the comparison, so their result is unknown */}
-    <NoDifferences visible={context.state.dataLoaded && !context.state.diffsExist && !workItemsData.leftWorkItemIdsWithRedundancy?.length} />
     <ErrorsOverlay loadingContext={loadingContext} />
     <MergeInProgressOverlay mergeInProgress={mergeInProgress} />
 

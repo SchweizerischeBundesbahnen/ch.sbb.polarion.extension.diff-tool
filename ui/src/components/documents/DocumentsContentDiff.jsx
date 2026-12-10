@@ -23,7 +23,6 @@ import useSwapDocuments from "@/utils/useSwapDocuments";
 import ComparisonHeader from "@/components/ComparisonHeader";
 import SwapDocumentsButton from "@/components/SwapDocumentsButton";
 import * as DiffTypes from "@/DiffTypes";
-import NoDifferences from "@/components/NoDifferences";
 
 const REQUIRED_PARAMS = ['sourceProjectId', 'sourceSpaceId', 'sourceDocument', 'targetProjectId', 'targetSpaceId', 'targetDocument'];
 
@@ -86,6 +85,10 @@ export default function DocumentsContentDiff({ enclosingCollections }) {
       });
     }
   }, [mergingContext.selectAllTrigger]);
+
+  // An anchor of one document only, e.g. a work item without a counterpart, is a difference of the documents' structure.
+  // It has no text to merge, so it counts only for the "No differences" notice, not for the selection.
+  const isUnpaired = (anchorsPair) => !anchorsPair.leftAnchor || !anchorsPair.rightAnchor;
 
   const containsDiff = (anchorsPair) => {
     return containsDiffAbove(anchorsPair) || containsDiffBelow(anchorsPair);
@@ -150,10 +153,10 @@ export default function DocumentsContentDiff({ enclosingCollections }) {
           swapButton={<SwapDocumentsButton clearedSelection="pairs" onClick={swapDocuments} />} />
 
       <MergePane leftContext={docsData.leftDocument} rightContext={docsData.rightDocument}  diff_type={DiffTypes.DOCUMENTS_CONTENT_DIFF}
-                 mergingContext={mergingContext} mergeCallback={mergeCallback} loadingContext={loadingContext} />
+                 mergingContext={mergingContext} mergeCallback={mergeCallback} loadingContext={loadingContext}
+                 noDifferences={context.state.dataLoaded && !docsData.pairedContentAnchors.some(pair => containsDiff(pair) || isUnpaired(pair))} />
     </div>
 
-    <NoDifferences visible={context.state.dataLoaded && !docsData.pairedContentAnchors.some(containsDiff)} />
     <ErrorsOverlay loadingContext={loadingContext}/>
     <MergeInProgressOverlay mergeInProgress={mergeInProgress}/>
 
