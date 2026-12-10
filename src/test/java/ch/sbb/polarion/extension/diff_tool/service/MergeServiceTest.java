@@ -40,7 +40,7 @@ import com.polarion.alm.shared.dle.compare.DleWIsMergeActionExecuter;
 import com.polarion.alm.shared.dle.compare.DleWorkItemsComparator;
 import com.polarion.alm.tracker.ITrackerService;
 import com.polarion.alm.tracker.internal.model.HyperlinkStruct;
-import com.polarion.alm.tracker.internal.model.IInternalWorkItem;
+import com.polarion.alm.tracker.ipi.model.IInternalWorkItem;
 import com.polarion.alm.tracker.internal.model.TestStep;
 import com.polarion.alm.tracker.internal.model.TestSteps;
 import com.polarion.alm.tracker.model.IAttachment;

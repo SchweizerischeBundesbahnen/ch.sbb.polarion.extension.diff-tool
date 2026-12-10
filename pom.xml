@@ -5,11 +5,11 @@
     <parent>
         <groupId>ch.sbb.polarion.extensions</groupId>
         <artifactId>ch.sbb.polarion.extension.generic</artifactId>
-        <version>16.6.0</version>
+        <version>17.0.1</version>
     </parent>
 
     <artifactId>ch.sbb.polarion.extension.diff-tool</artifactId>
-    <version>9.6.1-SNAPSHOT</version>
+    <version>10.0.1-SNAPSHOT</version>
     <packaging>jar</packaging>
 
     <name>Polarion ALM extension to diff/merge Documents/WorkItems</name>
@@ -71,20 +71,20 @@
 
         <!-- Extension-specific Require-Bundle (in addition to common ones from parent POM):
             org.apache.commons.commons-collections4
-            org.apache.commons.lang3
+            org.apache.commons-lang3
             com.polarion.subterra.persistence
             com.polarion.platform.jobs
             org.ehcache
             org.jsoup
             ch.sbb.polarion.extension.pdf-exporter;resolution:=optional
         -->
-        <maven-jar-plugin.Require-Bundle.extension>org.apache.commons.commons-collections4,org.apache.commons.lang3,com.polarion.subterra.persistence,com.polarion.platform.jobs,org.ehcache,org.jsoup,ch.sbb.polarion.extension.pdf-exporter;resolution:=optional</maven-jar-plugin.Require-Bundle.extension>
+        <maven-jar-plugin.Require-Bundle.extension>org.apache.commons.commons-collections4,org.apache.commons-lang3,com.polarion.subterra.persistence,com.polarion.platform.jobs,org.ehcache,org.jsoup,ch.sbb.polarion.extension.pdf-exporter;resolution:=optional</maven-jar-plugin.Require-Bundle.extension>
         <maven-jar-plugin.Require-Bundle>${maven-jar-plugin.Require-Bundle.common},${maven-jar-plugin.Require-Bundle.extension}</maven-jar-plugin.Require-Bundle>
 
         <html5diff.version>1.4.5</html5diff.version>
         <ehcache.version>3.8.0</ehcache.version>
 
-        <pdf-exporter.version>13.13.0</pdf-exporter.version>
+        <pdf-exporter.version>14.0.0</pdf-exporter.version>
 
         <awaitility.version>4.4.0</awaitility.version>
 
@@ -93,35 +93,35 @@
         <!-- Most of the UI build - node/npm, `npm ci`, `npm run build`, the dockerized Vitest run with
              its coverage gate in the `test` phase, and the copy into webapp/diff-tool-app - is inherited
              from the generic parent's `ui-build-react-app` profile, which activates on the presence of
-             ui/package.json. Its defaults (vite.sources.root, vite.destination.root, skipJsTests,
-             jsTestCommand, jsTestExtraArgs) already match what this pom used to declare.
+             ui/package.json. Its defaults (ui.sources.root, ui.destination.root, ui.tests.skip,
+             ui.tests.npmCommand, ui.tests.npmExtraArgs) already match what this pom used to declare.
 
              What is diff-tool's own is the Playwright end-to-end suite in ui/e2e, which runs in the
              `test` phase alongside Vitest - as it has since before the React migration, so that a plain
              `mvn install` exercises the diff/merge viewer end to end. Skipping:
-               -DskipJsE2eTests=true  drop only the e2e suite, keep Vitest and its coverage gate
-               -DskipJsTests=true     drop both JS suites
+               -Dui.tests.e2e.skip=true  drop only the e2e suite, keep Vitest and its coverage gate
+               -Dui.tests.skip=true     drop both JS suites
                -DskipTests=true       drop the Java tests and, via frontend-maven-plugin's own skipTests
                                       parameter, both JS suites with them
              It needs the Playwright browsers present: `npx playwright install` once in ui/, or
-             -DinstallPlaywright (from the parent) to have the build fetch them. -->
-        <skipJsE2eTests>false</skipJsE2eTests>
+             -Dui.playwright.install (from the parent; ui.playwright.installArgs adds the OS libraries) to have the build fetch them. -->
+        <ui.tests.e2e.skip>false</ui.tests.e2e.skip>
     </properties>
 
     <profiles>
-        <!-- -DskipJsTests=true has to turn off both JS suites, not just the parent's Vitest run, so it
-             switches the e2e flag too. Matched on the exact value, so -DskipJsTests=false does not
+        <!-- -Dui.tests.skip=true has to turn off both JS suites, not just the parent's Vitest run, so it
+             switches the e2e flag too. Matched on the exact value, so -Dui.tests.skip=false does not
              accidentally activate this (property activation fires on any value otherwise). -->
         <profile>
             <id>skip-js-e2e-tests-with-all-js-tests</id>
             <activation>
                 <property>
-                    <name>skipJsTests</name>
+                    <name>ui.tests.skip</name>
                     <value>true</value>
                 </property>
             </activation>
             <properties>
-                <skipJsE2eTests>true</skipJsE2eTests>
+                <ui.tests.e2e.skip>true</ui.tests.e2e.skip>
             </properties>
         </profile>
     </profiles>
@@ -135,7 +135,7 @@
 
         <dependency>
             <groupId>com.polarion.thirdparty</groupId>
-            <artifactId>org.apache.commons.commons-collections4_4.4.0</artifactId>
+            <artifactId>org.apache.commons.commons-collections4_4.5.0</artifactId>
             <version>${polarion.version}</version>
             <scope>provided</scope>
         </dependency>
@@ -149,7 +149,7 @@
 
         <dependency>
             <groupId>com.polarion.thirdparty</groupId>
-            <artifactId>org.apache.commons.lang3_3.12.0</artifactId>
+            <artifactId>org.apache.commons-lang3_3.20.0</artifactId>
             <version>${polarion.version}</version>
             <scope>provided</scope>
         </dependency>
@@ -176,7 +176,7 @@
 
         <dependency>
             <groupId>com.polarion.thirdparty</groupId>
-            <artifactId>org.jsoup_1.21.2</artifactId>
+            <artifactId>org.jsoup_1.23.2</artifactId>
             <version>${polarion.version}</version>
             <scope>provided</scope>
         </dependency>
@@ -201,7 +201,7 @@
             <!-- The Playwright end-to-end suite, in the `test` phase next to the parent's Vitest run
                  (which is declared first, so the fast suite fails first). Not in a profile: a plain
                  `mvn install` has always run the viewer's e2e suite, and the migration must not quietly
-                 take that away. CI's build job opts out with -DskipJsE2eTests=true, because its own
+                 take that away. CI's build job opts out with -Dui.tests.e2e.skip=true, because its own
                  per-browser `e2e` job covers the same suite three times over. -->
             <plugin>
                 <groupId>com.github.eirslett</groupId>
@@ -221,7 +221,7 @@
                         <phase>generate-resources</phase>
                         <configuration>
                             <arguments>playwright install</arguments>
-                            <skip>${skipJsE2eTests}</skip>
+                            <skip>${ui.tests.e2e.skip}</skip>
                         </configuration>
                     </execution>
                     <execution>
@@ -232,7 +232,7 @@
                         <phase>test</phase>
                         <configuration>
                             <arguments>run e2e:headless</arguments>
-                            <skip>${skipJsE2eTests}</skip>
+                            <skip>${ui.tests.e2e.skip}</skip>
                         </configuration>
                     </execution>
                 </executions>
@@ -268,7 +268,7 @@
                                     <followSymlinks>false</followSymlinks>
                                 </fileset>
                                 <fileset>
-                                    <directory>${vite.destination.root}/app</directory>
+                                    <directory>${ui.destination.root}/app</directory>
                                     <followSymlinks>false</followSymlinks>
                                 </fileset>
                             </filesets>
@@ -287,7 +287,7 @@
                                  markdown2html in generate-sources, deletes the about.html it just rendered. -->
                             <filesets combine.self="override">
                                 <fileset>
-                                    <directory>${vite.destination.root}/app</directory>
+                                    <directory>${ui.destination.root}/app</directory>
                                     <followSymlinks>false</followSymlinks>
                                 </fileset>
                             </filesets>
