@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.6.1](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/compare/v9.6.0...v9.6.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* wrong link role issue fix ([#913](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/913)) ([763288b](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/763288b637a01d0c2f9652e575184ad39a40453a))
+
 ## [9.6.0](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/compare/v9.5.0...v9.6.0) (2026-12-02)
 
 
