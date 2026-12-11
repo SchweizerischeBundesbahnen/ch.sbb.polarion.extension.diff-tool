@@ -20,6 +20,9 @@ public class MergeResult {
     @Schema(description = "Indicates whether the target module has structural changes")
     private boolean targetModuleHasStructuralChanges;
 
+    @Schema(description = "Indicates whether the source module was changed since the diff, so the selected content blocks cannot be found again")
+    private boolean sourceModuleHasStructuralChanges;
+
     @Schema(description = "Indicates whether the merge was not authorized")
     private boolean mergeNotAuthorized;
 

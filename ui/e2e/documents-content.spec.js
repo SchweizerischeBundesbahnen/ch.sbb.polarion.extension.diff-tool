@@ -341,6 +341,23 @@ test.describe("diffing of documents' contents", () => {
     }
   });
 
+  test('content merge aborted because of changes in source document', async ({ page }) => {
+    const mergeResult = JSON.parse(fs.readFileSync(fixturesDir + 'content-merge-aborted.json', 'utf8'));
+    mergeResult.targetModuleHasStructuralChanges = false;
+    mergeResult.sourceModuleHasStructuralChanges = true;
+    await page.route('**/merge/documents-content', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(mergeResult) }));
+    await page.waitForSelector('.header .merge-pane', { state: 'visible' });
+
+    await page.getByTestId('EL-63016_DP-1158').locator('.merge-ticker input[type="checkbox"]').click();
+    await page.locator('.header .merge-pane .merge-button .btn').nth(0).click();
+    await page.getByTestId("merge-confirmation-modal-action-button").click();
+
+    await expect(page.getByTestId("merge-result-modal")).toBeVisible();
+    await expect(page.getByTestId("merge-aborted-source-changed")).toHaveText("Merge was aborted because the source document was changed meanwhile.");
+    await expect(page.getByTestId("merge-aborted")).toHaveCount(0);
+    await expect(page.getByTestId("merge-completed-with-result")).toHaveCount(0);
+  });
+
   test('content merge aborted because of changes in target document', async ({ page }) => {
     const requestPromise = page.waitForRequest(request => {
       return request.url().includes('/merge/documents-content');

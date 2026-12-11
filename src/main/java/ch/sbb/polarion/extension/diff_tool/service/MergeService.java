@@ -212,10 +212,12 @@ public class MergeService {
         if (!Objects.equals(context.getTargetDocumentIdentifier().getModuleXmlRevision(), targetModule.getLastRevision())) {
             return MergeResult.builder().success(false).targetModuleHasStructuralChanges(true).build();
         }
-        // A block is named by its position among the paired blocks of both documents, so the source must not have changed either
+        // A block is named by its position among the paired blocks of both documents, so the source must not have changed either.
+        // A whole region is named by its anchors only, so its merge takes the source as it is now
         String sourceModuleXmlRevision = context.getSourceDocumentIdentifier().getModuleXmlRevision();
-        if (sourceModuleXmlRevision != null && !sourceModuleXmlRevision.equals(sourceModule.getLastRevision())) {
-            return MergeResult.builder().success(false).targetModuleHasStructuralChanges(true).build();
+        boolean mergesBlocks = mergeParams.getPairs().stream().anyMatch(pair -> pair.getBlockIndex() != null);
+        if (mergesBlocks && sourceModuleXmlRevision != null && !sourceModuleXmlRevision.equals(sourceModule.getLastRevision())) {
+            return MergeResult.builder().success(false).sourceModuleHasStructuralChanges(true).build();
         }
         if (!polarionService.userAuthorizedForMerge(targetModule.getProjectId())) {
             return MergeResult.builder().success(false).mergeNotAuthorized(true).build();

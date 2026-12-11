@@ -10,7 +10,9 @@ import org.jsoup.nodes.Element;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -27,6 +29,8 @@ class ContentBlocks {
 
     static final String WIKI_BLOCK_CLASS = "polarion-dle-wiki-block";
     private static final String WIKI_BLOCK_SOURCE_SELECTOR = "pre.polarion-dle-wiki-block-source";
+    /** At most 4 MB of lengths for one comparison; a region with more elements to compare is matched greedily. */
+    private static final long MAX_LCS_TABLE_CELLS = 1_000_000;
 
     record Block(@NotNull ContentBlockDiff.Kind kind, @NotNull List<Element> elements) {
     }
@@ -259,10 +263,51 @@ class ContentBlocks {
 
     /**
      * Longest common subsequence of two lists, as pairs of indices in ascending order.
+     * <p>
+     * Equal heads and tails are matched first, without a table. What is left between them is matched with a table
+     * of lengths if it holds at most {@link #MAX_LCS_TABLE_CELLS} cells, else greedily (see {@link #greedyMatches}).
      */
     @VisibleForTesting
     @NotNull
     List<int[]> lcs(@NotNull List<String> left, @NotNull List<String> right) {
+        return lcs(left, right, MAX_LCS_TABLE_CELLS);
+    }
+
+    @VisibleForTesting
+    @NotNull
+    List<int[]> lcs(@NotNull List<String> left, @NotNull List<String> right, long maxTableCells) {
+        int prefix = 0;
+        while (prefix < left.size() && prefix < right.size() && left.get(prefix).equals(right.get(prefix))) {
+            prefix++;
+        }
+        int suffix = 0;
+        while (suffix < left.size() - prefix && suffix < right.size() - prefix
+                && left.get(left.size() - 1 - suffix).equals(right.get(right.size() - 1 - suffix))) {
+            suffix++;
+        }
+
+        List<int[]> result = new ArrayList<>();
+        for (int i = 0; i < prefix; i++) {
+            result.add(new int[]{i, i});
+        }
+        List<String> leftMiddle = left.subList(prefix, left.size() - suffix);
+        List<String> rightMiddle = right.subList(prefix, right.size() - suffix);
+        List<int[]> middleMatches = (long) leftMiddle.size() * rightMiddle.size() <= maxTableCells
+                ? tableMatches(leftMiddle, rightMiddle)
+                : greedyMatches(leftMiddle, rightMiddle);
+        for (int[] match : middleMatches) {
+            result.add(new int[]{match[0] + prefix, match[1] + prefix});
+        }
+        for (int i = 0; i < suffix; i++) {
+            result.add(new int[]{left.size() - suffix + i, right.size() - suffix + i});
+        }
+        return result;
+    }
+
+    /**
+     * The exact longest common subsequence, from a table of lengths: memory grows with the product of both sizes.
+     */
+    private List<int[]> tableMatches(@NotNull List<String> left, @NotNull List<String> right) {
         if (left.isEmpty() || right.isEmpty()) {
             return Collections.emptyList();
         }
@@ -286,6 +331,32 @@ class ContentBlocks {
                 i++;
             } else {
                 j++;
+            }
+        }
+        return result;
+    }
+
+    /**
+     * A common subsequence, not always the longest: each left item is matched to the first equal right item after
+     * the last match. Memory grows with the sizes of the lists, not with their product.
+     */
+    private List<int[]> greedyMatches(@NotNull List<String> left, @NotNull List<String> right) {
+        Map<String, List<Integer>> rightPositions = new HashMap<>();
+        for (int j = 0; j < right.size(); j++) {
+            rightPositions.computeIfAbsent(right.get(j), key -> new ArrayList<>()).add(j);
+        }
+        List<int[]> result = new ArrayList<>();
+        int next = 0;
+        for (int i = 0; i < left.size(); i++) {
+            List<Integer> positions = rightPositions.get(left.get(i));
+            if (positions == null) {
+                continue;
+            }
+            int found = Collections.binarySearch(positions, next);
+            int index = found >= 0 ? found : -found - 1;
+            if (index < positions.size()) {
+                result.add(new int[]{i, positions.get(index)});
+                next = positions.get(index) + 1;
             }
         }
         return result;

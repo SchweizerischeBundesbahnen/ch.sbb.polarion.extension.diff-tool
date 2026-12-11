@@ -673,6 +673,22 @@ class DocumentsContentHandlerTest {
     }
 
     @Test
+    void testRegionsWhichDivideTheSameTextDifferentlyAreReadBeforeAnyIsRebuilt() {
+        // the wiki block is below chapter AA-1 in the source, but above work item BB-2 in the target
+        IModule sourceModule = module(anchor("h2", "AA-1") + wiki("s", "source") + anchor("h2", "AA-2"));
+        IModule targetModule = module(anchor("h2", "BB-1") + wiki("t", "target") + anchor("div", "BB-2"));
+        DocumentsContentMergeContext context = mergeContext(MergeDirection.LEFT_TO_RIGHT, false);
+
+        handler.merge(sourceModule, targetModule, context, List.of(
+                blockPair("AA-1", "BB-1", DocumentContentAnchor.ContentPosition.BELOW, 0),
+                blockPair("AA-2", "BB-2", DocumentContentAnchor.ContentPosition.ABOVE, 0)));
+
+        assertEquals("polarion_wiki macro name=module-workitem;params=id=BB-1,s[source],polarion_wiki macro name=module-workitem;params=id=BB-2",
+                mergedPage(targetModule));
+        assertEquals(2, context.getMergeReport().getModified().size());
+    }
+
+    @Test
     void testTheCommentsOfTheSourceAreNotCopiedAndTheOnesOfTheTargetArePreserved() {
         IModule sourceModule = module(anchor("div", "AA-1") + "<span id=\"polarion-comment:1\"></span>" + paragraph("a", "A<span id=\"polarion-comment:2\"></span>") + wiki("w", "one"));
         IModule targetModule = module(anchor("div", "BB-1") + paragraph("a", "X<span id=\"polarion-comment:7\"></span>") + wiki("w", "one"));

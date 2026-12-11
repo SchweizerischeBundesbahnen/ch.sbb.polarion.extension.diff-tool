@@ -3213,6 +3213,10 @@
           "mergeReport": {
             "$ref": "#/components/schemas/MergeReport"
           },
+          "sourceModuleHasStructuralChanges": {
+            "description": "Indicates whether the source module was changed since the diff, so the selected content blocks cannot be found again",
+            "type": "boolean"
+          },
           "success": {
             "description": "Indicates whether the merge operation was successful",
             "type": "boolean"

@@ -184,4 +184,49 @@ class ContentBlocksTest {
         assertEquals("<p>A</p><p>B</p>", pair.leftHtml());
         assertEquals("", pair.rightHtml());
     }
+
+    private static String matches(List<int[]> matches) {
+        return String.join(" ", matches.stream().map(match -> match[0] + ":" + match[1]).toList());
+    }
+
+    @Test
+    void testLcsMatchesEqualHeadsAndTailsAroundTheRest() {
+        List<int[]> matches = ContentBlocks.lcs(List.of("a", "b", "x", "c", "d"), List.of("a", "b", "c", "y", "d"));
+
+        assertEquals("0:0 1:1 3:2 4:4", matches(matches));
+    }
+
+    @Test
+    void testLcsOfEmptyLists() {
+        assertTrue(ContentBlocks.lcs(List.of(), List.of("a")).isEmpty());
+        assertEquals("0:0", matches(ContentBlocks.lcs(List.of("a"), List.of("a"))));
+    }
+
+    @Test
+    void testLcsMatchesGreedilyWhatIsTooBigForATable() {
+        List<String> left = List.of("h", "x", "a", "b", "c", "t");
+        List<String> right = List.of("h", "a", "y", "b", "x", "c", "t");
+
+        // between the equal head (h) and tail (c, t), 3 x 4 cells: a table finds (a, b), the greedy match takes x first
+        assertEquals("0:0 2:1 3:3 4:5 5:6", matches(ContentBlocks.lcs(left, right, 12)));
+        assertEquals("0:0 1:4 4:5 5:6", matches(ContentBlocks.lcs(left, right, 11)));
+    }
+
+    @Test
+    void testALongRegionWithOneWikiBlockAddedIsSplitWithoutATable() {
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < 20_000; i++) {
+            text.append("<p id=\"p").append(i).append("\">Paragraph ").append(i).append("</p>");
+        }
+        List<Element> left = elements(text.toString());
+        List<Element> right = elements(text.substring(0, text.indexOf("<p id=\"p10000\"")) + wiki("w", "one") + text.substring(text.indexOf("<p id=\"p10000\"")));
+
+        List<ContentBlocks.BlocksPair> pairs = ContentBlocks.align(left, right);
+
+        assertEquals(3, pairs.size());
+        assertEquals(10_000, pairs.get(0).left().size());
+        assertEquals(10_000, pairs.get(0).right().size());
+        assertPair(pairs.get(1), WIKI, "", "w");
+        assertEquals(10_000, pairs.get(2).right().size());
+    }
 }

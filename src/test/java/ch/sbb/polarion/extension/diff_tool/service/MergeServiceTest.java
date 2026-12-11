@@ -238,13 +238,41 @@ class MergeServiceTest {
         when(targetModule.getLastRevision()).thenReturn("rev2");
         when(polarionService.getModule(targetIdentifier)).thenReturn(targetModule);
 
+        DocumentsContentMergePair blockPair = new DocumentsContentMergePair("WI-1", "WI-2", DocumentContentAnchor.ContentPosition.BELOW, 1);
         DocumentsContentMergeParams mergeParams = new DocumentsContentMergeParams(sourceIdentifier, targetIdentifier, MergeDirection.LEFT_TO_RIGHT,
-                Collections.emptyList(), false);
+                List.of(blockPair), false);
         MergeResult mergeResult = mergeService.mergeDocumentsContent(mergeParams);
 
         assertFalse(mergeResult.isSuccess());
-        assertTrue(mergeResult.isTargetModuleHasStructuralChanges());
+        assertTrue(mergeResult.isSourceModuleHasStructuralChanges());
+        assertFalse(mergeResult.isTargetModuleHasStructuralChanges());
         verify(polarionService, never()).userAuthorizedForMerge(any());
+    }
+
+    @Test
+    void testDocumentsContentMergeOfWholeRegionIgnoresChangedSource() {
+        DocumentIdentifier sourceIdentifier = DocumentIdentifier.builder().projectId("project1").spaceId("space1").name("doc1").moduleXmlRevision("rev1").build();
+        DocumentIdentifier targetIdentifier = DocumentIdentifier.builder().projectId("project2").spaceId("space2").name("doc2").moduleXmlRevision("rev2").build();
+
+        IModule sourceModule = mock(IModule.class);
+        when(polarionService.getModule(sourceIdentifier)).thenReturn(sourceModule);
+
+        IModule targetModule = mock(IModule.class);
+        when(targetModule.getLastRevision()).thenReturn("rev2");
+        when(targetModule.getProjectId()).thenReturn("project2");
+        when(polarionService.getModule(targetIdentifier)).thenReturn(targetModule);
+
+        when(polarionService.userAuthorizedForMerge("project2")).thenReturn(false);
+
+        DocumentsContentMergePair regionPair = new DocumentsContentMergePair("WI-1", "WI-2", DocumentContentAnchor.ContentPosition.BELOW, null);
+        DocumentsContentMergeParams mergeParams = new DocumentsContentMergeParams(sourceIdentifier, targetIdentifier, MergeDirection.LEFT_TO_RIGHT,
+                List.of(regionPair), false);
+        MergeResult mergeResult = mergeService.mergeDocumentsContent(mergeParams);
+
+        // the merge gets past the revision checks: the source revision is not asked for
+        assertFalse(mergeResult.isSourceModuleHasStructuralChanges());
+        assertTrue(mergeResult.isMergeNotAuthorized());
+        verify(sourceModule, never()).getLastRevision();
     }
 
     @Test
@@ -255,7 +283,6 @@ class MergeServiceTest {
         DocumentIdentifier documentIdentifier2 = DocumentIdentifier.builder().projectId("project2").spaceId("space2").name("doc2").revision("rev2").moduleXmlRevision("rev2").build();
 
         IModule module1 = mock(IModule.class);
-        when(module1.getLastRevision()).thenReturn("rev1");
         when(polarionService.getModule(documentIdentifier1)).thenReturn(module1);
 
         IModule module2 = mock(IModule.class);

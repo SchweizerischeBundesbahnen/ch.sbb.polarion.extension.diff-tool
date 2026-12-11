@@ -145,8 +145,19 @@ class DocumentsContentHandler {
     }
 
     /**
+     * A content region of the target page and what replaces it.
+     */
+    private record RegionRewrite(@NotNull Element anchorElement, @NotNull List<Element> oldRegion, @NotNull List<Element> newRegion,
+                                 @NotNull DocumentContentAnchor.ContentPosition contentPosition) {
+    }
+
+    /**
      * Merges single blocks of content regions. The blocks of a region are paired exactly as the diff paired them,
      * then the target region is rebuilt: a selected block comes from the source, every other block stays as it is.
+     * <p>
+     * Every region is read from the target page as the diff saw it, before any region is rebuilt. Paired anchors may
+     * divide the text between them differently (below a chapter in one page, above a work item in the other), so a
+     * region rebuilt first can add elements to a region read later and shift the blocks the diff named.
      *
      * @param sourceBody body of the source page, with its comment markers: the diff paired the blocks with them
      */
@@ -154,6 +165,7 @@ class DocumentsContentHandler {
     void mergeBlocks(@NotNull Element sourceBody, @NotNull Document targetDocument, @NotNull DocumentsContentMergeContext mergeContext,
                      @NotNull List<DocumentsContentMergePair> mergePairs) {
         Map<String, AnchorRegions> sourceRegions = parseRegions(sourceBody);
+        Map<String, AnchorRegions> targetRegions = parseRegions(targetDocument.body());
 
         Map<List<Object>, List<DocumentsContentMergePair>> pairsByRegion = new LinkedHashMap<>();
         for (DocumentsContentMergePair mergePair : mergePairs) {
@@ -161,11 +173,11 @@ class DocumentsContentHandler {
             pairsByRegion.computeIfAbsent(regionKey, key -> new ArrayList<>()).add(mergePair);
         }
 
+        List<RegionRewrite> rewrites = new ArrayList<>();
         for (List<DocumentsContentMergePair> regionPairs : pairsByRegion.values()) {
             DocumentsContentMergePair regionPair = regionPairs.get(0);
             DocumentContentAnchor.ContentPosition contentPosition = regionPair.getContentPosition();
-            // A region merged before changes the target page, so its regions are read again
-            AnchorRegions targetAnchor = parseRegions(targetDocument.body()).get(mergeContext.getTargetWorkItemId(regionPair));
+            AnchorRegions targetAnchor = targetRegions.get(mergeContext.getTargetWorkItemId(regionPair));
             if (targetAnchor == null) {
                 continue;
             }
@@ -200,8 +212,9 @@ class DocumentsContentHandler {
                             block.kind().toString().toLowerCase(Locale.ROOT), i + 1, position, mergeContext.getTargetWorkItemId(mergePair), position, mergeContext.getSourceWorkItemId(mergePair)));
                 }
             }
-            replaceRegion(targetAnchor.getAnchorElement(), targetRegion, newRegion, contentPosition);
+            rewrites.add(new RegionRewrite(targetAnchor.getAnchorElement(), targetRegion, newRegion, contentPosition));
         }
+        rewrites.forEach(this::replaceRegion);
     }
 
     /**
@@ -224,14 +237,15 @@ class DocumentsContentHandler {
     }
 
     /**
-     * Puts new elements in place of a content region, which is always right above or right below its anchor.
+     * Puts new elements in place of a content region, which is always right above or right below its anchor. Anchors
+     * are never removed, and the regions of a page do not overlap, so regions can be rebuilt in any order.
      */
-    private void replaceRegion(@NotNull Element anchorElement, @NotNull List<Element> oldRegion, @NotNull List<Element> newRegion,
-                               @NotNull DocumentContentAnchor.ContentPosition contentPosition) {
-        oldRegion.forEach(Element::remove);
+    private void replaceRegion(@NotNull RegionRewrite rewrite) {
+        rewrite.oldRegion().forEach(Element::remove);
+        Element anchorElement = rewrite.anchorElement();
         Element previous = anchorElement;
-        for (Element element : newRegion) {
-            if (contentPosition == ABOVE) {
+        for (Element element : rewrite.newRegion()) {
+            if (rewrite.contentPosition() == ABOVE) {
                 anchorElement.before(element);
             } else {
                 previous.after(element);

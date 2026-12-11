@@ -43,6 +43,7 @@ export default function DocumentsContentDiff({ enclosingCollections }) {
   const [mergeErrorModalVisible, setMergeErrorModalVisible] = useState(false);
   const [mergeReport, setMergeReport] = useState({});
   const [mergeDeniedWarning, setMergeDeniedWarning] = useState(false);  // means that merge operation was denied because displayed state of documents is not last one
+  const [sourceChangedWarning, setSourceChangedWarning] = useState(false);  // means that merge operation was denied because the source document changed since the diff
   const [mergeNotAuthorizedWarning, setMergeNotAuthorizedWarning] = useState(false);  // means that merge to target document is not authorized for current user
   const [mergingContentNotPossible, setMergingContentNotPossible] = useState(false);  // when there are no single pair for which both left and right anchors are defined
   const [mergeReportModalVisible, setMergeReportModalVisible] = useState(false);
@@ -95,6 +96,7 @@ export default function DocumentsContentDiff({ enclosingCollections }) {
         .then((data) => {
           setMergeReport(data.mergeReport);
           setMergeDeniedWarning(!data.success && data.targetModuleHasStructuralChanges);
+          setSourceChangedWarning(!data.success && data.sourceModuleHasStructuralChanges);
           setMergeNotAuthorizedWarning(!data.success && data.mergeNotAuthorized);
           setMergingContentNotPossible(!data.success && data.mergingContentNotPossible);
           setMergeReportModalVisible(true);
@@ -152,7 +154,7 @@ export default function DocumentsContentDiff({ enclosingCollections }) {
     </Modal>
 
     <MergeResultModal visible={mergeReportModalVisible} visibilityCallback={setMergeReportModalVisibleAndReloadIfNeeded}
-                      mergeDeniedWarning={mergeDeniedWarning} mergeNotAuthorizedWarning={mergeNotAuthorizedWarning}
+                      mergeDeniedWarning={mergeDeniedWarning} sourceChangedWarning={sourceChangedWarning} mergeNotAuthorizedWarning={mergeNotAuthorizedWarning}
                       mergingContentNotPossible={mergingContentNotPossible} mergeReport={mergeReport} />
 
     {docsData.pairedContentAnchors.map((pair, index) => {
