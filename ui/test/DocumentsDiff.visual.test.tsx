@@ -121,6 +121,61 @@ function renderDocumentsAs(compareAs: 'Fields' | 'Content') {
   );
 }
 
+/**
+ * The content of one pair whose region below the anchor holds a wiki block between two paragraphs, so it is three
+ * blocks: document text, the wiki block, document text. Each is diffed and selected on its own, the wiki block is
+ * labelled, and a line separates one block from the next. The other pairs of the fixture are left out, so the
+ * capture shows the blocks rather than a long page of plain text regions.
+ */
+/**
+ * The diffs of a block in which one word changed, in the shape the server returns them: each side holds both words,
+ * the source word marked removed and the target word added on the right, and the classes swapped on the left.
+ */
+function blockDiff(before: string, sourceWord: string, targetWord: string, after: string) {
+  const span = (className: string, word: string) => `<span class="${className}">${word}</span>`;
+  return {
+    leftDiff: before + span('diff-html-added', targetWord) + span('diff-html-removed', sourceWord) + after,
+    rightDiff: before + span('diff-html-removed', sourceWord) + span('diff-html-added', targetWord) + after,
+  };
+}
+
+function renderContentWithWikiBlock() {
+  const diff = structuredClone(fixture('documents-content.json')) as {
+    pairedContentAnchors: {
+      leftAnchor?: { id: string };
+      blocksAbove: unknown[];
+      blocksBelow: unknown[];
+    }[];
+  };
+  const pair = diff.pairedContentAnchors.find((anchorsPair) => anchorsPair.leftAnchor?.id === 'EL-63012')!;
+  pair.blocksAbove = [];
+  pair.blocksBelow = [
+    { index: 0, kind: 'TEXT', ...blockDiff('<p>The catalog lists every ', 'book ', 'title ', 'of the library.</p>') },
+    {
+      index: 1,
+      kind: 'WIKI',
+      ...blockDiff(
+        '<table class="polarion-table"><tr><th>Field</th><th>Value</th></tr><tr><td>Loan period</td><td>',
+        '14 ',
+        '21 ',
+        'days</td></tr></table>',
+      ),
+    },
+    { index: 2, kind: 'TEXT', ...blockDiff('<p>A reader can ', 'reserve ', 'hold ', 'a title on loan.</p>') },
+  ];
+  diff.pairedContentAnchors = [pair];
+  renderViewer(
+    `${DOCUMENTS_URL}&config=Default&compareAs=Content`,
+    [{ method: 'POST', match: /\/diff\/documents-content$/, json: diff }],
+    <DocumentsPage />,
+  );
+}
+
+async function wikiBlockLoaded() {
+  await contentLoaded();
+  await vi.waitFor(() => expect(document.querySelectorAll('.content-block')).toHaveLength(3));
+}
+
 /** Ticks the pair the merge specs in e2e/ merge, and asks to merge it. */
 /**
  * Ticks a pair and asks to merge it: by default the pair the merge specs in e2e/ merge, or EL-156, which
@@ -254,6 +309,19 @@ describe.skipIf(!__PIXEL_REFERENCES__)('Documents diff viewer visual', () => {
     await contentLoaded();
     await switchToUnified();
     await shoot('documents-content-unified');
+  });
+
+  it('the document content, a wiki block between two paragraphs as blocks of their own', async () => {
+    renderContentWithWikiBlock();
+    await wikiBlockLoaded();
+    await shoot('documents-content-wiki-block');
+  });
+
+  it('the document content, a wiki block between two paragraphs, in the unified view', async () => {
+    renderContentWithWikiBlock();
+    await wikiBlockLoaded();
+    await switchToUnified();
+    await shoot('documents-content-wiki-block-unified');
   });
 
   // The auxiliary dialogs, each over the page that raises it rather than on its own. What a dialog looks
@@ -431,6 +499,25 @@ describe('Documents diff viewer, accessibility', () => {
     renderDocumentsAs('Content');
     await contentLoaded();
     expect(await pageViolations({ exclude: SERVER_RENDERED })).toEqual([]);
+  });
+
+  it('has no WCAG A/AA violations comparing document content split into blocks at a wiki block', async () => {
+    renderContentWithWikiBlock();
+    await wikiBlockLoaded();
+    expect(await pageViolations({ exclude: SERVER_RENDERED })).toEqual([]);
+  });
+
+  it('names the checkbox of each block after the block', async () => {
+    renderContentWithWikiBlock();
+    await wikiBlockLoaded();
+    const checkboxes = document.querySelectorAll(
+      '[data-testid="EL-63012_DP-1154"] .merge-ticker input[type="checkbox"]',
+    );
+    expect(Array.from(checkboxes).map((checkbox) => checkbox.getAttribute('aria-label'))).toEqual([
+      'Select the document text below EL-63012 (block 1) for merge',
+      'Select the wiki block below EL-63012 (block 2) for merge',
+      'Select the document text below EL-63012 (block 3) for merge',
+    ]);
   });
 
   it('has no WCAG A/AA violations comparing the document content in the unified view', async () => {
