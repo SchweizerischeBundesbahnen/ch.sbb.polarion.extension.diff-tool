@@ -59,6 +59,8 @@ export default function DocumentsContentDiff({ enclosingCollections }) {
     diffService.sendDocumentsContentDiffRequest(searchParams, uuidv4(), loadingContext)
         .then((data) => {
           if (!ignore) {
+            // A new comparison has its own blocks: a selection of the previous one must not stay hidden in the registry
+            mergingContext.resetRegistry();
             setDocsData(data);
           }
         },

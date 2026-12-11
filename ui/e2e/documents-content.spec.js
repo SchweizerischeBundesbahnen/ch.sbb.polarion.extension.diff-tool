@@ -102,6 +102,29 @@ test.describe("diffing of documents' contents", () => {
     expect(url.searchParams.get('targetDocument')).toBe('Building Specification v2');
   });
 
+  test('a selection does not survive a swap of documents', async ({ page, mockApi }) => {
+    await mockApi.mockEndpoint({ url: '**/settings/diff/names?scope=project/drivepilot/', fixtureFile: 'configs.json' });
+    await page.waitForSelector('.header .merge-pane', { state: 'visible' });
+    await page.getByTestId('EL-63012_DP-1154').locator('.merge-ticker input[type="checkbox"]').click();
+
+    // after the swap, the selected block is not in the diff any more
+    const contents = JSON.parse(fs.readFileSync(fixturesDir + 'documents-content.json', 'utf8'));
+    const pair = contents.pairedContentAnchors.find(anchorsPair => anchorsPair.leftAnchor?.id === 'EL-63012');
+    pair.blocksAbove = [];
+    pair.blocksBelow = [];
+    await page.route('**/diff/documents-content', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(contents) }));
+    await swapDocuments(page, /sourceProjectId=drivepilot/);
+    await page.waitForSelector('.header .merge-pane', { state: 'visible' });
+
+    const requestPromise = page.waitForRequest(request => request.url().includes('/merge/documents-content'));
+    await page.getByTestId('EL-63016_DP-1158').locator('.merge-ticker input[type="checkbox"]').click();
+    await page.locator('.header .merge-pane .merge-button .btn').nth(0).click();
+    await page.getByTestId("merge-confirmation-modal-action-button").click();
+
+    const postData = JSON.parse((await requestPromise).postData() || '{}');
+    expect(postData.pairs).toStrictEqual([{leftWorkItemId: "EL-63016", rightWorkItemId: "DP-1158", contentPosition: "BELOW", blockIndex: 0}]);
+  });
+
   test('select all is offered only when the contents differ', async ({ page }) => {
     const selectAll = page.locator('.header .merge-pane label.select-all');
     await page.waitForSelector('.header .merge-pane', { state: 'visible' }); // Shown only once the diff has loaded
