@@ -1,7 +1,7 @@
 import Modal from "@/components/Modal";
 import {useState} from "react";
 
-export default function MergeResultModal({visible, visibilityCallback, mergeDeniedWarning, structuralChangesWarning, mergeNotAuthorizedWarning, mergingContentNotPossible, mergeReport}) {
+export default function MergeResultModal({visible, visibilityCallback, mergeDeniedWarning, sourceChangedWarning, structuralChangesWarning, mergeNotAuthorizedWarning, mergingContentNotPossible, mergeReport}) {
 
   const [mergeLogsVisible, setMergeLogsVisible] = useState(false);
 
@@ -16,9 +16,10 @@ export default function MergeResultModal({visible, visibilityCallback, mergeDeni
           marginBottom: "10px"
         }}>
           {mergeDeniedWarning && <p data-testid="merge-aborted">Merge was aborted because some structural changes were done in target document meanwhile.</p>}
+          {sourceChangedWarning && <p data-testid="merge-aborted-source-changed">Merge was aborted because the source document was changed meanwhile.</p>}
           {mergeNotAuthorizedWarning && <p data-testid="merge-not-authorized">You are not authorized to execute such merge request.</p>}
           {mergingContentNotPossible && <p data-testid="merge-not-possible">We couldn't match paragraphs to or from which merge should be done. Please bring into the line documents structure before merging the content.</p>}
-          {!mergeNotAuthorizedWarning && !mergeDeniedWarning && !mergingContentNotPossible && mergeReport &&
+          {!mergeNotAuthorizedWarning && !mergeDeniedWarning && !sourceChangedWarning && !mergingContentNotPossible && mergeReport &&
               <>
                 <p data-testid="merge-completed-with-result">
                   Merge operation completed with following result:
@@ -56,7 +57,7 @@ export default function MergeResultModal({visible, visibilityCallback, mergeDeni
           <p>The target document has just undergone some structural changes, which mean that no more merge actions are allowed using the current state of the view.
             The page will automatically be reloaded to actualize documents state.</p>
         </div>
-        <p style={{display: mergeDeniedWarning || (mergeReport && mergeReport.conflicted && mergeReport.conflicted.length > 0) ? 'block' : 'none'}}>Please, reload the page to actualize the state and try again.</p>
+        <p style={{display: mergeDeniedWarning || sourceChangedWarning || (mergeReport && mergeReport.conflicted && mergeReport.conflicted.length > 0) ? 'block' : 'none'}}>Please, reload the page to actualize the state and try again.</p>
       </Modal>
   );
 }

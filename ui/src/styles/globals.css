@@ -976,6 +976,27 @@ a.wi-tag.moved:hover {
   /*border-right: 1px solid rgba(0, 0, 0, 0.1);*/
 }
 
+/* The blocks of a content region (ContentBlocksDiff.jsx), one under the other: a line marks where one ends. */
+.content-block {
+  position: relative;
+}
+
+.content-block + .content-block {
+  border-top: 1px dashed rgba(0, 0, 0, 0.25);
+}
+
+/* Names a wiki block, at its top, right of its checkbox. */
+.content-block-kind {
+  position: absolute;
+  top: 6px;
+  left: 30px;
+  z-index: 1;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #888;
+}
+
 .diff-wrapper.selected > .diff-viewer {
   background-color: #96befa21;
 }

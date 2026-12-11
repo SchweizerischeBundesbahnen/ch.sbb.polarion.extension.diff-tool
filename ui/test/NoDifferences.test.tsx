@@ -34,14 +34,17 @@ function fieldsWithoutDiffs(): unknown {
  */
 function contentWithoutDiffs({ unpairedAnchors = false } = {}): unknown {
   const content = structuredClone(fixture('documents-content.json')) as {
-    pairedContentAnchors: Record<string, { diffAbove?: unknown; diffBelow?: unknown } | null>[];
+    pairedContentAnchors: {
+      leftAnchor?: unknown;
+      rightAnchor?: unknown;
+      blocksAbove: unknown[];
+      blocksBelow: unknown[];
+    }[];
   };
-  content.pairedContentAnchors.forEach((pair) =>
-    [pair.leftAnchor, pair.rightAnchor].filter(Boolean).forEach((anchor) => {
-      anchor!.diffAbove = null;
-      anchor!.diffBelow = null;
-    }),
-  );
+  content.pairedContentAnchors.forEach((pair) => {
+    pair.blocksAbove = [];
+    pair.blocksBelow = [];
+  });
   if (!unpairedAnchors) {
     content.pairedContentAnchors = content.pairedContentAnchors.filter((pair) => pair.leftAnchor && pair.rightAnchor);
   }

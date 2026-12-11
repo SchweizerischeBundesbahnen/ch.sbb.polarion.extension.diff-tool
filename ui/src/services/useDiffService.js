@@ -1,6 +1,5 @@
 import useRemote from "@/services/useRemote";
 import {responseError} from "@/services/responseError";
-import {CONTENT_ABOVE, CONTENT_BELOW} from "@/components/documents/ContentAnchorsDiff";
 
 // Reports the end of a loading only if no later loading superseded it. The caller still gets the response.
 const ifLatestLoading = (loadingContext, loadingId, report) => {
@@ -318,12 +317,14 @@ export default function useDiffService() {
 
     const pairs = [];
     for (let index of mergingContext.getSelectedIndexes()) {
-      const selectedPair = mergingContext.getValue(index);
-      if (selectedPair && selectedPair.leftAnchor && selectedPair.rightAnchor) {
+      const selectedBlock = mergingContext.getValue(index);
+      const anchorsPair = selectedBlock && selectedBlock.anchorsPair;
+      if (anchorsPair && anchorsPair.leftAnchor && anchorsPair.rightAnchor) {
         pairs.push({
-          leftWorkItemId: selectedPair.leftAnchor.id,
-          rightWorkItemId: selectedPair.rightAnchor.id,
-          contentPosition: (index.includes(CONTENT_ABOVE) ? CONTENT_ABOVE : CONTENT_BELOW)
+          leftWorkItemId: anchorsPair.leftAnchor.id,
+          rightWorkItemId: anchorsPair.rightAnchor.id,
+          contentPosition: selectedBlock.contentPosition,
+          blockIndex: selectedBlock.blockIndex
         });
       }
     }

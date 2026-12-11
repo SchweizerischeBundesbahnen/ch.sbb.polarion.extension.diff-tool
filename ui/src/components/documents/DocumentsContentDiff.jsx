@@ -17,7 +17,7 @@ import {v4 as uuidv4} from "uuid";
 import AppAlert from "@/components/AppAlert";
 import {useMergingContext} from "@/components/merge/useMergingContext";
 import Loading from "@/components/loading/Loading";
-import ContentAnchorsDiff, {CONTENT_ABOVE, CONTENT_BELOW} from "@/components/documents/ContentAnchorsDiff";
+import ContentAnchorsDiff, {blockSelection, blockSelectionIndex, CONTENT_POSITIONS, contentBlocks} from "@/components/documents/ContentAnchorsDiff";
 import {DIFF_SIDES} from "@/components/diff/DiffLeaf";
 import useSwapDocuments from "@/utils/useSwapDocuments";
 import ComparisonHeader from "@/components/ComparisonHeader";
@@ -43,6 +43,7 @@ export default function DocumentsContentDiff({ enclosingCollections }) {
   const [mergeErrorModalVisible, setMergeErrorModalVisible] = useState(false);
   const [mergeReport, setMergeReport] = useState({});
   const [mergeDeniedWarning, setMergeDeniedWarning] = useState(false);  // means that merge operation was denied because displayed state of documents is not last one
+  const [sourceChangedWarning, setSourceChangedWarning] = useState(false);  // means that merge operation was denied because the source document changed since the diff
   const [mergeNotAuthorizedWarning, setMergeNotAuthorizedWarning] = useState(false);  // means that merge to target document is not authorized for current user
   const [mergingContentNotPossible, setMergingContentNotPossible] = useState(false);  // when there are no single pair for which both left and right anchors are defined
   const [mergeReportModalVisible, setMergeReportModalVisible] = useState(false);
@@ -58,6 +59,8 @@ export default function DocumentsContentDiff({ enclosingCollections }) {
     diffService.sendDocumentsContentDiffRequest(searchParams, uuidv4(), loadingContext)
         .then((data) => {
           if (!ignore) {
+            // A new comparison has its own blocks: a selection of the previous one must not stay hidden in the registry
+            mergingContext.resetRegistry();
             setDocsData(data);
           }
         },
@@ -75,14 +78,9 @@ export default function DocumentsContentDiff({ enclosingCollections }) {
   useEffect(() => {
     // selectAllTrigger of 0 value is initial value which should be ignored
     if (mergingContext.selectAllTrigger > 0) {
-      docsData.pairedContentAnchors.map((pair, index) => {
-        if (containsDiffAbove(pair)) {
-          mergingContext.setPairSelected(index + CONTENT_ABOVE, pair, mergingContext.selectAll);
-        }
-        if (containsDiffBelow(pair)) {
-          mergingContext.setPairSelected(index + CONTENT_BELOW, pair, mergingContext.selectAll)
-        }
-      });
+      docsData.pairedContentAnchors.forEach((pair, index) => CONTENT_POSITIONS.forEach(contentPosition =>
+          contentBlocks(pair, contentPosition).forEach(block => mergingContext.setPairSelected(
+              blockSelectionIndex(index, contentPosition, block), blockSelection(pair, contentPosition, block), mergingContext.selectAll))));
     }
   }, [mergingContext.selectAllTrigger]);
 
@@ -91,15 +89,7 @@ export default function DocumentsContentDiff({ enclosingCollections }) {
   const isUnpaired = (anchorsPair) => !anchorsPair.leftAnchor || !anchorsPair.rightAnchor;
 
   const containsDiff = (anchorsPair) => {
-    return containsDiffAbove(anchorsPair) || containsDiffBelow(anchorsPair);
-  };
-
-  const containsDiffAbove = (anchorsPair) => {
-    return (anchorsPair.leftAnchor && anchorsPair.leftAnchor.diffAbove) || (anchorsPair.rightAnchor && anchorsPair.rightAnchor.diffAbove);
-  };
-
-  const containsDiffBelow = (anchorsPair) => {
-    return (anchorsPair.leftAnchor && anchorsPair.leftAnchor.diffBelow) || (anchorsPair.rightAnchor && anchorsPair.rightAnchor.diffBelow);
+    return CONTENT_POSITIONS.some(contentPosition => contentBlocks(anchorsPair, contentPosition).length > 0);
   };
 
   const mergeCallback = (direction) => {
@@ -108,6 +98,7 @@ export default function DocumentsContentDiff({ enclosingCollections }) {
         .then((data) => {
           setMergeReport(data.mergeReport);
           setMergeDeniedWarning(!data.success && data.targetModuleHasStructuralChanges);
+          setSourceChangedWarning(!data.success && data.sourceModuleHasStructuralChanges);
           setMergeNotAuthorizedWarning(!data.success && data.mergeNotAuthorized);
           setMergingContentNotPossible(!data.success && data.mergingContentNotPossible);
           setMergeReportModalVisible(true);
@@ -165,7 +156,7 @@ export default function DocumentsContentDiff({ enclosingCollections }) {
     </Modal>
 
     <MergeResultModal visible={mergeReportModalVisible} visibilityCallback={setMergeReportModalVisibleAndReloadIfNeeded}
-                      mergeDeniedWarning={mergeDeniedWarning} mergeNotAuthorizedWarning={mergeNotAuthorizedWarning}
+                      mergeDeniedWarning={mergeDeniedWarning} sourceChangedWarning={sourceChangedWarning} mergeNotAuthorizedWarning={mergeNotAuthorizedWarning}
                       mergingContentNotPossible={mergingContentNotPossible} mergeReport={mergeReport} />
 
     {docsData.pairedContentAnchors.map((pair, index) => {

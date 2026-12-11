@@ -2,107 +2,43 @@ package ch.sbb.polarion.extension.diff_tool.rest.model.diff;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DocumentContentAnchorsPairTest {
 
     @Test
-    void testGetLeftContentForNullAnchor() {
-        DocumentContentAnchorsPair documentContentAnchorsPair = new DocumentContentAnchorsPair(null, DocumentContentAnchor.builder().contentAbove("above").contentBelow("below").build());
-
-        assertEquals("", documentContentAnchorsPair.getLeftContent(DocumentContentAnchor.ContentPosition.ABOVE));
-        assertEquals("", documentContentAnchorsPair.getLeftContent(DocumentContentAnchor.ContentPosition.BELOW));
-    }
-
-    @Test
-    void testGetRightContentForNullAnchor() {
-        DocumentContentAnchorsPair documentContentAnchorsPair = new DocumentContentAnchorsPair(DocumentContentAnchor.builder().contentAbove("above").contentBelow("below").build(), null);
-
-        assertEquals("", documentContentAnchorsPair.getRightContent(DocumentContentAnchor.ContentPosition.ABOVE));
-        assertEquals("", documentContentAnchorsPair.getRightContent(DocumentContentAnchor.ContentPosition.BELOW));
-    }
-
-    @Test
-    void testGetLeftContentAbove() {
-        DocumentContentAnchorsPair documentContentAnchorsPair = new DocumentContentAnchorsPair(
-                DocumentContentAnchor.builder().contentAbove("left_above").build(),
-                DocumentContentAnchor.builder().contentAbove("right_above").build());
-
-        assertEquals("left_above", documentContentAnchorsPair.getLeftContent(DocumentContentAnchor.ContentPosition.ABOVE));
-    }
-
-    @Test
-    void testGetRightContentAbove() {
-        DocumentContentAnchorsPair documentContentAnchorsPair = new DocumentContentAnchorsPair(
-                DocumentContentAnchor.builder().contentAbove("left_above").contentBelow("left_below").build(),
-                DocumentContentAnchor.builder().contentAbove("right_above").contentBelow("right_below").build());
-
-        assertEquals("right_above", documentContentAnchorsPair.getRightContent(DocumentContentAnchor.ContentPosition.ABOVE));
-    }
-
-    @Test
-    void testGetLeftContentBelow() {
-        DocumentContentAnchorsPair documentContentAnchorsPair = new DocumentContentAnchorsPair(
-                DocumentContentAnchor.builder().contentAbove("left_above").contentBelow("left_below").build(),
-                DocumentContentAnchor.builder().contentAbove("right_above").contentBelow("right_below").build());
-
-        assertEquals("left_below", documentContentAnchorsPair.getLeftContent(DocumentContentAnchor.ContentPosition.BELOW));
-    }
-
-    @Test
-    void testGetRightContentBelow() {
-        DocumentContentAnchorsPair documentContentAnchorsPair = new DocumentContentAnchorsPair(
-                DocumentContentAnchor.builder().contentAbove("left_above").contentBelow("left_below").build(),
-                DocumentContentAnchor.builder().contentAbove("right_above").contentBelow("right_below").build());
-
-        assertEquals("right_below", documentContentAnchorsPair.getRightContent(DocumentContentAnchor.ContentPosition.BELOW));
-    }
-
-    @Test
-    void testSetLeftDiffForNullAnchor() {
-        DocumentContentAnchorsPair documentContentAnchorsPair = new DocumentContentAnchorsPair(null, new DocumentContentAnchor());
-
-        assertDoesNotThrow(() -> documentContentAnchorsPair.setLeftDiff("diff", DocumentContentAnchor.ContentPosition.ABOVE));
-        assertDoesNotThrow(() -> documentContentAnchorsPair.setLeftDiff("diff", DocumentContentAnchor.ContentPosition.BELOW));
-    }
-
-    @Test
-    void testSetRightDiffForNullAnchor() {
+    void testNewPairHasNoBlocks() {
         DocumentContentAnchorsPair documentContentAnchorsPair = new DocumentContentAnchorsPair(new DocumentContentAnchor(), null);
 
-        assertDoesNotThrow(() -> documentContentAnchorsPair.setRightDiff("diff", DocumentContentAnchor.ContentPosition.ABOVE));
-        assertDoesNotThrow(() -> documentContentAnchorsPair.setRightDiff("diff", DocumentContentAnchor.ContentPosition.BELOW));
+        assertTrue(documentContentAnchorsPair.getBlocks(DocumentContentAnchor.ContentPosition.ABOVE).isEmpty());
+        assertTrue(documentContentAnchorsPair.getBlocks(DocumentContentAnchor.ContentPosition.BELOW).isEmpty());
+        assertTrue(DocumentContentAnchorsPair.builder().build().getBlocksAbove().isEmpty());
     }
 
     @Test
-    void testSetLeftDiffAbove() {
+    void testSetBlocksAbove() {
         DocumentContentAnchorsPair documentContentAnchorsPair = new DocumentContentAnchorsPair(new DocumentContentAnchor(), new DocumentContentAnchor());
-        documentContentAnchorsPair.setLeftDiff("left_diff_above", DocumentContentAnchor.ContentPosition.ABOVE);
-        assertEquals("left_diff_above", documentContentAnchorsPair.getLeftAnchor().getDiffAbove());
+        List<ContentBlockDiff> blocks = List.of(ContentBlockDiff.builder().index(1).kind(ContentBlockDiff.Kind.WIKI).leftDiff("left").rightDiff("right").build());
+
+        documentContentAnchorsPair.setBlocks(DocumentContentAnchor.ContentPosition.ABOVE, blocks);
+
+        assertSame(blocks, documentContentAnchorsPair.getBlocksAbove());
+        assertSame(blocks, documentContentAnchorsPair.getBlocks(DocumentContentAnchor.ContentPosition.ABOVE));
+        assertTrue(documentContentAnchorsPair.getBlocksBelow().isEmpty());
     }
 
     @Test
-    void testSetRightDiffAbove() {
+    void testSetBlocksBelow() {
         DocumentContentAnchorsPair documentContentAnchorsPair = new DocumentContentAnchorsPair(new DocumentContentAnchor(), new DocumentContentAnchor());
-        documentContentAnchorsPair.setRightDiff("right_diff_above", DocumentContentAnchor.ContentPosition.ABOVE);
+        List<ContentBlockDiff> blocks = List.of(ContentBlockDiff.builder().index(0).kind(ContentBlockDiff.Kind.TEXT).build());
 
-        assertEquals("right_diff_above", documentContentAnchorsPair.getRightAnchor().getDiffAbove());
-    }
+        documentContentAnchorsPair.setBlocks(DocumentContentAnchor.ContentPosition.BELOW, blocks);
 
-    @Test
-    void testSetLeftDiffBelow() {
-        DocumentContentAnchorsPair documentContentAnchorsPair = new DocumentContentAnchorsPair(new DocumentContentAnchor(), new DocumentContentAnchor());
-        documentContentAnchorsPair.setLeftDiff("left_diff_below", DocumentContentAnchor.ContentPosition.BELOW);
-
-        assertEquals("left_diff_below", documentContentAnchorsPair.getLeftAnchor().getDiffBelow());
-    }
-
-    @Test
-    void testSetRightDiffBelow() {
-        DocumentContentAnchorsPair documentContentAnchorsPair = new DocumentContentAnchorsPair(new DocumentContentAnchor(), new DocumentContentAnchor());
-        documentContentAnchorsPair.setRightDiff("right_diff_below", DocumentContentAnchor.ContentPosition.BELOW);
-
-        assertEquals("right_diff_below", documentContentAnchorsPair.getRightAnchor().getDiffBelow());
+        assertSame(blocks, documentContentAnchorsPair.getBlocks(DocumentContentAnchor.ContentPosition.BELOW));
+        assertEquals(0, documentContentAnchorsPair.getBlocksAbove().size());
     }
 }

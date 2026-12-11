@@ -1,5 +1,6 @@
 package ch.sbb.polarion.extension.diff_tool.rest.model.diff;
 
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -7,8 +8,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.jetbrains.annotations.NotNull;
 
-import static ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentContentAnchor.ContentPosition.ABOVE;
-import static ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentContentAnchor.ContentPosition.BELOW;
+import java.util.ArrayList;
+import java.util.List;
 
 @Data
 @Builder
@@ -23,37 +24,29 @@ public class DocumentContentAnchorsPair {
     @Schema(description = "The right content anchor in the pair", implementation = DocumentContentAnchor.class)
     private DocumentContentAnchor rightAnchor;
 
-    public String getLeftContent(@NotNull DocumentContentAnchor.ContentPosition contentPosition) {
+    @Builder.Default
+    @ArraySchema(arraySchema = @Schema(description = "Blocks of the content region above the anchors which differ"), schema = @Schema(implementation = ContentBlockDiff.class))
+    private List<ContentBlockDiff> blocksAbove = new ArrayList<>();
+
+    @Builder.Default
+    @ArraySchema(arraySchema = @Schema(description = "Blocks of the content region below the anchors which differ"), schema = @Schema(implementation = ContentBlockDiff.class))
+    private List<ContentBlockDiff> blocksBelow = new ArrayList<>();
+
+    public DocumentContentAnchorsPair(DocumentContentAnchor leftAnchor, DocumentContentAnchor rightAnchor) {
+        this(leftAnchor, rightAnchor, new ArrayList<>(), new ArrayList<>());
+    }
+
+    public List<ContentBlockDiff> getBlocks(@NotNull DocumentContentAnchor.ContentPosition contentPosition) {
         return switch (contentPosition) {
-            case ABOVE -> leftAnchor == null ? "" : leftAnchor.getContentAbove();
-            case BELOW -> leftAnchor == null ? "" : leftAnchor.getContentBelow();
+            case ABOVE -> blocksAbove;
+            case BELOW -> blocksBelow;
         };
     }
 
-    public String getRightContent(@NotNull DocumentContentAnchor.ContentPosition contentPosition) {
-        return switch (contentPosition) {
-            case ABOVE -> rightAnchor == null ? "" : rightAnchor.getContentAbove();
-            case BELOW -> rightAnchor == null ? "" : rightAnchor.getContentBelow();
-        };
-    }
-
-    public void setLeftDiff(String diff, @NotNull DocumentContentAnchor.ContentPosition contentPosition) {
-        if (leftAnchor != null) {
-            setDiff(diff, contentPosition, leftAnchor);
-        }
-    }
-
-    public void setRightDiff(String diff, @NotNull DocumentContentAnchor.ContentPosition contentPosition) {
-        if (rightAnchor != null) {
-            setDiff(diff, contentPosition, rightAnchor);
-        }
-    }
-
-    private void setDiff(String diff, @NotNull DocumentContentAnchor.ContentPosition contentPosition, @NotNull DocumentContentAnchor anchor) {
-        if (contentPosition == ABOVE) {
-            anchor.setDiffAbove(diff);
-        } else if (contentPosition == BELOW) {
-            anchor.setDiffBelow(diff);
+    public void setBlocks(@NotNull DocumentContentAnchor.ContentPosition contentPosition, @NotNull List<ContentBlockDiff> blocks) {
+        switch (contentPosition) {
+            case ABOVE -> blocksAbove = blocks;
+            case BELOW -> blocksBelow = blocks;
         }
     }
 }

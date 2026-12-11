@@ -2152,6 +2152,33 @@
         },
         "type": "object"
       },
+      "ContentBlockDiff": {
+        "description": "Diff of one block of a content region: a run of document text, or one wiki block",
+        "properties": {
+          "index": {
+            "description": "Position of the block among the paired blocks of its content region. A merge names the block by it",
+            "format": "int32",
+            "type": "integer"
+          },
+          "kind": {
+            "description": "Kind of the block",
+            "enum": [
+              "TEXT",
+              "WIKI"
+            ],
+            "type": "string"
+          },
+          "leftDiff": {
+            "description": "Diff of the block in the left document, empty if the block is only in the right document",
+            "type": "string"
+          },
+          "rightDiff": {
+            "description": "Diff of the block in the right document, empty if the block is only in the left document",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Context": {
         "description": "Represents the context for building URLs related to Polarion services",
         "properties": {
@@ -2267,19 +2294,11 @@
         "description": "Represents an anchor to which document content blocks are tied",
         "properties": {
           "contentAbove": {
-            "description": "Content block above the anchor",
+            "description": "Rendered content region above the anchor",
             "type": "string"
           },
           "contentBelow": {
-            "description": "Content block below the anchor",
-            "type": "string"
-          },
-          "diffAbove": {
-            "description": "Diff of content block above the anchor",
-            "type": "string"
-          },
-          "diffBelow": {
-            "description": "Diff of content block below the anchor",
+            "description": "Rendered content region below the anchor",
             "type": "string"
           },
           "id": {
@@ -2300,6 +2319,20 @@
       "DocumentContentAnchorsPair": {
         "description": "Represents a pair of documents content anchors for diffing/merging content blocks which potentially linked to them",
         "properties": {
+          "blocksAbove": {
+            "description": "Blocks of the content region above the anchors which differ",
+            "items": {
+              "$ref": "#/components/schemas/ContentBlockDiff"
+            },
+            "type": "array"
+          },
+          "blocksBelow": {
+            "description": "Blocks of the content region below the anchors which differ",
+            "items": {
+              "$ref": "#/components/schemas/ContentBlockDiff"
+            },
+            "type": "array"
+          },
           "leftAnchor": {
             "$ref": "#/components/schemas/DocumentContentAnchor"
           },
@@ -2507,6 +2540,11 @@
       "DocumentsContentMergePair": {
         "description": "Documents content merge pair definition",
         "properties": {
+          "blockIndex": {
+            "description": "Index of the block of the content region to merge, as the diff names it. Omitted: the whole region",
+            "format": "int32",
+            "type": "integer"
+          },
           "contentPosition": {
             "description": "Specifies if content above or below WorkItems to merge",
             "enum": [
@@ -3174,6 +3212,10 @@
           },
           "mergeReport": {
             "$ref": "#/components/schemas/MergeReport"
+          },
+          "sourceModuleHasStructuralChanges": {
+            "description": "Indicates whether the source module was changed since the diff, so the selected content blocks cannot be found again",
+            "type": "boolean"
           },
           "success": {
             "description": "Indicates whether the merge operation was successful",

@@ -188,12 +188,10 @@ test.describe('documents batch PDF export topic', () => {
 
   test('keeps the "No differences" notice in the PDF of content without differences', async ({ page }) => {
     const content = JSON.parse(fs.readFileSync(path.join(fixturesDir, 'documents-content.json'), 'utf8'));
-    content.pairedContentAnchors.forEach((pair) =>
-      [pair.leftAnchor, pair.rightAnchor].filter(Boolean).forEach((anchor) => {
-        anchor.diffAbove = null;
-        anchor.diffBelow = null;
-      }),
-    );
+    content.pairedContentAnchors.forEach((pair) => {
+      pair.blocksAbove = [];
+      pair.blocksBelow = [];
+    });
     // An anchor without a counterpart is a difference too
     content.pairedContentAnchors = content.pairedContentAnchors.filter((pair) => pair.leftAnchor && pair.rightAnchor);
     await page.route('**/diff/documents-content', (route) => route.fulfill(json(content)));

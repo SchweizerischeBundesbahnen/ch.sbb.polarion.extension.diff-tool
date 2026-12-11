@@ -43,9 +43,16 @@ public class CommentUtils {
         return commentIds;
     }
 
+    /**
+     * Whether an element is a comment marker: a span which anchors a comment to the text around it.
+     */
+    public boolean isCommentMarker(@NotNull Element element) {
+        return "span".equals(element.tagName()) && COMMENT_MARKER_ID_PATTERN.matcher(element.id()).matches();
+    }
+
     public List<String> extractCommentIds(Element element) {
         List<String> result = new ArrayList<>();
-        if ("span".equals(element.tagName()) && COMMENT_MARKER_ID_PATTERN.matcher(element.id()).matches()) {
+        if (isCommentMarker(element)) {
             result.add(element.id().substring("polarion-comment:".length()));
         } else {
             for (Element child : element.children()) {
@@ -103,7 +110,7 @@ public class CommentUtils {
     public Element removeComments(Element element) {
         List<Element> toRemove = new ArrayList<>();
         for (Element child : element.children()) {
-            if ("span".equals(child.tagName()) && COMMENT_MARKER_ID_PATTERN.matcher(child.id()).matches()) {
+            if (isCommentMarker(child)) {
                 toRemove.add(child);
             } else {
                 removeComments(child);
