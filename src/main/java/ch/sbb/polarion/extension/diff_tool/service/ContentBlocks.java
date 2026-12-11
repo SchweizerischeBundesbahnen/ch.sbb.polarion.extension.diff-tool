@@ -148,20 +148,8 @@ class ContentBlocks {
     private void alignGap(@NotNull List<Block> left, @NotNull List<Block> right, @NotNull List<BlocksPair> result) {
         boolean wikisOnLeft = left.stream().anyMatch(block -> block.kind() == ContentBlockDiff.Kind.WIKI);
         List<Block> withWikis = wikisOnLeft ? left : right;
-
-        List<List<Element>> slots = new ArrayList<>();
-        List<Block> wikis = new ArrayList<>();
-        List<Element> slot = new ArrayList<>();
-        for (Block block : withWikis) {
-            if (block.kind() == ContentBlockDiff.Kind.WIKI) {
-                slots.add(slot);
-                wikis.add(block);
-                slot = new ArrayList<>();
-            } else {
-                slot.addAll(block.elements());
-            }
-        }
-        slots.add(slot);
+        List<Block> wikis = withWikis.stream().filter(block -> block.kind() == ContentBlockDiff.Kind.WIKI).toList();
+        List<List<Element>> slots = textAroundWikis(withWikis);
 
         List<Element> otherText = (wikisOnLeft ? right : left).stream().flatMap(block -> block.elements().stream()).toList();
         List<List<Element>> parts = splitAlong(otherText, slots);
@@ -170,17 +158,37 @@ class ContentBlocks {
             List<Element> withWikisText = slots.get(i);
             List<Element> otherPart = parts.get(i);
             if (!withWikisText.isEmpty() || !otherPart.isEmpty()) {
-                result.add(wikisOnLeft
-                        ? new BlocksPair(ContentBlockDiff.Kind.TEXT, withWikisText, otherPart)
-                        : new BlocksPair(ContentBlockDiff.Kind.TEXT, otherPart, withWikisText));
+                result.add(oriented(ContentBlockDiff.Kind.TEXT, withWikisText, otherPart, wikisOnLeft));
             }
             if (i < wikis.size()) {
-                List<Element> wiki = wikis.get(i).elements();
-                result.add(wikisOnLeft
-                        ? new BlocksPair(ContentBlockDiff.Kind.WIKI, wiki, List.of())
-                        : new BlocksPair(ContentBlockDiff.Kind.WIKI, List.of(), wiki));
+                result.add(oriented(ContentBlockDiff.Kind.WIKI, wikis.get(i).elements(), List.of(), wikisOnLeft));
             }
         }
+    }
+
+    /**
+     * Collects the text before, between and after the wiki blocks: one slot more than there are wiki blocks.
+     */
+    private List<List<Element>> textAroundWikis(@NotNull List<Block> blocks) {
+        List<List<Element>> slots = new ArrayList<>();
+        List<Element> slot = new ArrayList<>();
+        for (Block block : blocks) {
+            if (block.kind() == ContentBlockDiff.Kind.WIKI) {
+                slots.add(slot);
+                slot = new ArrayList<>();
+            } else {
+                slot.addAll(block.elements());
+            }
+        }
+        slots.add(slot);
+        return slots;
+    }
+
+    /**
+     * Makes a pair from the side with wiki blocks and the other side, in left/right order.
+     */
+    private BlocksPair oriented(@NotNull ContentBlockDiff.Kind kind, @NotNull List<Element> withWikis, @NotNull List<Element> other, boolean wikisOnLeft) {
+        return wikisOnLeft ? new BlocksPair(kind, withWikis, other) : new BlocksPair(kind, other, withWikis);
     }
 
     /**
