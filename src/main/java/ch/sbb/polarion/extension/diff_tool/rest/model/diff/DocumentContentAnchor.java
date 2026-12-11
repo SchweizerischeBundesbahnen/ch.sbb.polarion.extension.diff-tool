@@ -37,15 +37,9 @@ public class DocumentContentAnchor {
     @Schema(description = "Outline number of the WorkItem")
     private String outlineNumber;
 
-    @Schema(description = "Content block above the anchor")
+    @Schema(description = "Rendered content region above the anchor")
     private String contentAbove;
 
-    @Schema(description = "Content block below the anchor")
+    @Schema(description = "Rendered content region below the anchor")
     private String contentBelow;
-
-    @Schema(description = "Diff of content block above the anchor")
-    private String diffAbove;
-
-    @Schema(description = "Diff of content block below the anchor")
-    private String diffBelow;
 }

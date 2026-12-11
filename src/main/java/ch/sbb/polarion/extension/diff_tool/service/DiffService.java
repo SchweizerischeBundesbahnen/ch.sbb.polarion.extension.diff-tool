@@ -3,6 +3,7 @@ package ch.sbb.polarion.extension.diff_tool.service;
 import ch.sbb.polarion.extension.diff_tool.rest.model.DocumentIdentifier;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.CollectionsDiff;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.CollectionsDiffParams;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.ContentBlockDiff;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DetachedWorkItemsPairDiffParams;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DiffField;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.Document;
@@ -56,12 +57,15 @@ import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.VisibleForTesting;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Element;
 
 import javax.security.auth.Subject;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -138,27 +142,28 @@ public class DiffService {
     }
 
     private List<DocumentContentAnchorsPair> getPairedDocumentContentAnchors(IModule leftDocument, IModule rightDocument, List<WorkItemsPair> pairedWorkItems) {
-        List<DocumentContentAnchorsPair> pairedAnchors = new ArrayList<>();
         DocumentsContentHandler documentsContentHandler = new DocumentsContentHandler();
-        Map<String, DocumentContentAnchor> leftDocumentAnchors = documentsContentHandler.parse(leftDocument.getHomePageContent().getContent());
-        leftDocumentAnchors.values().forEach(anchor -> {
-            anchor.setContentAbove(anchor.getContentAbove() != null ? polarionService.renderDocumentContentBlock(leftDocument, anchor.getContentAbove()) : "");
-            anchor.setContentBelow(anchor.getContentBelow() != null ? polarionService.renderDocumentContentBlock(leftDocument, anchor.getContentBelow()) : "");
-        });
-        Map<String, DocumentContentAnchor> rightDocumentAnchors = documentsContentHandler.parse(rightDocument.getHomePageContent().getContent());
-        rightDocumentAnchors.values().forEach(anchor -> {
-            anchor.setContentAbove(anchor.getContentAbove() != null ? polarionService.renderDocumentContentBlock(rightDocument, anchor.getContentAbove()) : "");
-            anchor.setContentBelow(anchor.getContentBelow() != null ? polarionService.renderDocumentContentBlock(rightDocument, anchor.getContentBelow()) : "");
-        });
+        Map<String, DocumentsContentHandler.AnchorRegions> leftRegions = documentsContentHandler.parseRegions(Jsoup.parse(leftDocument.getHomePageContent().getContent()).body());
+        Map<String, DocumentsContentHandler.AnchorRegions> rightRegions = documentsContentHandler.parseRegions(Jsoup.parse(rightDocument.getHomePageContent().getContent()).body());
+
+        List<DocumentContentAnchorsPair> pairedAnchors = new ArrayList<>();
         for (WorkItemsPair pairedWorkItem : pairedWorkItems) {
-            DocumentContentAnchor leftAnchor = convertWorkItemIntoAnchor(pairedWorkItem.getLeftWorkItem(), leftDocumentAnchors);
-            DocumentContentAnchor rightAnchor = convertWorkItemIntoAnchor(pairedWorkItem.getRightWorkItem(), rightDocumentAnchors);
+            DocumentContentAnchor leftAnchor = convertWorkItemIntoAnchor(pairedWorkItem.getLeftWorkItem());
+            DocumentContentAnchor rightAnchor = convertWorkItemIntoAnchor(pairedWorkItem.getRightWorkItem());
             DocumentContentAnchorsPair anchorsPair = new DocumentContentAnchorsPair(leftAnchor, rightAnchor);
-            fillHtmlDiffs(leftDocument, rightDocument, anchorsPair, DocumentContentAnchor.ContentPosition.ABOVE);
-            fillHtmlDiffs(leftDocument, rightDocument, anchorsPair, DocumentContentAnchor.ContentPosition.BELOW);
+            for (DocumentContentAnchor.ContentPosition contentPosition : DocumentContentAnchor.ContentPosition.values()) {
+                fillHtmlDiffs(leftDocument, rightDocument, anchorsPair,
+                        region(leftAnchor, leftRegions, contentPosition), region(rightAnchor, rightRegions, contentPosition), contentPosition);
+            }
             pairedAnchors.add(anchorsPair);
         }
         return pairedAnchors;
+    }
+
+    private List<Element> region(@Nullable DocumentContentAnchor anchor, @NotNull Map<String, DocumentsContentHandler.AnchorRegions> regions,
+                                 @NotNull DocumentContentAnchor.ContentPosition contentPosition) {
+        DocumentsContentHandler.AnchorRegions anchorRegions = anchor == null ? null : regions.get(anchor.getId());
+        return anchorRegions == null ? List.of() : anchorRegions.getRegion(contentPosition);
     }
 
     @VisibleForTesting
@@ -186,15 +191,15 @@ public class DiffService {
         return result;
     }
 
-    private DocumentContentAnchor convertWorkItemIntoAnchor(WorkItem workItem, Map<String, DocumentContentAnchor> documentAnchors) {
+    private DocumentContentAnchor convertWorkItemIntoAnchor(WorkItem workItem) {
         if (workItem != null) {
-            DocumentContentAnchor anchor = documentAnchors.get(workItem.getId());
-            if (anchor == null) {
-                anchor = DocumentContentAnchor.builder().id(workItem.getId()).build();
-            }
-            anchor.setTitle(workItem.getTitle());
-            anchor.setOutlineNumber(workItem.getOutlineNumber());
-            return anchor;
+            return DocumentContentAnchor.builder()
+                    .id(workItem.getId())
+                    .title(workItem.getTitle())
+                    .outlineNumber(workItem.getOutlineNumber())
+                    .contentAbove("")
+                    .contentBelow("")
+                    .build();
         } else {
             return null;
         }
@@ -779,15 +784,65 @@ public class DiffService {
         });
     }
 
+    /**
+     * Diffs a content region of a pair of anchors block by block (see {@link ContentBlocks}), and sets on the anchors
+     * the region as rendered. A block is rendered on its own, since its pair decides where the text around it ends.
+     */
     @VisibleForTesting
-    void fillHtmlDiffs(@NotNull IModule leftDocument, @NotNull IModule rightDocument, @NotNull DocumentContentAnchorsPair contentAnchorsPair, @NotNull DocumentContentAnchor.ContentPosition contentPosition) {
-        DiffContext contextA = new DiffContext(leftDocument, rightDocument, contentAnchorsPair.getLeftContent(contentPosition), contentAnchorsPair.getRightContent(contentPosition), polarionService);
-        DiffContext contextB = new DiffContext(rightDocument, leftDocument, contentAnchorsPair.getRightContent(contentPosition), contentAnchorsPair.getLeftContent(contentPosition), polarionService).reverseStyles(true);
+    void fillHtmlDiffs(@NotNull IModule leftDocument, @NotNull IModule rightDocument, @NotNull DocumentContentAnchorsPair contentAnchorsPair,
+                       @NotNull List<Element> leftRegion, @NotNull List<Element> rightRegion, @NotNull DocumentContentAnchor.ContentPosition contentPosition) {
+        List<ContentBlocks.BlocksPair> blocks = ContentBlocks.align(leftRegion, rightRegion);
+        List<String> leftRendered = render(leftDocument, blocks.stream().map(ContentBlocks.BlocksPair::leftHtml).toList());
+        List<String> rightRendered = render(rightDocument, blocks.stream().map(ContentBlocks.BlocksPair::rightHtml).toList());
+
+        List<ContentBlockDiff> blockDiffs = new ArrayList<>();
+        for (int i = 0; i < blocks.size(); i++) {
+            Pair<String, String> diff = diffContentBlock(leftDocument, rightDocument, leftRendered.get(i), rightRendered.get(i));
+            if (diff != null) {
+                blockDiffs.add(ContentBlockDiff.builder().index(i).kind(blocks.get(i).kind()).leftDiff(diff.getLeft()).rightDiff(diff.getRight()).build());
+            }
+        }
+        contentAnchorsPair.setBlocks(contentPosition, blockDiffs);
+        setRenderedContent(contentAnchorsPair.getLeftAnchor(), String.join("", leftRendered), contentPosition);
+        setRenderedContent(contentAnchorsPair.getRightAnchor(), String.join("", rightRendered), contentPosition);
+    }
+
+    /**
+     * Renders the blocks of a region in one go. Polarion is not asked for empty blocks.
+     */
+    private List<String> render(@NotNull IModule document, @NotNull List<String> blocks) {
+        List<String> nonBlank = blocks.stream().filter(block -> !block.isBlank()).toList();
+        if (nonBlank.isEmpty()) {
+            return blocks.stream().map(block -> "").toList();
+        }
+        Iterator<String> rendered = polarionService.renderDocumentContentBlocks(document, nonBlank).iterator();
+        return blocks.stream().map(block -> block.isBlank() ? "" : rendered.next()).toList();
+    }
+
+    @Nullable
+    private Pair<String, String> diffContentBlock(@NotNull IModule leftDocument, @NotNull IModule rightDocument, @NotNull String leftHtml, @NotNull String rightHtml) {
+        if (leftHtml.isBlank() && rightHtml.isBlank()) {
+            return null;
+        }
+        DiffContext contextA = new DiffContext(leftDocument, rightDocument, leftHtml, rightHtml, polarionService);
+        DiffContext contextB = new DiffContext(rightDocument, leftDocument, rightHtml, leftHtml, polarionService).reverseStyles(true);
         defaultDiffer.accept(contextA);
         defaultDiffer.accept(contextB);
         cleanDiff(contextA, contextB);
-        contentAnchorsPair.setLeftDiff(contextB.getFieldB().getHtmlDiff(), contentPosition);
-        contentAnchorsPair.setRightDiff(contextA.getFieldB().getHtmlDiff(), contentPosition);
+        String leftDiff = contextB.getFieldB().getHtmlDiff();
+        String rightDiff = contextA.getFieldB().getHtmlDiff();
+        return leftDiff == null && rightDiff == null ? null : Pair.of(leftDiff, rightDiff);
+    }
+
+    private void setRenderedContent(@Nullable DocumentContentAnchor anchor, @NotNull String content, @NotNull DocumentContentAnchor.ContentPosition contentPosition) {
+        if (anchor == null) {
+            return;
+        }
+        if (contentPosition == DocumentContentAnchor.ContentPosition.ABOVE) {
+            anchor.setContentAbove(content);
+        } else {
+            anchor.setContentBelow(content);
+        }
     }
 
     @VisibleForTesting

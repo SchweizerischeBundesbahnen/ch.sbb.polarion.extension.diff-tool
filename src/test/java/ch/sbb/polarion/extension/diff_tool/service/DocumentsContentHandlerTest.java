@@ -573,4 +573,163 @@ class DocumentsContentHandlerTest {
         assertFalse(modified);
         verify(targetModule, never()).setHomePageContent(any());
     }
+
+    // ==================== merge of single blocks ====================
+
+    private static String wiki(String id, String source) {
+        return "<div id=\"%s\" class=\"polarion-dle-wiki-block\"><div id=\"polarion_editor_html_block_content\"></div><pre class=\"polarion-dle-wiki-block-source\">%s</pre></div>"
+                .formatted(id, source);
+    }
+
+    private static String paragraph(String id, String content) {
+        return "<p id=\"%s\">%s</p>".formatted(id, content);
+    }
+
+    private static DocumentsContentMergePair blockPair(String leftId, String rightId, DocumentContentAnchor.ContentPosition position, int blockIndex) {
+        return DocumentsContentMergePair.builder().leftWorkItemId(leftId).rightWorkItemId(rightId).contentPosition(position).blockIndex(blockIndex).build();
+    }
+
+    private static IModule module(String content) {
+        IModule module = mock(IModule.class);
+        Text homePageContent = Text.html(content);
+        when(module.getHomePageContent()).thenReturn(homePageContent);
+        return module;
+    }
+
+    private static DocumentsContentMergeContext mergeContext(MergeDirection direction, boolean preserveComments) {
+        DocumentIdentifier leftIdentifier = DocumentIdentifier.builder().build();
+        DocumentIdentifier rightIdentifier = DocumentIdentifier.builder().build();
+        return new DocumentsContentMergeContext(leftIdentifier, rightIdentifier, direction, preserveComments);
+    }
+
+    /**
+     * IDs of the top-level elements of a page, with the wiki source of each wiki block.
+     */
+    private static String pageOutline(String content) {
+        return String.join(",", Jsoup.parse(content).body().children().stream()
+                .map(element -> element.hasClass("polarion-dle-wiki-block") ? element.id() + "[" + element.selectFirst("pre").text() + "]" : element.id())
+                .toList());
+    }
+
+    private static String mergedPage(IModule targetModule) {
+        ArgumentCaptor<Text> contentCaptor = ArgumentCaptor.forClass(Text.class);
+        verify(targetModule).setHomePageContent(contentCaptor.capture());
+        return pageOutline(contentCaptor.getValue().getContent());
+    }
+
+    @Test
+    void testOnlyTheSelectedWikiBlockIsMerged() {
+        IModule sourceModule = module(anchor("div", "AA-1") + paragraph("a", "A") + wiki("w", "one, changed") + paragraph("b", "B, changed") + anchor("div", "AA-2"));
+        IModule targetModule = module(anchor("div", "BB-1") + paragraph("a", "A") + wiki("w", "one") + paragraph("b", "B") + anchor("div", "BB-2"));
+        DocumentsContentMergeContext context = mergeContext(MergeDirection.LEFT_TO_RIGHT, false);
+
+        handler.merge(sourceModule, targetModule, context, List.of(blockPair("AA-2", "BB-2", DocumentContentAnchor.ContentPosition.ABOVE, 1)));
+
+        assertEquals("polarion_wiki macro name=module-workitem;params=id=BB-1,a,w[one, changed],b,polarion_wiki macro name=module-workitem;params=id=BB-2",
+                mergedPage(targetModule));
+        assertEquals(1, context.getMergeReport().getModified().size());
+        assertEquals("wiki block 2 of content above workitem 'BB-2' modified with content above workitem 'AA-2'",
+                context.getMergeReport().getModified().get(0).getDescription());
+    }
+
+    @Test
+    void testAWikiBlockOfTheSourceOnlyIsInsertedBetweenTheParagraphs() {
+        IModule sourceModule = module(anchor("div", "AA-1") + paragraph("a", "A") + wiki("w", "one") + paragraph("b", "B") + anchor("div", "AA-2"));
+        IModule targetModule = module(anchor("div", "BB-1") + paragraph("a", "A") + paragraph("b", "B") + anchor("div", "BB-2"));
+        DocumentsContentMergeContext context = mergeContext(MergeDirection.LEFT_TO_RIGHT, false);
+
+        handler.merge(sourceModule, targetModule, context, List.of(blockPair("AA-2", "BB-2", DocumentContentAnchor.ContentPosition.ABOVE, 1)));
+
+        assertEquals("polarion_wiki macro name=module-workitem;params=id=BB-1,a,w[one],b,polarion_wiki macro name=module-workitem;params=id=BB-2",
+                mergedPage(targetModule));
+    }
+
+    @Test
+    void testAWikiBlockOfTheTargetOnlyIsRemovedInTheRightToLeftDirection() {
+        IModule leftModule = module(anchor("h2", "AA-1") + paragraph("a", "A") + wiki("w", "one") + paragraph("b", "B") + anchor("h2", "AA-2"));
+        IModule rightModule = module(anchor("h2", "BB-1") + paragraph("a", "A") + paragraph("b", "B") + anchor("h2", "BB-2"));
+        DocumentsContentMergeContext context = mergeContext(MergeDirection.RIGHT_TO_LEFT, false);
+
+        handler.merge(rightModule, leftModule, context, List.of(blockPair("AA-1", "BB-1", DocumentContentAnchor.ContentPosition.BELOW, 1)));
+
+        assertEquals("polarion_wiki macro name=module-workitem;params=id=AA-1,a,b,polarion_wiki macro name=module-workitem;params=id=AA-2",
+                mergedPage(leftModule));
+    }
+
+    @Test
+    void testSeveralBlocksOfOneRegionAreMergedTogether() {
+        IModule sourceModule = module(anchor("h2", "AA-1") + paragraph("a", "A, changed") + wiki("w1", "one") + wiki("w2", "two, changed") + paragraph("b", "B"));
+        IModule targetModule = module(anchor("h2", "BB-1") + paragraph("a", "A") + wiki("w2", "two") + paragraph("c", "C"));
+        DocumentsContentMergeContext context = mergeContext(MergeDirection.LEFT_TO_RIGHT, false);
+
+        // blocks: (A, A), (one, two): changed wiki blocks pair in order, (two changed, -), (B, C)
+        handler.merge(sourceModule, targetModule, context, List.of(
+                blockPair("AA-1", "BB-1", DocumentContentAnchor.ContentPosition.BELOW, 3),
+                blockPair("AA-1", "BB-1", DocumentContentAnchor.ContentPosition.BELOW, 1),
+                blockPair("AA-1", "BB-1", DocumentContentAnchor.ContentPosition.BELOW, 2)));
+
+        assertEquals("polarion_wiki macro name=module-workitem;params=id=BB-1,a,w1[one],w2[two, changed],b", mergedPage(targetModule));
+        assertEquals(3, context.getMergeReport().getModified().size());
+    }
+
+    @Test
+    void testTheCommentsOfTheSourceAreNotCopiedAndTheOnesOfTheTargetArePreserved() {
+        IModule sourceModule = module(anchor("div", "AA-1") + "<span id=\"polarion-comment:1\"></span>" + paragraph("a", "A<span id=\"polarion-comment:2\"></span>") + wiki("w", "one"));
+        IModule targetModule = module(anchor("div", "BB-1") + paragraph("a", "X<span id=\"polarion-comment:7\"></span>") + wiki("w", "one"));
+        DocumentsContentMergeContext context = mergeContext(MergeDirection.LEFT_TO_RIGHT, true);
+
+        handler.merge(sourceModule, targetModule, context, List.of(blockPair("AA-1", "BB-1", DocumentContentAnchor.ContentPosition.BELOW, 0)));
+
+        ArgumentCaptor<Text> contentCaptor = ArgumentCaptor.forClass(Text.class);
+        verify(targetModule).setHomePageContent(contentCaptor.capture());
+        String mergedContent = contentCaptor.getValue().getContent();
+        assertFalse(mergedContent.contains("polarion-comment:1"));
+        assertFalse(mergedContent.contains("polarion-comment:2"));
+        assertTrue(mergedContent.contains("polarion-comment:7"));
+        assertEquals("polarion_wiki macro name=module-workitem;params=id=BB-1,a,polarion-comment:7,w[one]", pageOutline(mergedContent));
+    }
+
+    @Test
+    void testABlockWhichIsNotThereAnyMoreIsNotMerged() {
+        IModule sourceModule = module(anchor("div", "AA-1") + paragraph("a", "A"));
+        IModule targetModule = module(anchor("div", "BB-1") + paragraph("a", "B"));
+        DocumentsContentMergeContext context = mergeContext(MergeDirection.LEFT_TO_RIGHT, false);
+
+        handler.merge(sourceModule, targetModule, context, List.of(blockPair("AA-1", "BB-1", DocumentContentAnchor.ContentPosition.BELOW, 5)));
+
+        assertTrue(context.getMergeReport().getModified().isEmpty());
+        verify(targetModule, never()).setHomePageContent(any());
+    }
+
+    @Test
+    void testABlockOfAnAnchorWhichIsNotInTheTargetIsNotMerged() {
+        IModule sourceModule = module(anchor("div", "AA-1") + paragraph("a", "A"));
+        IModule targetModule = module(anchor("div", "BB-1") + paragraph("a", "B"));
+        DocumentsContentMergeContext context = mergeContext(MergeDirection.LEFT_TO_RIGHT, false);
+
+        handler.merge(sourceModule, targetModule, context, List.of(blockPair("AA-1", "BB-404", DocumentContentAnchor.ContentPosition.BELOW, 0)));
+
+        verify(targetModule, never()).setHomePageContent(any());
+    }
+
+    @Test
+    void testTheBlocksOfASourceAnchorWhichIsNotOnThePageAreRemovedFromTheTarget() {
+        IModule sourceModule = module(paragraph("a", "A"));
+        IModule targetModule = module(anchor("div", "BB-1") + paragraph("a", "B") + anchor("div", "BB-2"));
+        DocumentsContentMergeContext context = mergeContext(MergeDirection.LEFT_TO_RIGHT, false);
+
+        handler.merge(sourceModule, targetModule, context, List.of(blockPair("AA-404", "BB-2", DocumentContentAnchor.ContentPosition.ABOVE, 0)));
+
+        assertEquals("polarion_wiki macro name=module-workitem;params=id=BB-1,polarion_wiki macro name=module-workitem;params=id=BB-2", mergedPage(targetModule));
+    }
+
+    @Test
+    void testParseRegionsKeepsTheAnchorElements() {
+        Map<String, DocumentsContentHandler.AnchorRegions> regions = handler.parseRegions(Jsoup.parse(paragraph("a", "A") + anchor("h2", "AA-1") + paragraph("b", "B")).body());
+
+        DocumentsContentHandler.AnchorRegions anchorRegions = regions.get("AA-1");
+        assertEquals("h2", anchorRegions.getAnchorElement().tagName());
+        assertEquals("a", anchorRegions.getRegion(DocumentContentAnchor.ContentPosition.ABOVE).get(0).id());
+        assertEquals("b", anchorRegions.getRegion(DocumentContentAnchor.ContentPosition.BELOW).get(0).id());
+    }
 }

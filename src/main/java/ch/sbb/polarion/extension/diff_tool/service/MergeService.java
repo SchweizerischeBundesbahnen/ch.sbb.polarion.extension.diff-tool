@@ -212,6 +212,11 @@ public class MergeService {
         if (!Objects.equals(context.getTargetDocumentIdentifier().getModuleXmlRevision(), targetModule.getLastRevision())) {
             return MergeResult.builder().success(false).targetModuleHasStructuralChanges(true).build();
         }
+        // A block is named by its position among the paired blocks of both documents, so the source must not have changed either
+        String sourceModuleXmlRevision = context.getSourceDocumentIdentifier().getModuleXmlRevision();
+        if (sourceModuleXmlRevision != null && !sourceModuleXmlRevision.equals(sourceModule.getLastRevision())) {
+            return MergeResult.builder().success(false).targetModuleHasStructuralChanges(true).build();
+        }
         if (!polarionService.userAuthorizedForMerge(targetModule.getProjectId())) {
             return MergeResult.builder().success(false).mergeNotAuthorized(true).build();
         }

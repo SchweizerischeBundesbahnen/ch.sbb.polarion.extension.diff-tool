@@ -108,15 +108,41 @@ test.describe("diffing of documents' contents", () => {
     await expect(selectAll).toBeVisible();
 
     const contents = JSON.parse(fs.readFileSync(fixturesDir + 'documents-content.json', 'utf8'));
-    contents.pairedContentAnchors.forEach(pair => [pair.leftAnchor, pair.rightAnchor].filter(Boolean).forEach(anchor => {
-      anchor.diffAbove = null;
-      anchor.diffBelow = null;
-    }));
+    contents.pairedContentAnchors.forEach(pair => {
+      pair.blocksAbove = [];
+      pair.blocksBelow = [];
+    });
     await page.route('**/diff/documents-content', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(contents) }));
     await page.reload();
 
     await page.waitForSelector('.header .merge-pane', { state: 'visible' });
     await expect(selectAll).toBeHidden();
+  });
+
+  test('a wiki block between two paragraphs is merged on its own', async ({ page }) => {
+    const contents = JSON.parse(fs.readFileSync(fixturesDir + 'documents-content.json', 'utf8'));
+    const pair = contents.pairedContentAnchors.find(anchorsPair => anchorsPair.leftAnchor?.id === 'EL-63012');
+    pair.blocksBelow = [
+      { index: 0, kind: 'TEXT', leftDiff: '<p>First <span class="diff-html-removed">old</span></p>', rightDiff: '<p>First <span class="diff-html-added">new</span></p>' },
+      { index: 1, kind: 'WIKI', leftDiff: '<p><span class="diff-html-removed">wiki</span></p>', rightDiff: '<p><span class="diff-html-added">wiki, changed</span></p>' },
+      { index: 3, kind: 'TEXT', leftDiff: '<p>Last <span class="diff-html-removed">old</span></p>', rightDiff: '<p>Last <span class="diff-html-added">new</span></p>' },
+    ];
+    await page.route('**/diff/documents-content', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(contents) }));
+    await page.reload();
+    await page.waitForSelector('.header .merge-pane', { state: 'visible' });
+
+    const checkboxes = page.getByTestId('EL-63012_DP-1154').locator('.merge-ticker input[type="checkbox"]');
+    await expect(checkboxes).toHaveCount(3);
+    const wikiCheckbox = page.getByLabel('Select the wiki block below EL-63012 (block 2) for merge');
+    await expect(wikiCheckbox).toBeVisible();
+
+    const requestPromise = page.waitForRequest(request => request.url().includes('/merge/documents-content'));
+    await wikiCheckbox.click();
+    await page.locator('.header .merge-pane .merge-button .btn').nth(0).click();
+    await page.getByTestId("merge-confirmation-modal-action-button").click();
+
+    const postData = JSON.parse((await requestPromise).postData() || '{}');
+    expect(postData.pairs).toStrictEqual([{leftWorkItemId: "EL-63012", rightWorkItemId: "DP-1154", contentPosition: "BELOW", blockIndex: 1}]);
   });
 
   test('content merge canceled', async ({ page }) => {
@@ -198,7 +224,7 @@ test.describe("diffing of documents' contents", () => {
     if (request.method() === 'POST') {
       const postData = JSON.parse(request.postData() || '{}');
       expect(postData.mergeDirection).toBe(0);
-      expect(postData.pairs).toStrictEqual([{leftWorkItemId: "EL-63012", rightWorkItemId: "DP-1154", contentPosition: "BELOW"}]);
+      expect(postData.pairs).toStrictEqual([{leftWorkItemId: "EL-63012", rightWorkItemId: "DP-1154", contentPosition: "BELOW", blockIndex: 0}]);
 
       expect(postData.leftDocument.projectId).toBe("elibrary");
       expect(postData.leftDocument.spaceId).toBe("Specification");
@@ -285,7 +311,7 @@ test.describe("diffing of documents' contents", () => {
     if (request.method() === 'POST') {
       const postData = JSON.parse(request.postData() || '{}');
       expect(postData.mergeDirection).toBe(0);
-      expect(postData.pairs).toStrictEqual([{leftWorkItemId: "EL-63013", rightWorkItemId: "DP-1155", contentPosition: "BELOW"}]);
+      expect(postData.pairs).toStrictEqual([{leftWorkItemId: "EL-63013", rightWorkItemId: "DP-1155", contentPosition: "BELOW", blockIndex: 0}]);
 
       expect(postData.leftDocument.projectId).toBe("elibrary");
       expect(postData.leftDocument.spaceId).toBe("Specification");
@@ -356,7 +382,7 @@ test.describe("diffing of documents' contents", () => {
     if (request.method() === 'POST') {
       const postData = JSON.parse(request.postData() || '{}');
       expect(postData.mergeDirection).toBe(0);
-      expect(postData.pairs).toStrictEqual([{leftWorkItemId: "EL-63016", rightWorkItemId: "DP-1158", contentPosition: "BELOW"}]);
+      expect(postData.pairs).toStrictEqual([{leftWorkItemId: "EL-63016", rightWorkItemId: "DP-1158", contentPosition: "BELOW", blockIndex: 0}]);
 
       expect(postData.leftDocument.projectId).toBe("elibrary");
       expect(postData.leftDocument.spaceId).toBe("Specification");

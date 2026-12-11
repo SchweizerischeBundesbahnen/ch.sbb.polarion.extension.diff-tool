@@ -226,6 +226,28 @@ class MergeServiceTest {
     }
 
     @Test
+    void testDocumentsContentMergeFailedDueToChangedSource() {
+        DocumentIdentifier sourceIdentifier = DocumentIdentifier.builder().projectId("project1").spaceId("space1").name("doc1").moduleXmlRevision("rev1").build();
+        DocumentIdentifier targetIdentifier = DocumentIdentifier.builder().projectId("project2").spaceId("space2").name("doc2").moduleXmlRevision("rev2").build();
+
+        IModule sourceModule = mock(IModule.class);
+        when(sourceModule.getLastRevision()).thenReturn("rev5");
+        when(polarionService.getModule(sourceIdentifier)).thenReturn(sourceModule);
+
+        IModule targetModule = mock(IModule.class);
+        when(targetModule.getLastRevision()).thenReturn("rev2");
+        when(polarionService.getModule(targetIdentifier)).thenReturn(targetModule);
+
+        DocumentsContentMergeParams mergeParams = new DocumentsContentMergeParams(sourceIdentifier, targetIdentifier, MergeDirection.LEFT_TO_RIGHT,
+                Collections.emptyList(), false);
+        MergeResult mergeResult = mergeService.mergeDocumentsContent(mergeParams);
+
+        assertFalse(mergeResult.isSuccess());
+        assertTrue(mergeResult.isTargetModuleHasStructuralChanges());
+        verify(polarionService, never()).userAuthorizedForMerge(any());
+    }
+
+    @Test
     void testDocumentsContentMergeFailedDueToNotAuthorized() {
         NamedSettingsRegistry.INSTANCE.register(List.of(new DiffSettings(settingsService)));
 
@@ -233,6 +255,7 @@ class MergeServiceTest {
         DocumentIdentifier documentIdentifier2 = DocumentIdentifier.builder().projectId("project2").spaceId("space2").name("doc2").revision("rev2").moduleXmlRevision("rev2").build();
 
         IModule module1 = mock(IModule.class);
+        when(module1.getLastRevision()).thenReturn("rev1");
         when(polarionService.getModule(documentIdentifier1)).thenReturn(module1);
 
         IModule module2 = mock(IModule.class);

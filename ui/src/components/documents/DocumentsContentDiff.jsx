@@ -17,7 +17,7 @@ import {v4 as uuidv4} from "uuid";
 import AppAlert from "@/components/AppAlert";
 import {useMergingContext} from "@/components/merge/useMergingContext";
 import Loading from "@/components/loading/Loading";
-import ContentAnchorsDiff, {CONTENT_ABOVE, CONTENT_BELOW} from "@/components/documents/ContentAnchorsDiff";
+import ContentAnchorsDiff, {blockSelection, blockSelectionIndex, CONTENT_POSITIONS, contentBlocks} from "@/components/documents/ContentAnchorsDiff";
 import {DIFF_SIDES} from "@/components/diff/DiffLeaf";
 import useSwapDocuments from "@/utils/useSwapDocuments";
 import ComparisonHeader from "@/components/ComparisonHeader";
@@ -75,14 +75,9 @@ export default function DocumentsContentDiff({ enclosingCollections }) {
   useEffect(() => {
     // selectAllTrigger of 0 value is initial value which should be ignored
     if (mergingContext.selectAllTrigger > 0) {
-      docsData.pairedContentAnchors.map((pair, index) => {
-        if (containsDiffAbove(pair)) {
-          mergingContext.setPairSelected(index + CONTENT_ABOVE, pair, mergingContext.selectAll);
-        }
-        if (containsDiffBelow(pair)) {
-          mergingContext.setPairSelected(index + CONTENT_BELOW, pair, mergingContext.selectAll)
-        }
-      });
+      docsData.pairedContentAnchors.forEach((pair, index) => CONTENT_POSITIONS.forEach(contentPosition =>
+          contentBlocks(pair, contentPosition).forEach(block => mergingContext.setPairSelected(
+              blockSelectionIndex(index, contentPosition, block), blockSelection(pair, contentPosition, block), mergingContext.selectAll))));
     }
   }, [mergingContext.selectAllTrigger]);
 
@@ -91,15 +86,7 @@ export default function DocumentsContentDiff({ enclosingCollections }) {
   const isUnpaired = (anchorsPair) => !anchorsPair.leftAnchor || !anchorsPair.rightAnchor;
 
   const containsDiff = (anchorsPair) => {
-    return containsDiffAbove(anchorsPair) || containsDiffBelow(anchorsPair);
-  };
-
-  const containsDiffAbove = (anchorsPair) => {
-    return (anchorsPair.leftAnchor && anchorsPair.leftAnchor.diffAbove) || (anchorsPair.rightAnchor && anchorsPair.rightAnchor.diffAbove);
-  };
-
-  const containsDiffBelow = (anchorsPair) => {
-    return (anchorsPair.leftAnchor && anchorsPair.leftAnchor.diffBelow) || (anchorsPair.rightAnchor && anchorsPair.rightAnchor.diffBelow);
+    return CONTENT_POSITIONS.some(contentPosition => contentBlocks(anchorsPair, contentPosition).length > 0);
   };
 
   const mergeCallback = (direction) => {

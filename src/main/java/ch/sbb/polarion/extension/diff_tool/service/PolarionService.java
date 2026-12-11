@@ -449,12 +449,19 @@ public class PolarionService extends ch.sbb.polarion.extension.generic.service.P
         });
     }
 
-    public String renderDocumentContentBlock(@NotNull IModule module, @NotNull String contentBlock) {
+    /**
+     * Renders blocks of a document page in one read-only transaction, each block with a renderer of its own.
+     */
+    public List<String> renderDocumentContentBlocks(@NotNull IModule module, @NotNull List<String> contentBlocks) {
         return TransactionalExecutor.executeSafelyInReadOnlyTransaction(transaction -> {
-            DocumentRendererParameters parameters = new DocumentRendererParameters(null, null);
             ProxyDocument document = new ProxyDocument(module, (InternalReadOnlyTransaction) transaction);
-            DocumentRenderer documentRenderer = new DocumentRenderer((InternalReadOnlyTransaction) transaction, document, RichTextRenderTarget.PDF_EXPORT, parameters);
-            return documentRenderer.render(contentBlock);
+            List<String> rendered = new ArrayList<>();
+            for (String contentBlock : contentBlocks) {
+                DocumentRendererParameters parameters = new DocumentRendererParameters(null, null);
+                DocumentRenderer documentRenderer = new DocumentRenderer((InternalReadOnlyTransaction) transaction, document, RichTextRenderTarget.PDF_EXPORT, parameters);
+                rendered.add(documentRenderer.render(contentBlock));
+            }
+            return rendered;
         });
     }
 

@@ -4,6 +4,7 @@ import ch.sbb.polarion.extension.diff_tool.rest.model.DocumentIdentifier;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsDiffParams;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.CollectionsDiff;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.CollectionsDiffParams;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.ContentBlockDiff;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentContentAnchor;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentContentAnchorsPair;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsCollection;
@@ -46,6 +47,7 @@ import lombok.SneakyThrows;
 import org.apache.commons.lang3.tuple.Pair;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -359,8 +361,8 @@ class DiffServiceTest {
         pairedWorkItems.add(createWorkItemsPair("AA-4", "AA-8"));
         when(polarionService.getPairedWorkItems(leftDocument, rightDocument, false, linkRoleObjectMock, Collections.emptyList())).thenReturn(pairedWorkItems);
 
-        when(polarionService.renderDocumentContentBlock(leftDocument, "<p>Paragraph above</p>")).thenReturn("<p>Paragraph above</p>");
-        when(polarionService.renderDocumentContentBlock(rightDocument, "<p>Paragraph below</p>")).thenReturn("<p>Paragraph below</p>");
+        when(polarionService.renderDocumentContentBlocks(leftDocument, List.of("<p>Paragraph above</p>"))).thenReturn(List.of("<p>Paragraph above</p>"));
+        when(polarionService.renderDocumentContentBlocks(rightDocument, List.of("<p>Paragraph below</p>"))).thenReturn(List.of("<p>Paragraph below</p>"));
 
         DocumentIdentifier leftDocumentIdentifier = DocumentIdentifier.builder().projectId("project1").spaceId("space1").name("left").revision("rev1").build();
         DocumentIdentifier rightDocumentIdentifier = DocumentIdentifier.builder().projectId("project1").spaceId("space1").name("right").revision("rev1").build();
@@ -381,17 +383,19 @@ class DiffServiceTest {
                 .build());
 
         expectedPairedAnchors.add(DocumentContentAnchorsPair.builder()
-                .leftAnchor(DocumentContentAnchor.builder().id("AA-3").contentAbove("<p>Paragraph above</p>").contentBelow("")
-                        .diffAbove("<p><span class=\"diff-html-removed\" id=\"added-diff-0\" previous=\"first-diff\" changeId=\"added-diff-0\" next=\"last-diff\">Paragraph above</span></p>").build())
-                .rightAnchor(DocumentContentAnchor.builder().id("AA-7").contentAbove("").contentBelow("")
-                        .diffAbove("<p><span class=\"diff-html-removed\" id=\"removed-diff-0\" previous=\"first-diff\" changeId=\"removed-diff-0\" next=\"last-diff\">Paragraph above</span></p>").build())
+                .leftAnchor(DocumentContentAnchor.builder().id("AA-3").contentAbove("<p>Paragraph above</p>").contentBelow("").build())
+                .rightAnchor(DocumentContentAnchor.builder().id("AA-7").contentAbove("").contentBelow("").build())
+                .blocksAbove(List.of(ContentBlockDiff.builder().index(0).kind(ContentBlockDiff.Kind.TEXT)
+                        .leftDiff("<p><span class=\"diff-html-removed\" id=\"added-diff-0\" previous=\"first-diff\" changeId=\"added-diff-0\" next=\"last-diff\">Paragraph above</span></p>")
+                        .rightDiff("<p><span class=\"diff-html-removed\" id=\"removed-diff-0\" previous=\"first-diff\" changeId=\"removed-diff-0\" next=\"last-diff\">Paragraph above</span></p>").build()))
                 .build());
 
         expectedPairedAnchors.add(DocumentContentAnchorsPair.builder()
-                .leftAnchor(DocumentContentAnchor.builder().id("AA-4").contentAbove("").contentBelow("")
-                        .diffAbove("<p><span class=\"diff-html-added\" id=\"removed-diff-0\" previous=\"first-diff\" changeId=\"removed-diff-0\" next=\"last-diff\">Paragraph below</span></p>").build())
-                .rightAnchor(DocumentContentAnchor.builder().id("AA-8").contentAbove("<p>Paragraph below</p>").contentBelow("")
-                        .diffAbove("<p><span class=\"diff-html-added\" id=\"added-diff-0\" previous=\"first-diff\" changeId=\"added-diff-0\" next=\"last-diff\">Paragraph below</span></p>").build())
+                .leftAnchor(DocumentContentAnchor.builder().id("AA-4").contentAbove("").contentBelow("").build())
+                .rightAnchor(DocumentContentAnchor.builder().id("AA-8").contentAbove("<p>Paragraph below</p>").contentBelow("").build())
+                .blocksAbove(List.of(ContentBlockDiff.builder().index(0).kind(ContentBlockDiff.Kind.TEXT)
+                        .leftDiff("<p><span class=\"diff-html-added\" id=\"removed-diff-0\" previous=\"first-diff\" changeId=\"removed-diff-0\" next=\"last-diff\">Paragraph below</span></p>")
+                        .rightDiff("<p><span class=\"diff-html-added\" id=\"added-diff-0\" previous=\"first-diff\" changeId=\"added-diff-0\" next=\"last-diff\">Paragraph below</span></p>").build()))
                 .build());
 
         for (int i = 0; i < expectedPairedAnchors.size(); i++) {
@@ -400,7 +404,45 @@ class DiffServiceTest {
 
             assertAnchorsEqual(i, "LEFT", expectedPairedAnchor.getLeftAnchor(), actualPairedAnchor.getLeftAnchor());
             assertAnchorsEqual(i, "RIGHT", expectedPairedAnchor.getRightAnchor(), actualPairedAnchor.getRightAnchor());
+            assertEquals(expectedPairedAnchor.getBlocksAbove(), actualPairedAnchor.getBlocksAbove(), "Blocks above of pair " + i);
+            assertEquals(expectedPairedAnchor.getBlocksBelow(), actualPairedAnchor.getBlocksBelow(), "Blocks below of pair " + i);
         }
+    }
+
+    @Test
+    void testGetDocumentsContentDiffDiffsWikiBlocksOnTheirOwn() {
+        String wikiOne = "<div id=\"polarion_editor_html_block1\" class=\"polarion-dle-wiki-block\"><pre class=\"polarion-dle-wiki-block-source\">one</pre></div>";
+        String wikiOneChanged = "<div id=\"polarion_editor_html_block1\" class=\"polarion-dle-wiki-block\"><pre class=\"polarion-dle-wiki-block-source\">one, changed</pre></div>";
+        String wikiTwo = "<div id=\"polarion_editor_html_block2\" class=\"polarion-dle-wiki-block\"><pre class=\"polarion-dle-wiki-block-source\">two</pre></div>";
+        IModule leftDocument = mockSameDocumentForDiff();
+        Text leftContent = Text.html("<h2 id=\"polarion_wiki macro name=module-workitem;params=id=AA-1\"></h2><p>Paragraph</p>" + wikiOne + wikiTwo + "<p>Last</p>");
+        when(leftDocument.getHomePageContent()).thenReturn(leftContent);
+        IModule rightDocument = mockSameDocumentForDiff();
+        Text rightContent = Text.html("<h2 id=\"polarion_wiki macro name=module-workitem;params=id=BB-1\"></h2><p>Paragraph</p>" + wikiOneChanged + "<p>Last</p>");
+        when(rightDocument.getHomePageContent()).thenReturn(rightContent);
+
+        when(polarionService.getDocumentWithFilledRevision("project1", "space1", "left", null)).thenReturn(leftDocument);
+        when(polarionService.getDocumentWithFilledRevision("project1", "space1", "right", null)).thenReturn(rightDocument);
+        ILinkRoleOpt linkRole = mock(ILinkRoleOpt.class);
+        when(polarionService.getLinkRoleById("link-role", leftDocument.getProject())).thenReturn(linkRole);
+        List<WorkItemsPair> pairedWorkItems = new ArrayList<>(List.of(createWorkItemsPair("AA-1", "BB-1")));
+        when(polarionService.getPairedWorkItems(leftDocument, rightDocument, false, linkRole, Collections.emptyList())).thenReturn(pairedWorkItems);
+        // a block renders as the wiki source it holds, so that the changed wiki block differs from its counterpart
+        when(polarionService.renderDocumentContentBlocks(any(), anyList())).thenAnswer(invocation -> invocation.<List<String>>getArgument(1).stream()
+                .map(html -> Jsoup.parseBodyFragment(html).body().text()).map(text -> "<p>" + text + "</p>").toList());
+
+        DocumentIdentifier left = DocumentIdentifier.builder().projectId("project1").spaceId("space1").name("left").build();
+        DocumentIdentifier right = DocumentIdentifier.builder().projectId("project1").spaceId("space1").name("right").build();
+
+        DocumentsContentDiff result = diffService.getDocumentsContentDiff(new DocumentsDiffParams(left, right, false, "link-role", NamedSettings.DEFAULT_NAME, null, null));
+
+        // blocks: (Paragraph, Paragraph), (one, one changed), (two, -), (Last, Last); the unchanged text blocks are left out
+        List<ContentBlockDiff> blocks = result.getPairedContentAnchors().get(0).getBlocksBelow();
+        assertEquals(List.of(1, 2), blocks.stream().map(ContentBlockDiff::getIndex).toList());
+        assertEquals(List.of(ContentBlockDiff.Kind.WIKI, ContentBlockDiff.Kind.WIKI), blocks.stream().map(ContentBlockDiff::getKind).toList());
+        assertTrue(blocks.get(0).getRightDiff().contains("changed"));
+        assertTrue(result.getPairedContentAnchors().get(0).getBlocksAbove().isEmpty());
+        assertEquals("<p>Paragraph</p><p>one</p><p>two</p><p>Last</p>", result.getPairedContentAnchors().get(0).getLeftAnchor().getContentBelow());
     }
 
     @Test
@@ -963,12 +1005,6 @@ class DiffServiceTest {
                     index, side,
                     expected.getContentAbove(), expected.getContentBelow(),
                     actual.getContentAbove(), actual.getContentBelow()));
-        } else if (!(Objects.equals(expected.getDiffAbove(), actual.getDiffAbove())
-                && Objects.equals(expected.getDiffBelow(), actual.getDiffBelow()))) {
-            fail(String.format("Anchors diff doesn't match [%s/%s]: EXPECTED {%s, %s} - ACTUAL {%s, %s}",
-                    index, side,
-                    expected.getDiffAbove(), expected.getDiffBelow(),
-                    actual.getDiffAbove(), actual.getDiffBelow()));
         }
     }
 
