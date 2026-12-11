@@ -175,46 +175,67 @@ class DocumentsContentHandler {
 
         List<RegionRewrite> rewrites = new ArrayList<>();
         for (List<DocumentsContentMergePair> regionPairs : pairsByRegion.values()) {
-            DocumentsContentMergePair regionPair = regionPairs.get(0);
-            DocumentContentAnchor.ContentPosition contentPosition = regionPair.getContentPosition();
-            AnchorRegions targetAnchor = targetRegions.get(mergeContext.getTargetWorkItemId(regionPair));
-            if (targetAnchor == null) {
-                continue;
+            RegionRewrite rewrite = regionRewrite(regionPairs, sourceRegions, targetRegions, mergeContext);
+            if (rewrite != null) {
+                rewrites.add(rewrite);
             }
-            AnchorRegions sourceAnchor = sourceRegions.get(mergeContext.getSourceWorkItemId(regionPair));
-            List<Element> sourceRegion = sourceAnchor == null ? List.of() : sourceAnchor.getRegion(contentPosition);
-            List<Element> targetRegion = targetAnchor.getRegion(contentPosition);
-
-            boolean leftToRight = mergeContext.getDirection() == MergeDirection.LEFT_TO_RIGHT;
-            List<ContentBlocks.BlocksPair> blocks = leftToRight
-                    ? ContentBlocks.align(sourceRegion, targetRegion)
-                    : ContentBlocks.align(targetRegion, sourceRegion);
-
-            Map<Integer, DocumentsContentMergePair> selected = new HashMap<>();
-            regionPairs.stream().filter(pair -> pair.getBlockIndex() >= 0 && pair.getBlockIndex() < blocks.size())
-                    .forEach(pair -> selected.put(pair.getBlockIndex(), pair));
-            if (selected.isEmpty()) {
-                continue;
-            }
-
-            List<Element> newRegion = new ArrayList<>();
-            for (int i = 0; i < blocks.size(); i++) {
-                ContentBlocks.BlocksPair block = blocks.get(i);
-                List<Element> sourceBlock = leftToRight ? block.left() : block.right();
-                List<Element> targetBlock = leftToRight ? block.right() : block.left();
-                DocumentsContentMergePair mergePair = selected.get(i);
-                if (mergePair == null) {
-                    newRegion.addAll(targetBlock);
-                } else {
-                    newRegion.addAll(blockToInsert(sourceBlock, targetBlock, mergeContext.isPreserveComments()));
-                    String position = contentPosition.toString();
-                    mergeContext.reportEntry(MODIFIED, mergePair, "%s block %d of content %s workitem '%s' modified with content %s workitem '%s'".formatted(
-                            block.kind().toString().toLowerCase(Locale.ROOT), i + 1, position, mergeContext.getTargetWorkItemId(mergePair), position, mergeContext.getSourceWorkItemId(mergePair)));
-                }
-            }
-            rewrites.add(new RegionRewrite(targetAnchor.getAnchorElement(), targetRegion, newRegion, contentPosition));
         }
         rewrites.forEach(this::replaceRegion);
+    }
+
+    /**
+     * Pairs the blocks of one region and rebuilds it with the selected blocks.
+     *
+     * @return null if the target anchor is missing, or if no selected block is in the region
+     */
+    @Nullable
+    private RegionRewrite regionRewrite(@NotNull List<DocumentsContentMergePair> regionPairs, @NotNull Map<String, AnchorRegions> sourceRegions,
+                                        @NotNull Map<String, AnchorRegions> targetRegions, @NotNull DocumentsContentMergeContext mergeContext) {
+        DocumentsContentMergePair regionPair = regionPairs.get(0);
+        DocumentContentAnchor.ContentPosition contentPosition = regionPair.getContentPosition();
+        AnchorRegions targetAnchor = targetRegions.get(mergeContext.getTargetWorkItemId(regionPair));
+        if (targetAnchor == null) {
+            return null;
+        }
+        AnchorRegions sourceAnchor = sourceRegions.get(mergeContext.getSourceWorkItemId(regionPair));
+        List<Element> sourceRegion = sourceAnchor == null ? List.of() : sourceAnchor.getRegion(contentPosition);
+        List<Element> targetRegion = targetAnchor.getRegion(contentPosition);
+
+        List<ContentBlocks.BlocksPair> blocks = mergeContext.getDirection() == MergeDirection.LEFT_TO_RIGHT
+                ? ContentBlocks.align(sourceRegion, targetRegion)
+                : ContentBlocks.align(targetRegion, sourceRegion);
+
+        Map<Integer, DocumentsContentMergePair> selected = new HashMap<>();
+        regionPairs.stream().filter(pair -> pair.getBlockIndex() >= 0 && pair.getBlockIndex() < blocks.size())
+                .forEach(pair -> selected.put(pair.getBlockIndex(), pair));
+        if (selected.isEmpty()) {
+            return null;
+        }
+        return new RegionRewrite(targetAnchor.getAnchorElement(), targetRegion, rebuildRegion(blocks, selected, contentPosition, mergeContext), contentPosition);
+    }
+
+    /**
+     * Takes a selected block from the source and every other block from the target, and reports each merged block.
+     */
+    private List<Element> rebuildRegion(@NotNull List<ContentBlocks.BlocksPair> blocks, @NotNull Map<Integer, DocumentsContentMergePair> selected,
+                                        @NotNull DocumentContentAnchor.ContentPosition contentPosition, @NotNull DocumentsContentMergeContext mergeContext) {
+        boolean leftToRight = mergeContext.getDirection() == MergeDirection.LEFT_TO_RIGHT;
+        List<Element> newRegion = new ArrayList<>();
+        for (int i = 0; i < blocks.size(); i++) {
+            ContentBlocks.BlocksPair block = blocks.get(i);
+            List<Element> sourceBlock = leftToRight ? block.left() : block.right();
+            List<Element> targetBlock = leftToRight ? block.right() : block.left();
+            DocumentsContentMergePair mergePair = selected.get(i);
+            if (mergePair == null) {
+                newRegion.addAll(targetBlock);
+            } else {
+                newRegion.addAll(blockToInsert(sourceBlock, targetBlock, mergeContext.isPreserveComments()));
+                String position = contentPosition.toString();
+                mergeContext.reportEntry(MODIFIED, mergePair, "%s block %d of content %s workitem '%s' modified with content %s workitem '%s'".formatted(
+                        block.kind().toString().toLowerCase(Locale.ROOT), i + 1, position, mergeContext.getTargetWorkItemId(mergePair), position, mergeContext.getSourceWorkItemId(mergePair)));
+            }
+        }
+        return newRegion;
     }
 
     /**
