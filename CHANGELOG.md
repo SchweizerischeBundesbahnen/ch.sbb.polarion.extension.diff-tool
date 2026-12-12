@@ -1,5 +1,22 @@
 # Changelog
 
+## [11.0.0](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/compare/v10.0.1...v11.0.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* Add block-level document content diff and merge support ([#922](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/922))
+
+### Features
+
+* Add block-level document content diff and merge support ([#922](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/922)) ([0f8fe22](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/0f8fe229f0e000076ddda2e836b7f22562262b44))
+
+
+### Bug Fixes
+
+* **deps:** update dependency eslint-config-prettier to v10.2.0 ([#926](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/926)) ([7edfd2f](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/7edfd2f0311d7913f70d85015ede540426c5252a))
+* **deps:** update dependency vite to v8.4.2 ([#924](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/924)) ([7d79f10](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/7d79f10511b413dfdd88326193467ff4fec6f18a))
+
 ## [10.0.1](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/compare/v10.0.0...v10.0.1) (2026-12-11)
 
 
