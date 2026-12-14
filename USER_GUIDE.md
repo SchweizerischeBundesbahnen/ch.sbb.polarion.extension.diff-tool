@@ -108,6 +108,37 @@ If the merge creates work items in the target, the confirmation dialog asks for 
 - `Direct`: each created work item links to its source work item.
 - `Reverse`: each source work item links to the work item created from it.
 
+## Document layouts
+A document stores a layout for each work item type (Document ➙ Work Item Presentation).
+To compare the layouts of two documents, select `Layout` in `Compare as` in the control pane.
+Layout mode also works for the documents of two collections.
+
+The layouts are paired by work item type. For each pair, the diff view shows:
+- `Content`: what the document shows of a work item, for example its title or its description.
+- `Fields at end as table`: whether the fields at the end are shown as a table.
+- `Fields at start`, `Fields at end` and `Sidebar`: the fields of each list, in their order.
+
+A field row shows the field name and ID, for example `Status (status)`.
+It also shows how the field is rendered and which link roles it shows, if these are set.
+
+The fields of a list are compared by position, so a change of the field order is a difference.
+A field at the same position in both layouts is:
+- Shown on both sides without a checkbox, if it is the same.
+- Overwritten in the target by a merge, if it is different.
+- Added to the target by a merge, if only the source has it.
+- Removed from the target by a merge, if only the target has it.
+
+A layout of one document only has one checkbox in its header.
+A merge creates it in the target document, or deletes it from the target document.
+A created layout also allows its work item type in the target document.
+
+The merge changes only the target document, never the project configuration.
+It is refused if the source or the target document changed after the diff was loaded.
+The merge report warns about link roles which the target project does not have.
+
+> [!NOTE]
+> Layout mode is not available in the batch PDF export.
+
 ## Diff colors
 The diff view shows removed content in red and added content in green.
 To swap the two colors, select `Swap diff colors` in the control pane.
