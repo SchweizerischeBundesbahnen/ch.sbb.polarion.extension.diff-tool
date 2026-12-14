@@ -83,7 +83,7 @@ test.describe("diffing and merging of documents' layouts", () => {
     await expect(page.getByTestId('layout-issue').locator('.only-in-target')).toHaveText('Only in target');
   });
 
-  test('offers Layout in "Compare as"', async ({ page }) => {
+  test('offers Layout in "Compare"', async ({ page }) => {
     await page.goto(LAYOUT_URL);
     await page.waitForSelector('.header .merge-pane', { state: 'visible' });
     await page.locator('.control-pane .expand-button').click();

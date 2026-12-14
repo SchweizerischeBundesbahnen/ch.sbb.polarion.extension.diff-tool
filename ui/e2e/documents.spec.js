@@ -106,7 +106,7 @@ test.describe("page of diffing documents' WorkItems", () => {
       expect(await page.locator('.control-pane.expanded').count()).toEqual(1);
     }
 
-    await expect(page.locator(".control-pane .controls label[for='target-type']")).toHaveText("Compare as:");
+    await expect(page.locator(".control-pane .controls label[for='target-type']")).toHaveText("Compare:");
     await expect(page.locator("#target-type")).toHaveValue("Workitems");
 
     await expect(page.locator(".control-pane .controls label[for='configuration']")).toHaveText("Configuration:");

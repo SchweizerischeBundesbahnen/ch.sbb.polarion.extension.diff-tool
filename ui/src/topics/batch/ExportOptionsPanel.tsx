@@ -23,12 +23,10 @@ export const DEFAULT_EXPORT_OPTIONS: ExportOptions = {
   },
 };
 
-const COMPARE_AS_OPTIONS: { id: CompareAs; name: string }[] = [
-  { id: 'Workitems', name: 'Work items' },
-  { id: 'Fields', name: 'Document fields' },
-  { id: 'Content', name: 'Content between work items' },
-  { id: 'Layout', name: 'Work item layouts' },
-];
+/** Named as the viewer's control pane names them. */
+const COMPARE_AS_OPTIONS: { id: CompareAs; name: string }[] = (
+  ['Workitems', 'Fields', 'Content', 'Layout'] as CompareAs[]
+).map((compareAs) => ({ id: compareAs, name: compareAs }));
 
 const DIFF_VIEW_OPTIONS: { id: DiffView; name: string }[] = [
   { id: 'side-by-side', name: 'Side by side' },

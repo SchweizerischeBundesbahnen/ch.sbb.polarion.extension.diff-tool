@@ -57,7 +57,7 @@ Export the diffs of several document pairs to PDF at once, one file per pair.
    target project. Click ✎ to pick another target document.
 5. Optionally choose a source and a target revision for each pair. `HEAD` is the latest revision.
 6. In `Export options`, choose what to compare. To compare work items or the content between them, also choose the
-   link role. Choose the diff configuration, except for work item layouts, which do not use it. Optionally change
+   link role. Choose the diff configuration, except for `Layout`, which does not use it. Optionally change
    the diff view, the paper size and the orientation.
 7. Click `Export diffs to PDF`.
 
@@ -111,7 +111,7 @@ If the merge creates work items in the target, the confirmation dialog asks for 
 
 ## Document layouts
 A document stores a layout for each work item type (Document ➙ Work Item Presentation).
-To compare the layouts of two documents, select `Layout` in `Compare as` in the control pane.
+To compare the layouts of two documents, select `Layout` in `Compare` in the control pane.
 Layout mode also works for the documents of two collections.
 
 The layouts are paired by work item type. For each pair, the diff view shows:

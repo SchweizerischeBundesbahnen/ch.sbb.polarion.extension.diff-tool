@@ -167,7 +167,7 @@ export default function ControlPane({diff_type}) {
                 marginBottom: "6px"
               }} className="select-set">
                 <label htmlFor="target-type">
-                  Compare as:
+                  Compare:
                 </label>
                 <SearchableSelect id="target-type" value={selectedCompareAs} onChange={compareAs => selectParam('compareAs', compareAs, selectedCompareAs)}
                                   options={["Workitems", "Fields", "Content", "Layout"].map((compareAs) => ({id: compareAs, name: compareAs}))} />
