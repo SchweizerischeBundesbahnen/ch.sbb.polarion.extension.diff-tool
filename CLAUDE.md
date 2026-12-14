@@ -235,7 +235,7 @@ mvn test -Dtest=DiffServiceTest#testDiffDocuments
   merge which ran longer than that would otherwise be expired the moment it finished, and that is the merge whose
   result took the longest to produce
 
-**DocumentLayoutSyncService** (src/main/java/ch/sbb/polarion/extension/diff_tool/service/DocumentLayoutSyncService.java):
+**DocumentLayoutMergeService** (src/main/java/ch/sbb/polarion/extension/diff_tool/service/DocumentLayoutMergeService.java):
 - Copies the work item configuration a *document* holds - the rendering layout of a work item type and the document's
   list of allowed types. Project configuration is never modified
 

@@ -772,6 +772,37 @@
         ]
       }
     },
+    "/api/merge/documents-layout": {
+      "post": {
+        "operationId": "mergeDocumentsLayout",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentsLayoutMergeParams"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeResult"
+                }
+              }
+            },
+            "description": "Merge result"
+          }
+        },
+        "summary": "Merge work item layouts of documents",
+        "tags": [
+          "Merge"
+        ]
+      }
+    },
     "/api/merge/workitems": {
       "post": {
         "operationId": "mergeWorkItems",
@@ -2772,6 +2803,29 @@
         },
         "type": "object"
       },
+      "DocumentsLayoutMergeParams": {
+        "description": "Documents layout merge input data",
+        "properties": {
+          "layouts": {
+            "$ref": "#/components/schemas/LayoutMergeSelection"
+          },
+          "leftDocument": {
+            "$ref": "#/components/schemas/DocumentIdentifier"
+          },
+          "mergeDirection": {
+            "description": "Enum representing the direction of a merge operation",
+            "enum": [
+              "LEFT_TO_RIGHT",
+              "RIGHT_TO_LEFT"
+            ],
+            "type": "string"
+          },
+          "rightDocument": {
+            "$ref": "#/components/schemas/DocumentIdentifier"
+          }
+        },
+        "type": "object"
+      },
       "DocumentsMergeParams": {
         "description": "Documents merge input data",
         "properties": {
@@ -3138,6 +3192,51 @@
               "REMOVED",
               "MODIFIED"
             ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LayoutMergeSelection": {
+        "description": "What to merge of the layouts of one work item type. If only one document has a layout for the type, the whole layout is merged: it is created in or deleted from the target document, and the other values are ignored",
+        "properties": {
+          "fieldsAtEnd": {
+            "description": "Positions in 'fieldsAtEnd' to be merged, as the diff returned them",
+            "items": {
+              "description": "Positions in 'fieldsAtEnd' to be merged, as the diff returned them",
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "fieldsAtEndAsTable": {
+            "description": "Indicates that 'fieldsAtEndAsTable' is to be merged",
+            "type": "boolean"
+          },
+          "fieldsAtStart": {
+            "description": "Positions in 'fieldsAtStart' to be merged, as the diff returned them",
+            "items": {
+              "description": "Positions in 'fieldsAtStart' to be merged, as the diff returned them",
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "layouter": {
+            "description": "Indicates that the layouter is to be merged",
+            "type": "boolean"
+          },
+          "sidebarFields": {
+            "description": "Positions in 'sidebarWorkItemFields' to be merged, as the diff returned them",
+            "items": {
+              "description": "Positions in 'sidebarWorkItemFields' to be merged, as the diff returned them",
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "typeId": {
+            "description": "The ID of the work item type",
             "type": "string"
           }
         },

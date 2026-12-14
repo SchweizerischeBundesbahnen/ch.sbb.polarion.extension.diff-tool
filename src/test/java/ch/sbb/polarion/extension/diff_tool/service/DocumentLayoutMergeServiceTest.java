@@ -1,0 +1,411 @@
+package ch.sbb.polarion.extension.diff_tool.service;
+
+import ch.sbb.polarion.extension.diff_tool.report.MergeReport;
+import ch.sbb.polarion.extension.diff_tool.report.MergeReportEntry;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.LayoutMergeSelection;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.MergeDirection;
+import com.polarion.alm.tracker.model.ILinkRoleOpt;
+import com.polarion.alm.tracker.model.IModule;
+import com.polarion.alm.tracker.model.ITrackerProject;
+import com.polarion.alm.tracker.model.ITypeOpt;
+import com.polarion.platform.persistence.IEnumeration;
+import com.polarion.platform.persistence.model.IStructure;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+class DocumentLayoutMergeServiceTest {
+
+    private DocumentLayoutMergeService service;
+    private IModule sourceModule;
+    private IModule targetModule;
+
+    @BeforeEach
+    void init() {
+        service = new DocumentLayoutMergeService();
+        sourceModule = mock(IModule.class);
+        targetModule = mock(IModule.class);
+        when(sourceModule.getRenderingLayouts()).thenReturn(new ArrayList<>());
+        when(targetModule.getRenderingLayouts()).thenReturn(new ArrayList<>());
+        when(targetModule.getAllowedWITypes()).thenReturn(new ArrayList<>());
+    }
+
+    @Test
+    void testMissingLayoutIsCopiedWithAllItsProperties() {
+        IModule.IRenderingLayoutStruct sourceLayout = layout(sourceModule, "requirement", "Requirement", "workItemLayouter");
+        withProperties(sourceLayout, "fieldsAtStart", "id,title", "fieldsAtEnd", "status");
+        IModule.IRenderingLayoutStruct targetLayout = mock(IModule.IRenderingLayoutStruct.class);
+        when(targetModule.addRenderingLayout("Requirement", "requirement", "workItemLayouter")).thenReturn(targetLayout);
+
+        DocumentLayoutMergeService.LayoutSyncResult result = service.copyMissingLayouts(sourceModule, targetModule, Set.of("requirement"));
+
+        assertEquals(List.of("requirement"), result.copiedLayoutTypeIds());
+        verify(targetLayout).setProperty("fieldsAtStart", "id,title");
+        verify(targetLayout).setProperty("fieldsAtEnd", "status");
+    }
+
+    @Test
+    void testExistingTargetLayoutIsNotTouched() {
+        layout(sourceModule, "requirement", "Requirement", "workItemLayouter");
+        layout(targetModule, "requirement", "Anforderung", "anotherLayouter");
+
+        DocumentLayoutMergeService.LayoutSyncResult result = service.copyMissingLayouts(sourceModule, targetModule, Set.of("requirement"));
+
+        assertTrue(result.copiedLayoutTypeIds().isEmpty());
+        verify(targetModule, never()).addRenderingLayout(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void testTypeWithoutSourceLayoutIsSkipped() {
+        DocumentLayoutMergeService.LayoutSyncResult result = service.copyMissingLayouts(sourceModule, targetModule, Set.of("requirement"));
+
+        assertTrue(result.copiedLayoutTypeIds().isEmpty());
+        verify(targetModule, never()).addRenderingLayout(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void testTypeIsAddedToTheListOfAllowedTypesTheDocumentHolds() {
+        ITypeOpt allowedType = typeOpt("task");
+        List<ITypeOpt> allowedTypes = new ArrayList<>(List.of(allowedType));
+        when(targetModule.getAllowedWITypes()).thenReturn(allowedTypes);
+        mockTypeEnum(targetModule, "requirement");
+
+        List<String> allowedTypeIds = service.allowWorkItemTypes(targetModule, Set.of("requirement"));
+
+        assertEquals(List.of("requirement"), allowedTypeIds);
+        assertEquals(List.of("task", "requirement"), allowedTypes.stream().map(ITypeOpt::getId).toList());
+        // 'allowedWITypes' is a list field, and a list field is never written as a whole
+        verify(targetModule, never()).setValue(anyString(), any());
+    }
+
+    @Test
+    void testAlreadyAllowedTypeIsNotAddedTwice() {
+        ITypeOpt allowedType = typeOpt("requirement");
+        List<ITypeOpt> allowedTypes = new ArrayList<>(List.of(allowedType));
+        when(targetModule.getAllowedWITypes()).thenReturn(allowedTypes);
+
+        assertTrue(service.allowWorkItemTypes(targetModule, Set.of("requirement")).isEmpty());
+        assertEquals(1, allowedTypes.size());
+    }
+
+    @Test
+    void testEmptyAllowedTypesMeanAllTypesAreAllowed() {
+        assertTrue(service.allowWorkItemTypes(targetModule, Set.of("requirement")).isEmpty());
+        verify(targetModule, never()).setValue(anyString(), any());
+    }
+
+    @Test
+    void testLayoutWithoutALayouterIsNotCopied() {
+        layout(sourceModule, "requirement", "Requirement", null);
+
+        DocumentLayoutMergeService.LayoutSyncResult result = service.copyMissingLayouts(sourceModule, targetModule, Set.of("requirement"));
+
+        assertTrue(result.copiedLayoutTypeIds().isEmpty());
+        verify(targetModule, never()).addRenderingLayout(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void testMergeCreatesALayoutOnlyTheSourceHas() {
+        IModule.IRenderingLayoutStruct sourceLayout = layout(sourceModule, "requirement", "Requirement", "paragraph");
+        withProperties(sourceLayout, "fieldsAtEnd", "status");
+        IModule.IRenderingLayoutStruct createdLayout = mock(IModule.IRenderingLayoutStruct.class);
+        when(targetModule.addRenderingLayout("Requirement", "requirement", "paragraph")).thenReturn(createdLayout);
+        DocumentsLayoutMergeContext context = mergeContext();
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection("requirement")), context);
+
+        verify(createdLayout).setProperty("fieldsAtEnd", "status");
+        assertEquals(List.of("layout created"), descriptions(context.getMergeReport().getCreated()));
+    }
+
+    @Test
+    void testMergeAllowsTheTypeOfACreatedLayout() {
+        layout(sourceModule, "requirement", "Requirement", "paragraph");
+        IModule.IRenderingLayoutStruct createdLayout = mock(IModule.IRenderingLayoutStruct.class);
+        when(targetModule.addRenderingLayout(anyString(), anyString(), anyString())).thenReturn(createdLayout);
+        ITypeOpt allowedType = typeOpt("task");
+        List<ITypeOpt> allowedTypes = new ArrayList<>(List.of(allowedType));
+        when(targetModule.getAllowedWITypes()).thenReturn(allowedTypes);
+        mockTypeEnum(targetModule, "requirement");
+        DocumentsLayoutMergeContext context = mergeContext();
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection("requirement")), context);
+
+        assertEquals(List.of("task", "requirement"), allowedTypes.stream().map(ITypeOpt::getId).toList());
+        assertEquals(List.of("type allowed in the document"), descriptions(context.getMergeReport().getModified()));
+    }
+
+    @Test
+    void testMergeDoesNotCopyALayoutWithoutLayouter() {
+        layout(sourceModule, "requirement", "Requirement", " ");
+        DocumentsLayoutMergeContext context = mergeContext();
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection("requirement")), context);
+
+        verify(targetModule, never()).addRenderingLayout(anyString(), anyString(), anyString());
+        assertEquals(1, context.getMergeReport().getWarnings().size());
+    }
+
+    @Test
+    void testMergeDeletesALayoutOnlyTheTargetHas() {
+        layout(targetModule, "requirement", "Requirement", "paragraph");
+        DocumentsLayoutMergeContext context = mergeContext();
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection("requirement")), context);
+
+        assertTrue(targetModule.getRenderingLayouts().isEmpty());
+        assertEquals(List.of("layout deleted"), descriptions(context.getMergeReport().getDeleted()));
+    }
+
+    @Test
+    void testMergeWarnsIfNoDocumentHasTheLayout() {
+        DocumentsLayoutMergeContext context = mergeContext();
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection("requirement")), context);
+
+        assertEquals(1, context.getMergeReport().getWarnings().size());
+    }
+
+    @Test
+    void testMergeSkipsASelectionWithoutType() {
+        LayoutMergeSelection selection = selection(" ");
+        DocumentsLayoutMergeContext context = mergeContext();
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection), context);
+
+        assertTrue(noEntries(context));
+    }
+
+    @Test
+    void testMergeSetsTheLayouterAndTheTableFlag() {
+        IModule.IRenderingLayoutStruct sourceLayout = layout(sourceModule, "requirement", "Requirement", "section");
+        withProperties(sourceLayout, "fieldsAtEndAsTable", "true");
+        IModule.IRenderingLayoutStruct targetLayout = layout(targetModule, "requirement", "Requirement", "paragraph");
+        LayoutMergeSelection selection = selection("requirement");
+        selection.setLayouter(true);
+        selection.setFieldsAtEndAsTable(true);
+        DocumentsLayoutMergeContext context = mergeContext();
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection), context);
+
+        verify(targetLayout).setLayouter("section");
+        verify(targetLayout).setProperty("fieldsAtEndAsTable", "true");
+        assertEquals(2, context.getMergeReport().getModified().size());
+    }
+
+    @Test
+    void testMergeLeavesEqualValuesAlone() {
+        IModule.IRenderingLayoutStruct sourceLayout = layout(sourceModule, "requirement", "Requirement", "paragraph");
+        withProperties(sourceLayout, "fieldsAtEndAsTable", "false", "fieldsAtStart", "id");
+        IModule.IRenderingLayoutStruct targetLayout = layout(targetModule, "requirement", "Requirement", "paragraph");
+        withProperties(targetLayout, "fieldsAtStart", "id");
+        LayoutMergeSelection selection = selection("requirement");
+        selection.setLayouter(true);
+        selection.setFieldsAtEndAsTable(true);
+        selection.setFieldsAtStart(List.of(0));
+        DocumentsLayoutMergeContext context = mergeContext();
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection), context);
+
+        verify(targetLayout, never()).setLayouter(anyString());
+        verify(targetLayout, never()).setProperty(anyString(), any());
+        assertTrue(noEntries(context));
+    }
+
+    @Test
+    void testMergeKeepsTheTargetLayouterIfTheSourceHasNone() {
+        layout(sourceModule, "requirement", "Requirement", null);
+        IModule.IRenderingLayoutStruct targetLayout = layout(targetModule, "requirement", "Requirement", "paragraph");
+        LayoutMergeSelection selection = selection("requirement");
+        selection.setLayouter(true);
+        DocumentsLayoutMergeContext context = mergeContext();
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection), context);
+
+        verify(targetLayout, never()).setLayouter(any());
+        assertEquals(1, context.getMergeReport().getWarnings().size());
+    }
+
+    @Test
+    void testMergeRebuildsAFieldListByPosition() {
+        IModule.IRenderingLayoutStruct sourceLayout = layout(sourceModule, "requirement", "Requirement", "paragraph");
+        withProperties(sourceLayout, "fieldsAtEnd", "a,b,c as image");
+        IModule.IRenderingLayoutStruct targetLayout = layout(targetModule, "requirement", "Requirement", "paragraph");
+        withProperties(targetLayout, "fieldsAtEnd", "a, x,c,d,e");
+        LayoutMergeSelection selection = selection("requirement");
+        // 1 is modified (x -> b), 3 is removed (d), 2 (c -> c as image) and 4 (e) are not selected
+        selection.setFieldsAtEnd(List.of(1, 3));
+        DocumentsLayoutMergeContext context = mergeContext();
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection), context);
+
+        verify(targetLayout).setProperty("fieldsAtEnd", "a,b,c,e");
+        assertEquals(List.of("'fieldsAtEnd' set to 'a,b,c,e'"), descriptions(context.getMergeReport().getModified()));
+    }
+
+    @Test
+    void testMergeAddsSourceEntriesWithTheirRenderStyleAndFilter() {
+        IModule.IRenderingLayoutStruct sourceLayout = layout(sourceModule, "requirement", "Requirement", "paragraph");
+        withProperties(sourceLayout, "sidebarWorkItemFields", "status,severity,linkedWorkItems:{relates_to} as linked-workitem-in-document");
+        IModule.IRenderingLayoutStruct targetLayout = layout(targetModule, "requirement", "Requirement", "paragraph");
+        withProperties(targetLayout, "sidebarWorkItemFields", "status");
+        LayoutMergeSelection selection = selection("requirement");
+        selection.setSidebarFields(List.of(2));
+        DocumentsLayoutMergeContext context = mergeContext();
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection), context);
+
+        verify(targetLayout).setProperty("sidebarWorkItemFields", "status,linkedWorkItems:{relates_to} as linked-workitem-in-document");
+    }
+
+    @Test
+    void testMergeRemovesTheLastEntryOfAList() {
+        layout(sourceModule, "requirement", "Requirement", "paragraph");
+        IModule.IRenderingLayoutStruct targetLayout = layout(targetModule, "requirement", "Requirement", "paragraph");
+        withProperties(targetLayout, "fieldsAtStart", "id");
+        LayoutMergeSelection selection = selection("requirement");
+        selection.setFieldsAtStart(List.of(0));
+        DocumentsLayoutMergeContext context = mergeContext();
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection), context);
+
+        verify(targetLayout).setProperty("fieldsAtStart", "");
+    }
+
+    @Test
+    void testMergeWarnsAboutPositionsWithoutEntry() {
+        IModule.IRenderingLayoutStruct sourceLayout = layout(sourceModule, "requirement", "Requirement", "paragraph");
+        withProperties(sourceLayout, "fieldsAtStart", "id");
+        IModule.IRenderingLayoutStruct targetLayout = layout(targetModule, "requirement", "Requirement", "paragraph");
+        withProperties(targetLayout, "fieldsAtStart", "id");
+        LayoutMergeSelection selection = selection("requirement");
+        selection.setFieldsAtStart(List.of(-1, 5));
+        DocumentsLayoutMergeContext context = mergeContext();
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection), context);
+
+        assertEquals(2, context.getMergeReport().getWarnings().size());
+        verify(targetLayout, never()).setProperty(anyString(), any());
+    }
+
+    @Test
+    void testMergeWarnsAboutLinkRolesTheTargetProjectDoesNotKnow() {
+        IModule.IRenderingLayoutStruct sourceLayout = layout(sourceModule, "requirement", "Requirement", "paragraph");
+        withProperties(sourceLayout, "fieldsAtEnd", "linkedWorkItems:{relates_to;custom_role}");
+        layout(targetModule, "requirement", "Requirement", "paragraph");
+        mockLinkRoles(targetModule, "relates_to");
+        LayoutMergeSelection selection = selection("requirement");
+        selection.setFieldsAtEnd(List.of(0));
+        DocumentsLayoutMergeContext context = mergeContext();
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection), context);
+
+        assertEquals(List.of("link role 'custom_role' does not exist in the target project"), descriptions(context.getMergeReport().getWarnings()));
+        assertEquals(1, context.getMergeReport().getModified().size());
+    }
+
+    @Test
+    void testCreatedLayoutIsCheckedForUnknownLinkRoles() {
+        IModule.IRenderingLayoutStruct sourceLayout = layout(sourceModule, "requirement", "Requirement", "paragraph");
+        withProperties(sourceLayout, "fieldsAtEnd", "linkedWorkItems:{custom_role}", "sidebarWorkItemFields", "linkedWorkItems:{custom_role}");
+        IModule.IRenderingLayoutStruct createdLayout = mock(IModule.IRenderingLayoutStruct.class);
+        when(targetModule.addRenderingLayout(anyString(), anyString(), anyString())).thenReturn(createdLayout);
+        mockLinkRoles(targetModule);
+        DocumentsLayoutMergeContext context = mergeContext();
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection("requirement")), context);
+
+        verify(createdLayout, times(2)).setProperty(anyString(), anyString());
+        assertEquals(List.of("link role 'custom_role' does not exist in the target project"), descriptions(context.getMergeReport().getWarnings()));
+    }
+
+    private static DocumentsLayoutMergeContext mergeContext() {
+        return new DocumentsLayoutMergeContext(MergeDirection.LEFT_TO_RIGHT, null, null);
+    }
+
+    private static LayoutMergeSelection selection(String typeId) {
+        return LayoutMergeSelection.builder().typeId(typeId).build();
+    }
+
+    private static boolean noEntries(DocumentsLayoutMergeContext context) {
+        return Arrays.stream(MergeReport.OperationResultType.values()).allMatch(type -> context.getMergeReport().getEntriesByType(type).isEmpty());
+    }
+
+    private static List<String> descriptions(List<MergeReportEntry> entries) {
+        return entries.stream().map(MergeReportEntry::getDescription).toList();
+    }
+
+    @SuppressWarnings("unchecked")
+    private void mockLinkRoles(IModule module, String... knownRoleIds) {
+        ITrackerProject project = mock(ITrackerProject.class);
+        IEnumeration<ILinkRoleOpt> linkRoles = mock(IEnumeration.class);
+        when(module.getProject()).thenReturn(project);
+        when(project.getWorkItemLinkRoleEnum()).thenReturn(linkRoles);
+        ILinkRoleOpt phantom = mock(ILinkRoleOpt.class);
+        when(phantom.isPhantom()).thenReturn(true);
+        when(linkRoles.wrapOption(anyString())).thenReturn(phantom);
+        for (String roleId : knownRoleIds) {
+            ILinkRoleOpt role = mock(ILinkRoleOpt.class);
+            when(linkRoles.wrapOption(roleId)).thenReturn(role);
+        }
+    }
+
+    private IModule.IRenderingLayoutStruct layout(IModule module, String typeId, String label, String layouter) {
+        IModule.IRenderingLayoutStruct layout = mock(IModule.IRenderingLayoutStruct.class);
+        when(layout.getType()).thenReturn(typeId);
+        when(layout.getLabel()).thenReturn(label);
+        when(layout.getLayouter()).thenReturn(layouter);
+        module.getRenderingLayouts().add(layout);
+        return layout;
+    }
+
+    private void withProperties(IModule.IRenderingLayoutStruct layout, String... keysAndValues) {
+        if (keysAndValues.length % 2 != 0) {
+            throw new IllegalArgumentException("A property is a key and a value, so an even number of values is expected");
+        }
+        List<IStructure> properties = new ArrayList<>();
+        for (int i = 0; i < keysAndValues.length; i += 2) {
+            IStructure property = mock(IStructure.class);
+            when(property.getValue(IModule.IRenderingLayoutStruct.KEY_PROPERTIES_KEY)).thenReturn(keysAndValues[i]);
+            when(property.getValue(IModule.IRenderingLayoutStruct.KEY_PROPERTIES_VALUE)).thenReturn(keysAndValues[i + 1]);
+            properties.add(property);
+        }
+        when(layout.getValue(IModule.IRenderingLayoutStruct.KEY_PROPERTIES)).thenReturn(properties);
+    }
+
+    private ITypeOpt typeOpt(String id) {
+        ITypeOpt type = mock(ITypeOpt.class);
+        when(type.getId()).thenReturn(id);
+        return type;
+    }
+
+    @SuppressWarnings("unchecked")
+    private void mockTypeEnum(IModule module, String typeId) {
+        ITrackerProject project = mock(ITrackerProject.class);
+        IEnumeration<ITypeOpt> typeEnum = mock(IEnumeration.class);
+        when(module.getProject()).thenReturn(project);
+        when(project.getWorkItemTypeEnum()).thenReturn(typeEnum);
+        ITypeOpt wrapped = typeOpt(typeId);
+        when(typeEnum.wrapOption(typeId)).thenReturn(wrapped);
+    }
+}

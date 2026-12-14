@@ -1,11 +1,13 @@
 package ch.sbb.polarion.extension.diff_tool.service;
 
+import ch.sbb.polarion.extension.diff_tool.report.MergeReport;
 import ch.sbb.polarion.extension.diff_tool.report.MergeReportEntry;
 import ch.sbb.polarion.extension.diff_tool.rest.model.DocumentIdentifier;
 import ch.sbb.polarion.extension.diff_tool.rest.model.HandleReferencesType;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DiffField;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsContentMergeParams;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsFieldsMergeParams;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsLayoutMergeParams;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsMergeParams;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.LinkRoleDirection;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.MergeDirection;
@@ -99,9 +101,16 @@ public class MergeService {
     private static final Pattern LAYOUT_PARAMETER = Pattern.compile("\\|layout=\\d+");
 
     private final PolarionService polarionService;
+    private final DocumentLayoutMergeService documentLayoutMergeService;
 
     public MergeService(PolarionService polarionService) {
+        this(polarionService, new DocumentLayoutMergeService());
+    }
+
+    @VisibleForTesting
+    MergeService(PolarionService polarionService, DocumentLayoutMergeService documentLayoutMergeService) {
         this.polarionService = polarionService;
+        this.documentLayoutMergeService = documentLayoutMergeService;
     }
 
     public MergeResult mergeDocuments(@NotNull DocumentsMergeParams mergeParams) {
@@ -201,6 +210,45 @@ public class MergeService {
                 .success(!context.getMergeReport().getCopied().isEmpty())
                 .mergeReport(context.getMergeReport())
                 .build();
+    }
+
+    /**
+     * Merges the selected differences of the work item layouts of two documents. The selection names entries of a
+     * field list by their position in the diff, so neither document may have changed since that diff.
+     */
+    public MergeResult mergeDocumentsLayout(@NotNull DocumentsLayoutMergeParams mergeParams) {
+        DocumentsLayoutMergeContext context = new DocumentsLayoutMergeContext(mergeParams.getMergeDirection(), mergeParams.getLeftDocument(), mergeParams.getRightDocument());
+
+        IModule sourceModule = polarionService.getModule(context.getSourceDocumentIdentifier());
+        IModule targetModule = polarionService.getModule(context.getTargetDocumentIdentifier());
+
+        if (!Objects.equals(context.getTargetDocumentIdentifier().getModuleXmlRevision(), targetModule.getLastRevision())) {
+            return MergeResult.builder().success(false).targetModuleHasStructuralChanges(true).build();
+        }
+        String sourceModuleXmlRevision = context.getSourceDocumentIdentifier().getModuleXmlRevision();
+        if (sourceModuleXmlRevision != null && !sourceModuleXmlRevision.equals(sourceModule.getLastRevision())) {
+            return MergeResult.builder().success(false).sourceModuleHasStructuralChanges(true).build();
+        }
+        if (!polarionService.userAuthorizedForMerge(targetModule.getProjectId())) {
+            return MergeResult.builder().success(false).mergeNotAuthorized(true).build();
+        }
+
+        TransactionalExecutor.executeInWriteTransaction(transaction -> {
+            documentLayoutMergeService.mergeLayouts(sourceModule, targetModule, mergeParams.getLayouts(), context);
+            if (layoutChanged(context.getMergeReport())) {
+                targetModule.save();
+            }
+            return null;
+        });
+
+        return MergeResult.builder()
+                .success(layoutChanged(context.getMergeReport()))
+                .mergeReport(context.getMergeReport())
+                .build();
+    }
+
+    private static boolean layoutChanged(@NotNull MergeReport mergeReport) {
+        return !mergeReport.getCreated().isEmpty() || !mergeReport.getDeleted().isEmpty() || !mergeReport.getModified().isEmpty();
     }
 
     public MergeResult mergeDocumentsContent(@NotNull DocumentsContentMergeParams mergeParams) {

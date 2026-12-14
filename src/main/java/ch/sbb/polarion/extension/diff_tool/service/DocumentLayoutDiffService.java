@@ -130,7 +130,7 @@ public class DocumentLayoutDiffService {
     /**
      * Polarion shows the fields at the end as a table only if the property says so.
      */
-    private static @NotNull String asTable(@NotNull Map<String, String> properties) {
+    static @NotNull String asTable(@NotNull Map<String, String> properties) {
         return Boolean.toString(Boolean.parseBoolean(Objects.toString(properties.get(FIELDS_AT_END_AS_TABLE), "").trim()));
     }
 
@@ -148,10 +148,12 @@ public class DocumentLayoutDiffService {
                 .build();
     }
 
-    @VisibleForTesting
+    /**
+     * @return the properties of a layout by key; a key the layout holds more than once has its last value
+     */
     static @NotNull Map<String, String> propertyValues(@NotNull IModule.IRenderingLayoutStruct layout) {
         Map<String, String> values = new HashMap<>();
-        for (IStructure property : DocumentLayoutSyncService.properties(layout)) {
+        for (IStructure property : DocumentLayoutMergeService.properties(layout)) {
             Object key = property.getValue(IModule.IRenderingLayoutStruct.KEY_PROPERTIES_KEY);
             Object value = property.getValue(IModule.IRenderingLayoutStruct.KEY_PROPERTIES_VALUE);
             if (key != null) {

@@ -5,6 +5,7 @@ import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsContentMerge
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsMergeParams;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.MergeResult;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsFieldsMergeParams;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsLayoutMergeParams;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemsMergeParams;
 import ch.sbb.polarion.extension.diff_tool.service.PolarionService;
 import ch.sbb.polarion.extension.diff_tool.service.job.ChapterMergeJobsService;
@@ -43,6 +44,11 @@ public class MergeApiController extends MergeInternalController {
     @Override
     public MergeResult mergeDocumentsContent(DocumentsContentMergeParams mergeParams) {
         return polarionService.callPrivileged(() -> super.mergeDocumentsContent(mergeParams));
+    }
+
+    @Override
+    public MergeResult mergeDocumentsLayout(DocumentsLayoutMergeParams mergeParams) {
+        return polarionService.callPrivileged(() -> super.mergeDocumentsLayout(mergeParams));
     }
 
     @Override
