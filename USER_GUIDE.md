@@ -56,8 +56,9 @@ Export the diffs of several document pairs to PDF at once, one file per pair.
 4. Check the `Target document` column. Each document is paired with the document of the same space and name in the
    target project. Click ✎ to pick another target document.
 5. Optionally choose a source and a target revision for each pair. `HEAD` is the latest revision.
-6. In `Export options`, choose what to compare and the diff configuration. To compare work items or the content
-   between them, also choose the link role. Optionally change the diff view, the paper size and the orientation.
+6. In `Export options`, choose what to compare. To compare work items or the content between them, also choose the
+   link role. Choose the diff configuration, except for work item layouts, which do not use it. Optionally change
+   the diff view, the paper size and the orientation.
 7. Click `Export diffs to PDF`.
 
 A dialog lists the pairs and shows the progress of each one:
@@ -135,9 +136,6 @@ A created layout also allows its work item type in the target document.
 The merge changes only the target document, never the project configuration.
 It is refused if the source or the target document changed after the diff was loaded.
 The merge report warns about link roles which the target project does not have.
-
-> [!NOTE]
-> Layout mode is not available in the batch PDF export.
 
 ## Diff colors
 The diff view shows removed content in red and added content in green.

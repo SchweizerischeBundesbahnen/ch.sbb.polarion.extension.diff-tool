@@ -484,6 +484,18 @@ describe('DocumentsBatchPage', () => {
     setFieldValue(document.querySelector<HTMLSelectElement>('#batch-compare-as')!, 'Workitems');
     await vi.waitFor(() => expect(document.querySelector('#batch-link-role')).not.toBeNull());
   });
+
+  it('compares the layouts without a link role and without a diff configuration', async () => {
+    await renderPage();
+    expect(document.querySelector('#batch-config')).not.toBeNull();
+
+    setFieldValue(document.querySelector<HTMLSelectElement>('#batch-compare-as')!, 'Layout');
+
+    await vi.waitFor(() => expect(document.querySelector('#batch-config')).toBeNull());
+    expect(document.querySelector('#batch-link-role')).toBeNull();
+    // None of the view options applies to layouts
+    expect(document.querySelector('.export-options .checkbox-row')).toBeNull();
+  });
 });
 
 describe('DocumentsBatchPage, accessibility', () => {
