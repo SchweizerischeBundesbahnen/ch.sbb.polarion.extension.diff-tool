@@ -82,7 +82,7 @@ public class DocumentLayoutSyncService {
      * without knowing which properties the layouter of a certain type supports.
      */
     @SuppressWarnings("unchecked")
-    private @NotNull Collection<IStructure> properties(@NotNull IModule.IRenderingLayoutStruct layout) {
+    static @NotNull Collection<IStructure> properties(@NotNull IModule.IRenderingLayoutStruct layout) {
         Object properties = layout.getValue(IModule.IRenderingLayoutStruct.KEY_PROPERTIES);
         return properties instanceof Collection<?> collection ? (Collection<IStructure>) collection : List.of();
     }

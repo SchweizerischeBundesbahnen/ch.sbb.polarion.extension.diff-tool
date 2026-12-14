@@ -42,6 +42,11 @@ public class DiffApiController extends DiffInternalController {
     }
 
     @Override
+    public DocumentsLayoutDiff getDocumentsLayoutDiff(DocumentsLayoutDiffParams params) {
+        return polarionService.callPrivileged(() -> super.getDocumentsLayoutDiff(params));
+    }
+
+    @Override
     public DocumentsContentDiff getDocumentsContentDiff(DocumentsDiffParams params) {
         return polarionService.callPrivileged(() -> super.getDocumentsContentDiff(params));
     }

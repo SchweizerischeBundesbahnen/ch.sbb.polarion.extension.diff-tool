@@ -4,6 +4,8 @@ import ch.sbb.polarion.extension.diff_tool.rest.DiffToolRestApplication;
 import ch.sbb.polarion.extension.diff_tool.rest.model.DocumentIdentifier;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsDiff;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsDiffParams;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsLayoutDiff;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsLayoutDiffParams;
 import ch.sbb.polarion.extension.diff_tool.service.DiffService;
 import ch.sbb.polarion.extension.diff_tool.service.PolarionService;
 import ch.sbb.polarion.extension.diff_tool.service.queue.ExecutionQueueService;
@@ -152,5 +154,29 @@ class DiffInternalControllerTest {
         assertSame(left, passed.getLeftDocument());
         assertSame(right, passed.getRightDocument());
         assertEquals("relates-to", passed.getLinkRole());
+    }
+    @Test
+    void getDocumentsLayoutDiffThrowsWhenParamsNull() {
+        assertThrows(BadRequestException.class, () -> controller.getDocumentsLayoutDiff(null));
+    }
+
+    @Test
+    void getDocumentsLayoutDiffThrowsWhenADocumentIsMissing() {
+        DocumentIdentifier document = DocumentIdentifier.builder().projectId("p").spaceId("s").name("doc").build();
+        DocumentsLayoutDiffParams withoutLeft = new DocumentsLayoutDiffParams(null, document);
+        DocumentsLayoutDiffParams withoutRight = new DocumentsLayoutDiffParams(document, null);
+
+        assertThrows(BadRequestException.class, () -> controller.getDocumentsLayoutDiff(withoutLeft));
+        assertThrows(BadRequestException.class, () -> controller.getDocumentsLayoutDiff(withoutRight));
+    }
+
+    @Test
+    void getDocumentsLayoutDiffDelegatesToDiffService() {
+        DocumentIdentifier left = DocumentIdentifier.builder().projectId("pA").spaceId("s").name("a").build();
+        DocumentIdentifier right = DocumentIdentifier.builder().projectId("pB").spaceId("s").name("b").build();
+        DocumentsLayoutDiff expected = DocumentsLayoutDiff.builder().build();
+        when(diffService.getDocumentsLayoutDiff(left, right)).thenReturn(expected);
+
+        assertSame(expected, controller.getDocumentsLayoutDiff(new DocumentsLayoutDiffParams(left, right)));
     }
 }
