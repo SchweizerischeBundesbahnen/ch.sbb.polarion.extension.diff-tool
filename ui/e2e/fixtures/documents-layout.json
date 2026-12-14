@@ -1,0 +1,242 @@
+{
+  "leftDocument": {
+    "projectId": "elibrary",
+    "projectName": "E-Library",
+    "spaceId": "Specification",
+    "spaceTitle": "Specification",
+    "locationPath": "Specification/Catalog Specification",
+    "id": "Catalog Specification",
+    "title": "Catalog Specification",
+    "moduleXmlRevision": "1001",
+    "authorizedForMerge": true
+  },
+  "rightDocument": {
+    "projectId": "drivepilot",
+    "projectName": "Drive Pilot",
+    "spaceId": "Design",
+    "spaceTitle": "Design",
+    "locationPath": "Design/Catalog Design",
+    "id": "Catalog Design",
+    "title": "Catalog Design",
+    "moduleXmlRevision": "2002",
+    "authorizedForMerge": true
+  },
+  "pairedLayouts": [
+    {
+      "typeId": "requirement",
+      "typeName": "Requirement",
+      "leftPresent": true,
+      "rightPresent": true,
+      "layouter": {
+        "left": "paragraph",
+        "right": "section",
+        "status": "MODIFIED"
+      },
+      "fieldsAtEndAsTable": {
+        "left": "true",
+        "right": "true",
+        "status": "SAME"
+      },
+      "fieldsAtStart": [
+        {
+          "position": 0,
+          "leftField": {
+            "token": "id",
+            "fieldId": "id",
+            "name": "ID",
+            "renderType": null,
+            "linkRoles": null,
+            "noStructure": false
+          },
+          "rightField": {
+            "token": "id",
+            "fieldId": "id",
+            "name": "ID",
+            "renderType": null,
+            "linkRoles": null,
+            "noStructure": false
+          },
+          "status": "SAME"
+        }
+      ],
+      "fieldsAtEnd": [
+        {
+          "position": 0,
+          "leftField": {
+            "token": "severity",
+            "fieldId": "severity",
+            "name": "Severity",
+            "renderType": null,
+            "linkRoles": null,
+            "noStructure": false
+          },
+          "rightField": {
+            "token": "severity",
+            "fieldId": "severity",
+            "name": "Severity",
+            "renderType": null,
+            "linkRoles": null,
+            "noStructure": false
+          },
+          "status": "SAME"
+        },
+        {
+          "position": 1,
+          "leftField": {
+            "token": "status as image-text",
+            "fieldId": "status",
+            "name": "Status",
+            "renderType": "image-text",
+            "linkRoles": null,
+            "noStructure": false
+          },
+          "rightField": {
+            "token": "status",
+            "fieldId": "status",
+            "name": "Status",
+            "renderType": null,
+            "linkRoles": null,
+            "noStructure": false
+          },
+          "status": "MODIFIED"
+        },
+        {
+          "position": 2,
+          "leftField": {
+            "token": "linkedWorkItems:{relates_to;depends_on}",
+            "fieldId": "linkedWorkItems",
+            "name": "Linked Work Items",
+            "renderType": null,
+            "linkRoles": [
+              "relates_to",
+              "depends_on"
+            ],
+            "noStructure": false
+          },
+          "rightField": {
+            "token": "priority",
+            "fieldId": "priority",
+            "name": "Priority",
+            "renderType": null,
+            "linkRoles": null,
+            "noStructure": false
+          },
+          "status": "MODIFIED"
+        },
+        {
+          "position": 3,
+          "leftField": null,
+          "rightField": {
+            "token": "dueDate",
+            "fieldId": "dueDate",
+            "name": "Due Date",
+            "renderType": null,
+            "linkRoles": null,
+            "noStructure": false
+          },
+          "status": "REMOVED"
+        }
+      ],
+      "sidebarFields": [
+        {
+          "position": 0,
+          "leftField": {
+            "token": "assignee",
+            "fieldId": "assignee",
+            "name": "Assignee",
+            "renderType": null,
+            "linkRoles": null,
+            "noStructure": false
+          },
+          "rightField": null,
+          "status": "ADDED"
+        }
+      ]
+    },
+    {
+      "typeId": "task",
+      "typeName": "Task",
+      "leftPresent": true,
+      "rightPresent": false,
+      "layouter": {
+        "left": "paragraph",
+        "right": null,
+        "status": "ADDED"
+      },
+      "fieldsAtEndAsTable": {
+        "left": "false",
+        "right": null,
+        "status": "ADDED"
+      },
+      "fieldsAtStart": [
+        {
+          "position": 0,
+          "leftField": {
+            "token": "id",
+            "fieldId": "id",
+            "name": "ID",
+            "renderType": null,
+            "linkRoles": null,
+            "noStructure": false
+          },
+          "rightField": null,
+          "status": "ADDED"
+        }
+      ],
+      "fieldsAtEnd": [],
+      "sidebarFields": []
+    },
+    {
+      "typeId": "heading",
+      "typeName": "Heading",
+      "leftPresent": true,
+      "rightPresent": true,
+      "layouter": {
+        "left": "title",
+        "right": "title",
+        "status": "SAME"
+      },
+      "fieldsAtEndAsTable": {
+        "left": "false",
+        "right": "false",
+        "status": "SAME"
+      },
+      "fieldsAtStart": [],
+      "fieldsAtEnd": [],
+      "sidebarFields": []
+    },
+    {
+      "typeId": "issue",
+      "typeName": "issue",
+      "leftPresent": false,
+      "rightPresent": true,
+      "layouter": {
+        "left": null,
+        "right": "paragraph",
+        "status": "REMOVED"
+      },
+      "fieldsAtEndAsTable": {
+        "left": null,
+        "right": "false",
+        "status": "REMOVED"
+      },
+      "fieldsAtStart": [],
+      "fieldsAtEnd": [],
+      "sidebarFields": [
+        {
+          "position": 0,
+          "leftField": null,
+          "rightField": {
+            "token": "status",
+            "fieldId": "status",
+            "name": "Status",
+            "renderType": null,
+            "linkRoles": null,
+            "noStructure": false
+          },
+          "status": "REMOVED"
+        }
+      ]
+    }
+  ]
+}

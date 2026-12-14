@@ -111,9 +111,9 @@ const noDifferencesShown = () =>
     { timeout: 10000 },
   );
 
-/** The same two documents compared by their document fields, or by their content (`compareAs`). */
-function renderDocumentsAs(compareAs: 'Fields' | 'Content') {
-  const endpoint = compareAs === 'Fields' ? 'documents-fields' : 'documents-content';
+/** The same two documents compared by their document fields, their content or their layouts (`compareAs`). */
+function renderDocumentsAs(compareAs: 'Fields' | 'Content' | 'Layout') {
+  const endpoint = `documents-${compareAs.toLowerCase()}`;
   renderViewer(
     `${DOCUMENTS_URL}&config=Default&compareAs=${compareAs}`,
     [{ method: 'POST', match: new RegExp(`/diff/${endpoint}$`), json: fixture(`${endpoint}.json`) ?? {} }],
@@ -221,6 +221,17 @@ async function contentLoaded() {
   );
 }
 
+async function layoutLoaded() {
+  await vi.waitFor(() => expect(document.querySelector('[data-testid="layout-requirement"]')).not.toBeNull(), {
+    timeout: 10000,
+  });
+  // The toolbar shows a second after the layouts: wait for it, or a capture depends on the timing.
+  await vi.waitFor(
+    () => expect(getComputedStyle(document.querySelector('.header .merge-pane') as HTMLElement).display).toBe('flex'),
+    { timeout: 5000 },
+  );
+}
+
 async function loaded() {
   await vi.waitFor(() => expect(document.querySelector('.header .merge-pane')).not.toBeNull(), { timeout: 10000 });
   await vi.waitFor(() => expect(document.querySelectorAll('.wi-diff').length).toBeGreaterThan(0));
@@ -309,6 +320,19 @@ describe.skipIf(!__PIXEL_REFERENCES__)('Documents diff viewer visual', () => {
     await contentLoaded();
     await switchToUnified();
     await shoot('documents-content-unified');
+  });
+
+  it('the document layouts, side by side', async () => {
+    renderDocumentsAs('Layout');
+    await layoutLoaded();
+    await shoot('documents-layout');
+  });
+
+  it('the document layouts in the unified view', async () => {
+    renderDocumentsAs('Layout');
+    await layoutLoaded();
+    await switchToUnified();
+    await shoot('documents-layout-unified');
   });
 
   it('the document content, a wiki block between two paragraphs as blocks of their own', async () => {
@@ -420,6 +444,19 @@ describe('Documents diff viewer, accessibility', () => {
   it('has no WCAG A/AA violations with the "No differences" notice', async () => {
     renderDocumentsWithoutDifferences();
     await noDifferencesShown();
+    expect(await pageViolations({ exclude: SERVER_RENDERED })).toEqual([]);
+  });
+
+  it('has no WCAG A/AA violations in the layouts', async () => {
+    renderDocumentsAs('Layout');
+    await layoutLoaded();
+    expect(await pageViolations({ exclude: SERVER_RENDERED })).toEqual([]);
+  });
+
+  it('has no WCAG A/AA violations in the layouts, in the unified view', async () => {
+    renderDocumentsAs('Layout');
+    await layoutLoaded();
+    await switchToUnified();
     expect(await pageViolations({ exclude: SERVER_RENDERED })).toEqual([]);
   });
 
