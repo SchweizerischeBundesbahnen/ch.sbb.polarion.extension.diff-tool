@@ -113,6 +113,33 @@ class LayoutFieldsMergeTest {
     }
 
     /**
+     * A merge into the left document applies the differences of the diff, which aligned the left document against the
+     * right one: of two swapped fields, the one which that diff moved.
+     */
+    @Test
+    void testMirroredRowsMergeIntoTheLeftDocument() {
+        Map<String, List<LayoutFieldAlignment.Row>> rows = LayoutFieldAlignment.mirror(align(lists(END, "status,severity"), lists(END, "severity,status")));
+
+        assertEquals(Map.of(END, "severity,status"), joined(LayoutFieldsMerge.merge(rows, Set.of("fieldsAtEnd/severity"))));
+        assertEquals(Set.of("fieldsAtEnd/status"), LayoutFieldsMerge.merge(rows, Set.of("fieldsAtEnd/status")).unknownKeys());
+    }
+
+    @Test
+    void testEverythingSelectedOfMirroredRowsMakesTheLeftDocumentEqualToTheRightOne() {
+        Random random = new Random(13);
+        for (int run = 0; run < 1000; run++) {
+            Map<String, String> left = lists(START, randomList(random), END, randomList(random), SIDEBAR, randomList(random));
+            Map<String, String> right = lists(START, randomList(random), END, randomList(random), SIDEBAR, randomList(random));
+            Map<String, List<LayoutFieldAlignment.Row>> rows = LayoutFieldAlignment.mirror(align(left, right));
+            Set<String> allKeys = rows.values().stream().flatMap(List::stream)
+                    .filter(row -> row.status() != LayoutDiffStatus.SAME).map(LayoutFieldAlignment.Row::key).collect(Collectors.toSet());
+
+            assertEquals(right, joined(LayoutFieldsMerge.merge(rows, allKeys)), () -> "left %s, right %s".formatted(left, right));
+            assertEquals(left, joined(LayoutFieldsMerge.merge(rows, Set.of())), () -> "left %s, right %s".formatted(left, right));
+        }
+    }
+
+    /**
      * Whatever the lists: merging one difference leaves every other entry of the target in its order.
      */
     @Test

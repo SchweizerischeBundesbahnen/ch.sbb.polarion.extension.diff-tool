@@ -45,9 +45,32 @@ final class LayoutFieldAlignment {
                @Nullable Integer leftPosition, @Nullable LayoutFieldToken left,
                @Nullable Integer rightPosition, @Nullable LayoutFieldToken right,
                @Nullable String movedGroup, boolean modified) {
+
+        /**
+         * The same row with the documents swapped: what one document has only, the other one has only. The key stays.
+         */
+        @NotNull Row mirrored() {
+            LayoutDiffStatus mirroredStatus = switch (status) {
+                case ADDED -> LayoutDiffStatus.REMOVED;
+                case REMOVED -> LayoutDiffStatus.ADDED;
+                default -> status;
+            };
+            return new Row(key, mirroredStatus, rightPosition, right, leftPosition, left, movedGroup, modified);
+        }
     }
 
     private LayoutFieldAlignment() {
+    }
+
+    /**
+     * The rows of {@link #align} with the documents swapped. A merge into the left document uses it: it applies the
+     * differences of the diff the user saw, which aligned the left document against the right one. Aligning them the
+     * other way round would give other keys, e.g. of two swapped fields the other one would be moved.
+     */
+    static @NotNull Map<String, List<Row>> mirror(@NotNull Map<String, List<Row>> rows) {
+        Map<String, List<Row>> mirrored = new LinkedHashMap<>();
+        rows.forEach((group, groupRows) -> mirrored.put(group, groupRows.stream().map(Row::mirrored).toList()));
+        return mirrored;
     }
 
     /**

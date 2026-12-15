@@ -1,6 +1,7 @@
 package ch.sbb.polarion.extension.diff_tool.service;
 
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.LayoutMergeSelection;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.MergeDirection;
 import com.polarion.alm.tracker.model.ILinkRoleOpt;
 import com.polarion.alm.tracker.model.IModule;
 import com.polarion.alm.tracker.model.ITrackerProject;
@@ -229,7 +230,11 @@ public class DocumentLayoutMergeService {
             return;
         }
         String typeId = targetLayout.getType();
-        LayoutFieldsMerge.Result result = LayoutFieldsMerge.merge(DocumentLayoutDiffService.fieldLists(sourceProperties, targetProperties), new HashSet<>(selectedKeys));
+        // The keys are those of the diff, which aligns the left document against the right one, whichever way the merge goes
+        Map<String, List<LayoutFieldAlignment.Row>> rows = context.getDirection() == MergeDirection.LEFT_TO_RIGHT
+                ? DocumentLayoutDiffService.fieldLists(sourceProperties, targetProperties)
+                : LayoutFieldAlignment.mirror(DocumentLayoutDiffService.fieldLists(targetProperties, sourceProperties));
+        LayoutFieldsMerge.Result result = LayoutFieldsMerge.merge(rows, new HashSet<>(selectedKeys));
         result.unknownKeys().forEach(key -> context.reportEntry(WARNING, typeId, "'%s' is no difference of the layouts".formatted(key)));
         result.lists().forEach((list, tokens) -> {
             String mergedFields = join(tokens);

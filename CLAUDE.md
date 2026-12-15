@@ -256,6 +256,8 @@ mvn test -Dtest=DiffServiceTest#testDiffDocuments
 - Field differences are selected by their diff `key`. `LayoutFieldsMerge` aligns the lists again with the same code, so
   the merge applies what the diff showed. An added or moved field goes after the nearest field before it in the
   source list which is in place in the target. With every difference selected, the target lists equal the source ones.
+  The keys come from the diff's left-against-right alignment, so a merge into the left document mirrors those rows
+  (`LayoutFieldAlignment.mirror`) rather than aligning the documents the other way round
   Tokens are written verbatim, so the render style and link role filter go along
 - Keys refer to the diff the user saw, so the merge is refused if either document changed since then.
   A link role the target project does not know is still written and reported as a warning

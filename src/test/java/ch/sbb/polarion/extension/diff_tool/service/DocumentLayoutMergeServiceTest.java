@@ -331,6 +331,25 @@ class DocumentLayoutMergeServiceTest {
     }
 
     @Test
+    void testMergeIntoTheLeftDocumentAppliesTheDifferencesOfTheDiff() {
+        // The diff aligned the left document (status,severity) against the right one (severity,status): severity moved.
+        // Merging right to left, the right document is the source, but the selected key is still the one of that diff.
+        IModule.IRenderingLayoutStruct sourceLayout = layout(sourceModule, "requirement", "Requirement", "paragraph");
+        withProperties(sourceLayout, "fieldsAtEnd", "severity,status", "fieldsAtStart", "id");
+        IModule.IRenderingLayoutStruct targetLayout = layout(targetModule, "requirement", "Requirement", "paragraph");
+        withProperties(targetLayout, "fieldsAtEnd", "status,severity,dueDate", "fieldsAtStart", "id,priority");
+        LayoutMergeSelection selection = selection("requirement");
+        selection.setFields(List.of("fieldsAtEnd/severity", "fieldsAtStart/priority"));
+        DocumentsLayoutMergeContext context = new DocumentsLayoutMergeContext(MergeDirection.RIGHT_TO_LEFT, null, null);
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection), context);
+
+        verify(targetLayout).setProperty("fieldsAtEnd", "severity,status,dueDate");
+        verify(targetLayout).setProperty("fieldsAtStart", "id");
+        assertTrue(context.getMergeReport().getWarnings().isEmpty());
+    }
+
+    @Test
     void testMergeMovesAFieldFromTheStartToTheEnd() {
         IModule.IRenderingLayoutStruct sourceLayout = layout(sourceModule, "requirement", "Requirement", "paragraph");
         withProperties(sourceLayout, "fieldsAtEnd", "severity,status");
