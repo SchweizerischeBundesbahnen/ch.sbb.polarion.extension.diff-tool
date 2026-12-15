@@ -247,8 +247,8 @@ public class DocumentLayoutMergeService {
         List<LayoutFieldToken> mergedTokens = new ArrayList<>();
         List<LayoutFieldToken> takenFromSource = new ArrayList<>();
         for (int position = 0; position < size; position++) {
-            LayoutFieldToken source = position < sourceTokens.size() ? sourceTokens.get(position) : null;
-            LayoutFieldToken target = position < targetTokens.size() ? targetTokens.get(position) : null;
+            LayoutFieldToken source = tokenAt(sourceTokens, position);
+            LayoutFieldToken target = tokenAt(targetTokens, position);
             LayoutFieldToken merged = selected.contains(position) ? source : target;
             if (merged != null) {
                 mergedTokens.add(merged);
@@ -265,6 +265,10 @@ public class DocumentLayoutMergeService {
             context.reportEntry(MODIFIED, typeId, "'%s' set to '%s'".formatted(key, mergedFields));
         }
         warnAboutUnknownLinkRoles(takenFromSource, targetModule, typeId, context);
+    }
+
+    private static @Nullable LayoutFieldToken tokenAt(@NotNull List<LayoutFieldToken> tokens, int position) {
+        return position < tokens.size() ? tokens.get(position) : null;
     }
 
     /**
