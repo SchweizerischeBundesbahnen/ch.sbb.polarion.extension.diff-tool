@@ -1,6 +1,7 @@
 package ch.sbb.polarion.extension.diff_tool.rest.model.diff;
 
 import ch.sbb.polarion.extension.generic.settings.NamedSettings;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -33,7 +34,7 @@ public class MergeParams {
     @Schema(description = "Indicates whether attachment references should be updated in rich text fields when attachments are merged")
     private boolean updateAttachmentReferences;
 
-    @Schema(description = "List of WorkItem pairs to be considered in the merge operation", implementation = MergeWorkItemsPair.class)
+    @ArraySchema(arraySchema = @Schema(description = "List of WorkItem pairs to be considered in the merge operation"), schema = @Schema(implementation = MergeWorkItemsPair.class))
     private List<MergeWorkItemsPair> pairs;
 
     public LinkRoleDirection getLinkRoleDirection() {

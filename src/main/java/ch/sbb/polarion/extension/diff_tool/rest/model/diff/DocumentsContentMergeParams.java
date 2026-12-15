@@ -1,6 +1,7 @@
 package ch.sbb.polarion.extension.diff_tool.rest.model.diff;
 
 import ch.sbb.polarion.extension.diff_tool.rest.model.DocumentIdentifier;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -25,7 +26,7 @@ public class DocumentsContentMergeParams {
     @Schema(description = "The direction of the merge operation", implementation = MergeDirection.class)
     private MergeDirection mergeDirection;
 
-    @Schema(description = "List of merge pairs to be considered in the merge operation", implementation = DocumentsContentMergePair.class)
+    @ArraySchema(arraySchema = @Schema(description = "List of merge pairs to be considered in the merge operation"), schema = @Schema(implementation = DocumentsContentMergePair.class))
     private List<DocumentsContentMergePair> pairs;
 
     @Schema(description = "Indicates whether comments must be preserved during merge operation")

@@ -2122,7 +2122,11 @@
             "$ref": "#/components/schemas/DocumentsCollection"
           },
           "pairedDocuments": {
-            "$ref": "#/components/schemas/DocumentsPair"
+            "description": "A collection of paired documents",
+            "items": {
+              "$ref": "#/components/schemas/DocumentsPair"
+            },
+            "type": "array"
           },
           "rightCollection": {
             "$ref": "#/components/schemas/DocumentsCollection"
@@ -2591,7 +2595,11 @@
             "$ref": "#/components/schemas/Document"
           },
           "pairedContentAnchors": {
-            "$ref": "#/components/schemas/DocumentContentAnchorsPair"
+            "description": "A collection of paired anchors of inline content of two documents",
+            "items": {
+              "$ref": "#/components/schemas/DocumentContentAnchorsPair"
+            },
+            "type": "array"
           },
           "rightDocument": {
             "$ref": "#/components/schemas/Document"
@@ -2641,7 +2649,11 @@
             "type": "string"
           },
           "pairs": {
-            "$ref": "#/components/schemas/DocumentsContentMergePair"
+            "description": "List of merge pairs to be considered in the merge operation",
+            "items": {
+              "$ref": "#/components/schemas/DocumentsContentMergePair"
+            },
+            "type": "array"
           },
           "preserveComments": {
             "description": "Indicates whether comments must be preserved during merge operation",
@@ -2660,7 +2672,11 @@
             "$ref": "#/components/schemas/Document"
           },
           "pairedWorkItems": {
-            "$ref": "#/components/schemas/WorkItemsPair"
+            "description": "A collection of paired WorkItems between the two documents",
+            "items": {
+              "$ref": "#/components/schemas/WorkItemsPair"
+            },
+            "type": "array"
           },
           "rightDocument": {
             "$ref": "#/components/schemas/Document"
@@ -2708,7 +2724,11 @@
             "$ref": "#/components/schemas/Document"
           },
           "pairedFields": {
-            "$ref": "#/components/schemas/DocumentsFieldsPair"
+            "description": "A collection of paired fields from provided documents",
+            "items": {
+              "$ref": "#/components/schemas/DocumentsFieldsPair"
+            },
+            "type": "array"
           },
           "rightDocument": {
             "$ref": "#/components/schemas/Document"
@@ -2878,7 +2898,11 @@
             "type": "string"
           },
           "pairs": {
-            "$ref": "#/components/schemas/MergeWorkItemsPair"
+            "description": "List of WorkItem pairs to be considered in the merge operation",
+            "items": {
+              "$ref": "#/components/schemas/MergeWorkItemsPair"
+            },
+            "type": "array"
           },
           "preserveComments": {
             "description": "Indicates whether comments must be preserved during merge operation",
@@ -4210,7 +4234,11 @@
             "type": "string"
           },
           "pairs": {
-            "$ref": "#/components/schemas/MergeWorkItemsPair"
+            "description": "List of WorkItem pairs to be considered in the merge operation",
+            "items": {
+              "$ref": "#/components/schemas/MergeWorkItemsPair"
+            },
+            "type": "array"
           },
           "rightProject": {
             "$ref": "#/components/schemas/Project"
@@ -4260,10 +4288,17 @@
           },
           "leftWorkItemIdsWithRedundancy": {
             "description": "A collection of WorkItem IDs from left project which contain more than 1 counterpart WorkItem from right project and certain link role",
-            "type": "string"
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "pairedWorkItems": {
-            "$ref": "#/components/schemas/WorkItemsPair"
+            "description": "A collection of paired WorkItems to be diffed",
+            "items": {
+              "$ref": "#/components/schemas/WorkItemsPair"
+            },
+            "type": "array"
           },
           "rightProject": {
             "$ref": "#/components/schemas/Project"
