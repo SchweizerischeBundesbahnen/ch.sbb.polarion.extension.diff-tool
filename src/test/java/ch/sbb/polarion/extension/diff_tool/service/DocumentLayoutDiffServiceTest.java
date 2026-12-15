@@ -262,8 +262,9 @@ class DocumentLayoutDiffServiceTest {
     }
 
     private void withProperties(IModule.IRenderingLayoutStruct layout, String... keysAndValues) {
+        assertEquals(0, keysAndValues.length % 2, "Properties are given as key and value pairs");
         List<IStructure> properties = new ArrayList<>();
-        for (int i = 0; i < keysAndValues.length; i += 2) {
+        for (int i = 0; i + 1 < keysAndValues.length; i += 2) {
             IStructure property = mock(IStructure.class);
             when(property.getValue(IModule.IRenderingLayoutStruct.KEY_PROPERTIES_KEY)).thenReturn(keysAndValues[i]);
             when(property.getValue(IModule.IRenderingLayoutStruct.KEY_PROPERTIES_VALUE)).thenReturn(keysAndValues[i + 1]);
