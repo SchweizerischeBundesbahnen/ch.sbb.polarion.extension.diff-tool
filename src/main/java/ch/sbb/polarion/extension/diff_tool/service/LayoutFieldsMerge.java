@@ -95,15 +95,13 @@ final class LayoutFieldsMerge {
             switch (row.status()) {
                 case SAME -> anchor = row.right();
                 case MODIFIED -> anchor = selected ? source : row.right();
-                case ADDED, MOVED -> {
-                    if (selected) {
-                        list.add(anchor == null ? 0 : indexOf(list, anchor) + 1, source);
-                        takenFromSource.add(source);
-                        anchor = source;
-                    }
+                case LayoutDiffStatus status when selected && (status == LayoutDiffStatus.ADDED || status == LayoutDiffStatus.MOVED) -> {
+                    list.add(anchor == null ? 0 : indexOf(list, anchor) + 1, source);
+                    takenFromSource.add(source);
+                    anchor = source;
                 }
                 default -> {
-                    // A removed field has no entry in the source
+                    // An added or moved field which is not selected stays out, and a removed one has no entry in the source
                 }
             }
         }
