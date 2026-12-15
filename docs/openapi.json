@@ -2783,7 +2783,11 @@
             "$ref": "#/components/schemas/Document"
           },
           "pairedLayouts": {
-            "$ref": "#/components/schemas/LayoutsPair"
+            "description": "The layouts of both documents, paired by work item type",
+            "items": {
+              "$ref": "#/components/schemas/LayoutsPair"
+            },
+            "type": "array"
           },
           "rightDocument": {
             "$ref": "#/components/schemas/Document"
@@ -2807,7 +2811,11 @@
         "description": "Documents layout merge input data",
         "properties": {
           "layouts": {
-            "$ref": "#/components/schemas/LayoutMergeSelection"
+            "description": "What to merge, per work item type",
+            "items": {
+              "$ref": "#/components/schemas/LayoutMergeSelection"
+            },
+            "type": "array"
           },
           "leftDocument": {
             "$ref": "#/components/schemas/DocumentIdentifier"

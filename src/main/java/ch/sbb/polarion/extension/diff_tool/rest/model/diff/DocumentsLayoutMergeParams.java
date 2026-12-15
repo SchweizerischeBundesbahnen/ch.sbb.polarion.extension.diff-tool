@@ -1,6 +1,7 @@
 package ch.sbb.polarion.extension.diff_tool.rest.model.diff;
 
 import ch.sbb.polarion.extension.diff_tool.rest.model.DocumentIdentifier;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -25,6 +26,6 @@ public class DocumentsLayoutMergeParams {
     @Schema(description = "The direction of the merge operation", implementation = MergeDirection.class)
     private MergeDirection mergeDirection;
 
-    @Schema(description = "What to merge, per work item type", implementation = LayoutMergeSelection.class)
+    @ArraySchema(arraySchema = @Schema(description = "What to merge, per work item type"), schema = @Schema(implementation = LayoutMergeSelection.class))
     private List<LayoutMergeSelection> layouts;
 }

@@ -1,5 +1,6 @@
 package ch.sbb.polarion.extension.diff_tool.rest.model.diff;
 
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import lombok.Data;
@@ -17,6 +18,6 @@ public class DocumentsLayoutDiff {
     @Schema(description = "The right document in the comparison", implementation = Document.class)
     private Document rightDocument;
 
-    @Schema(description = "The layouts of both documents, paired by work item type", implementation = LayoutsPair.class)
+    @ArraySchema(arraySchema = @Schema(description = "The layouts of both documents, paired by work item type"), schema = @Schema(implementation = LayoutsPair.class))
     private List<LayoutsPair> pairedLayouts;
 }
