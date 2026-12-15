@@ -20,12 +20,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Compares the work item layouts of two documents (Document > Work Item Presentation).
  * <p>
- * Layouts are paired by work item type. Inside a pair, the entries of each field list are matched by position, since
- * the order of fields is part of the layout. The left document is the source and the right one the target.
+ * Layouts are paired by work item type. Inside a pair, the entries of the field lists are matched by field, as
+ * {@link LayoutFieldAlignment} describes. The left document is the source and the right one the target.
  */
 public class DocumentLayoutDiffService {
 
@@ -35,6 +36,14 @@ public class DocumentLayoutDiffService {
     public static final String FIELDS_AT_END_AS_TABLE = "fieldsAtEndAsTable";
     public static final String HIDDEN = "hidden";
     public static final String NO_PAGE_BREAK = "noPageBreak";
+    /**
+     * The field lists, in the order of the view.
+     */
+    static final List<String> FIELD_LISTS = List.of(FIELDS_AT_START, FIELDS_AT_END, SIDEBAR_WORK_ITEM_FIELDS);
+    /**
+     * The lists a field can move between: the sidebar does not exclude the others, it is a list of its own.
+     */
+    static final Set<String> LINKED_FIELD_LISTS = Set.of(FIELDS_AT_START, FIELDS_AT_END);
 
     private final PolarionService polarionService;
 
@@ -86,6 +95,7 @@ public class DocumentLayoutDiffService {
         Map<String, String> rightProperties = rightLayout == null ? Map.of() : propertyValues(rightLayout);
         Map<String, String> leftNames = leftLayout == null ? Map.of() : fieldNames(leftModule, typeId);
         Map<String, String> rightNames = rightLayout == null ? Map.of() : fieldNames(rightModule, typeId);
+        Map<String, List<LayoutFieldPair>> fields = diffFields(leftProperties, leftNames, rightProperties, rightNames);
 
         return LayoutsPair.builder()
                 .typeId(typeId)
@@ -99,33 +109,44 @@ public class DocumentLayoutDiffService {
                 .fieldsAtEndAsTable(flagPair(FIELDS_AT_END_AS_TABLE, leftLayout == null ? null : leftProperties, rightLayout == null ? null : rightProperties))
                 .hidden(flagPair(HIDDEN, leftLayout == null ? null : leftProperties, rightLayout == null ? null : rightProperties))
                 .noPageBreak(flagPair(NO_PAGE_BREAK, leftLayout == null ? null : leftProperties, rightLayout == null ? null : rightProperties))
-                .fieldsAtStart(diffFields(leftProperties.get(FIELDS_AT_START), leftNames, rightProperties.get(FIELDS_AT_START), rightNames))
-                .fieldsAtEnd(diffFields(leftProperties.get(FIELDS_AT_END), leftNames, rightProperties.get(FIELDS_AT_END), rightNames))
-                .sidebarFields(diffFields(leftProperties.get(SIDEBAR_WORK_ITEM_FIELDS), leftNames, rightProperties.get(SIDEBAR_WORK_ITEM_FIELDS), rightNames))
+                .fieldsAtStart(fields.get(FIELDS_AT_START))
+                .fieldsAtEnd(fields.get(FIELDS_AT_END))
+                .sidebarFields(fields.get(SIDEBAR_WORK_ITEM_FIELDS))
                 .build();
     }
 
     /**
-     * Matches the entries of two field lists by position.
+     * @return the rows of each field list, by list
      */
-    @VisibleForTesting
-    @NotNull
-    List<LayoutFieldPair> diffFields(@Nullable String leftFields, @NotNull Map<String, String> leftNames,
-                                     @Nullable String rightFields, @NotNull Map<String, String> rightNames) {
-        List<LayoutFieldToken> leftTokens = LayoutFieldToken.parseList(leftFields);
-        List<LayoutFieldToken> rightTokens = LayoutFieldToken.parseList(rightFields);
-        List<LayoutFieldPair> pairs = new ArrayList<>();
-        for (int position = 0; position < Math.max(leftTokens.size(), rightTokens.size()); position++) {
-            LayoutFieldToken left = position < leftTokens.size() ? leftTokens.get(position) : null;
-            LayoutFieldToken right = position < rightTokens.size() ? rightTokens.get(position) : null;
-            pairs.add(LayoutFieldPair.builder()
-                    .position(position)
-                    .leftField(toField(left, leftNames))
-                    .rightField(toField(right, rightNames))
-                    .status(LayoutDiffStatus.of(left, right, left != null && right != null && left.rendersSameAs(right)))
-                    .build());
+    private static @NotNull Map<String, List<LayoutFieldPair>> diffFields(@NotNull Map<String, String> leftProperties, @NotNull Map<String, String> leftNames,
+                                                                          @NotNull Map<String, String> rightProperties, @NotNull Map<String, String> rightNames) {
+        Map<String, List<LayoutFieldPair>> fields = new HashMap<>();
+        fieldLists(leftProperties, rightProperties).forEach((list, rows) -> fields.put(list, rows.stream()
+                .map(row -> LayoutFieldPair.builder()
+                        .key(row.key())
+                        .leftPosition(row.leftPosition())
+                        .rightPosition(row.rightPosition())
+                        .leftField(toField(row.left(), leftNames))
+                        .rightField(toField(row.right(), rightNames))
+                        .status(row.status())
+                        .movedGroup(row.movedGroup())
+                        .modified(row.modified())
+                        .build())
+                .toList()));
+        return fields;
+    }
+
+    /**
+     * Aligns the field lists of two layouts. The merge uses it too, so it applies the differences the diff showed.
+     */
+    static @NotNull Map<String, List<LayoutFieldAlignment.Row>> fieldLists(@NotNull Map<String, String> leftProperties, @NotNull Map<String, String> rightProperties) {
+        Map<String, List<LayoutFieldToken>> left = new LinkedHashMap<>();
+        Map<String, List<LayoutFieldToken>> right = new LinkedHashMap<>();
+        for (String list : FIELD_LISTS) {
+            left.put(list, LayoutFieldToken.parseList(leftProperties.get(list)));
+            right.put(list, LayoutFieldToken.parseList(rightProperties.get(list)));
         }
-        return pairs;
+        return LayoutFieldAlignment.align(left, right, LINKED_FIELD_LISTS);
     }
 
     private static @NotNull LayoutValuePair valuePair(@Nullable String left, @Nullable String right) {

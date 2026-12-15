@@ -42,12 +42,12 @@ public class LayoutsPair {
     @Schema(description = "The 'noPageBreak' option of the layout ('true' or 'false')", implementation = LayoutValuePair.class)
     private LayoutValuePair noPageBreak;
 
-    @Schema(description = "The fields shown at the start, matched by position")
+    @Schema(description = "The fields shown at the start, matched by field")
     private List<LayoutFieldPair> fieldsAtStart;
 
-    @Schema(description = "The fields shown at the end, matched by position")
+    @Schema(description = "The fields shown at the end, matched by field")
     private List<LayoutFieldPair> fieldsAtEnd;
 
-    @Schema(description = "The fields shown in the work item sidebar, matched by position")
+    @Schema(description = "The fields shown in the work item sidebar, matched by field")
     private List<LayoutFieldPair> sidebarFields;
 }

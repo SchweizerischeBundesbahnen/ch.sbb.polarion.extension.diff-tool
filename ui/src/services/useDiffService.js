@@ -341,7 +341,7 @@ export default function useDiffService() {
     });
   };
 
-  // Both revisions go along: the selection names fields by their position in the diff, so neither document may have changed since
+  // Both revisions go along: the selection names differences of the diff, so neither document may have changed since
   const sendDocumentsLayoutMergeRequest = (searchParams, mergeDirection, mergingContext, docsData) => {
     const leftDocument = getDocumentFromSearchParams(searchParams, 'source');
     const rightDocument = getDocumentFromSearchParams(searchParams, 'target');

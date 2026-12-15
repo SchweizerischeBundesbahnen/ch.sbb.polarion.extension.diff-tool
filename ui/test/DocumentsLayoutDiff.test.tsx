@@ -5,8 +5,8 @@ import { jsonResponse } from './mockFetch';
 import { fixture, openDialog, renderViewer, restoreUrl } from './viewerHarness';
 
 // The Layout mode of the documents viewer: the work item layouts of both documents, paired by type, with the
-// fields of a layout matched by position. Only rows which differ can be selected, and a layout of one document
-// only is selected as a whole.
+// fields of a layout matched by field. Only rows which differ can be selected, a moved field has two rows with one
+// selection, and a layout of one document only is selected as a whole.
 
 const LAYOUT_URL =
   '/documents?sourceProjectId=elibrary&sourceSpaceId=Specification&sourceDocument=Catalog%20Specification' +
@@ -73,7 +73,7 @@ afterEach(() => {
 });
 
 describe('Layout diff', () => {
-  it('pairs the layouts by type and matches their fields by position', async () => {
+  it('pairs the layouts by type and matches their fields by field', async () => {
     renderLayout();
     await layoutLoaded();
 
@@ -86,9 +86,25 @@ describe('Layout diff', () => {
     expect(row('requirement-layouter')).toHaveTextContent('Content: Description (paragraph)');
     expect(row('requirement-hidden')).toHaveTextContent('Hidden: yes');
     expect(row('requirement-noPageBreak')).toHaveTextContent('No page breaks: no');
-    expect(row('requirement-fieldsAtEnd-1')).toHaveTextContent('2. Status (status), Icon and Text');
-    expect(row('requirement-fieldsAtEnd-2')).toHaveTextContent('roles: relates_to, depends_on');
-    expect(row('requirement-sidebarFields-0')).toHaveTextContent('1. Assignee (assignee)');
+    // Each side numbers the fields of its own list
+    expect(row('requirement-fieldsAtEnd/status')).toHaveTextContent('2. Status (status), Icon and Text');
+    expect(row('requirement-fieldsAtEnd/status')).toHaveTextContent('3. Status (status)');
+    expect(row('requirement-fieldsAtEnd/linkedWorkItems')).toHaveTextContent('roles: relates_to, depends_on');
+    expect(row('requirement-sidebarWorkItemFields/assignee')).toHaveTextContent('1. Assignee (assignee)');
+    // A moved field has a row where each document has it, and each row tells where the other one is
+    expect(row('requirement-fieldsAtEnd/initialEstimate-source')).toHaveTextContent(
+      '4. Initial Estimate (initialEstimate)',
+    );
+    expect(row('requirement-fieldsAtEnd/initialEstimate-source')).toHaveTextContent('moved to position 2');
+    expect(row('requirement-fieldsAtEnd/initialEstimate-target')).toHaveTextContent('moved from position 4');
+    expect(row('requirement-fieldsAtEnd/initialEstimate-target')).toHaveTextContent(
+      '2. Initial Estimate (initialEstimate)',
+    );
+    expect(row('requirement-fieldsAtStart/priority-source')).toHaveTextContent('moved to position 4 in Fields at end');
+    expect(row('requirement-fieldsAtStart/priority-target')).toHaveTextContent(
+      'moved from position 2 in Fields at start',
+    );
+    expect(row('requirement-fieldsAtEnd')!.contains(row('requirement-fieldsAtStart/priority-target'))).toBe(true);
     const headings = [...row('layout-requirement')!.querySelectorAll('.layout-group-label')].map(
       (label) => label.textContent,
     );
@@ -101,19 +117,38 @@ describe('Layout diff', () => {
     renderLayout();
     await layoutLoaded();
 
-    // requirement: content, hidden, fields at end 2-4, sidebar 1; task and issue: their whole layout
-    expect(layoutTickers()).toHaveLength(8);
+    // requirement: content, hidden, 8 field rows (two moved fields have two rows each); task and issue: their whole layout
+    expect(layoutTickers()).toHaveLength(12);
     expect(rowTicker('requirement-layouter')).not.toBeNull();
     expect(rowTicker('requirement-fieldsAtEndAsTable')).toBeNull();
     expect(rowTicker('requirement-hidden')).not.toBeNull();
     expect(rowTicker('requirement-label')).toBeNull();
     expect(rowTicker('requirement-noPageBreak')).toBeNull();
-    expect(rowTicker('requirement-fieldsAtStart-0')).toBeNull();
-    expect(rowTicker('requirement-fieldsAtEnd-0')).toBeNull();
+    expect(rowTicker('requirement-fieldsAtStart/id')).toBeNull();
+    expect(rowTicker('requirement-fieldsAtEnd/severity')).toBeNull();
+    expect(rowTicker('requirement-fieldsAtEnd/dueDate')).not.toBeNull();
     expect(headerTicker('requirement')).toBeNull();
     expect(headerTicker('task')).not.toBeNull();
     expect(rowTicker('task-layouter')).toBeNull();
     expect(headerTicker('heading')).toBeNull();
+  });
+
+  it('selects both rows of a moved field with one checkbox', async () => {
+    renderLayout();
+    await layoutLoaded();
+
+    rowTicker('requirement-fieldsAtEnd/initialEstimate-source')!.click();
+
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="selection-count"]')).toHaveTextContent('1 selected'),
+    );
+    expect(rowTicker('requirement-fieldsAtEnd/initialEstimate-target')!.checked).toBe(true);
+    expect(row('requirement-fieldsAtEnd/initialEstimate-source')).toHaveClass('selected');
+    expect(row('requirement-fieldsAtEnd/initialEstimate-target')).toHaveClass('selected');
+
+    rowTicker('requirement-fieldsAtEnd/initialEstimate-target')!.click();
+
+    await vi.waitFor(() => expect(rowTicker('requirement-fieldsAtEnd/initialEstimate-source')!.checked).toBe(false));
   });
 
   it('merges the selected differences, grouped by type, along with the revisions they were found in', async () => {
@@ -121,11 +156,12 @@ describe('Layout diff', () => {
     await layoutLoaded();
 
     rowTicker('requirement-layouter')!.click();
-    rowTicker('requirement-fieldsAtEnd-2')!.click();
-    rowTicker('requirement-sidebarFields-0')!.click();
+    rowTicker('requirement-fieldsAtEnd/linkedWorkItems')!.click();
+    rowTicker('requirement-fieldsAtStart/priority-target')!.click();
+    rowTicker('requirement-sidebarWorkItemFields/assignee')!.click();
     headerTicker('task')!.click();
     await vi.waitFor(() =>
-      expect(document.querySelector('[data-testid="selection-count"]')).toHaveTextContent('4 selected'),
+      expect(document.querySelector('[data-testid="selection-count"]')).toHaveTextContent('5 selected'),
     );
     expect(row('requirement-layouter')).toHaveClass('selected');
     expect(row('layout-task')).toHaveClass('selected');
@@ -144,9 +180,7 @@ describe('Layout diff', () => {
         fieldsAtEndAsTable: false,
         hidden: false,
         noPageBreak: false,
-        fieldsAtStart: [],
-        fieldsAtEnd: [2],
-        sidebarFields: [0],
+        fields: ['fieldsAtStart/priority', 'fieldsAtEnd/linkedWorkItems', 'sidebarWorkItemFields/assignee'],
       },
       {
         typeId: 'task',
@@ -155,9 +189,7 @@ describe('Layout diff', () => {
         fieldsAtEndAsTable: false,
         hidden: false,
         noPageBreak: false,
-        fieldsAtStart: [],
-        fieldsAtEnd: [],
-        sidebarFields: [],
+        fields: [],
       },
     ]);
     expect(document.querySelector('[data-testid="merge-completed-with-result"]')).not.toBeNull();
@@ -185,7 +217,7 @@ describe('Layout diff', () => {
     document.querySelector<HTMLInputElement>('.merge-pane .select-all input')!.click();
 
     await vi.waitFor(() =>
-      expect(document.querySelector('[data-testid="selection-count"]')).toHaveTextContent('8 selected'),
+      expect(document.querySelector('[data-testid="selection-count"]')).toHaveTextContent('10 selected'),
     );
     layoutTickers().forEach((ticker) => expect((ticker as HTMLInputElement).checked).toBe(true));
   });
@@ -260,6 +292,11 @@ describe('Layout diff', () => {
     expect(row('layout-requirement')!.querySelector('[data-testid="unified-layout-type"]')).toHaveTextContent(
       'Requirement (requirement)',
     );
+    // The unified view numbers the fields of the source, and a moved field still tells where the other document has it
+    expect(row('requirement-fieldsAtEnd/initialEstimate-source')).toHaveTextContent(
+      '4. Initial Estimate (initialEstimate) moved to position 2',
+    );
+    expect(row('requirement-fieldsAtEnd/dueDate')!.textContent!.trim()).toBe('Due Date (dueDate)');
   });
 
   it('shows the error of a failed diff', async () => {

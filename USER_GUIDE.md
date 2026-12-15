@@ -125,12 +125,24 @@ The layouts are paired by work item type. For each pair, the diff view shows:
 A field row shows the field name and ID, for example `Status (status)`.
 It also shows how the field is rendered and which link roles it shows, if these are set.
 
-The fields of a list are compared by position, so a change of the field order is a difference.
-A field at the same position in both layouts is:
-- Shown on both sides without a checkbox, if it is the same.
-- Overwritten in the target by a merge, if it is different.
+The fields of a list are compared by field, not by position.
+Each side numbers the fields of its own list.
+A field is:
+- Shown on both sides without a checkbox, if both layouts have it in the same order and render it the same way.
+- Changed in the target by a merge, if both layouts have it but render it differently.
 - Added to the target by a merge, if only the source has it.
 - Removed from the target by a merge, if only the target has it.
+- Moved in the target by a merge, if both layouts have it in another order.
+
+A moved field is shown at two positions: where the source has it and where the target has it.
+Each position tells where the other one is, for example `moved to position 4` and `moved from position 2`.
+Both positions share one checkbox.
+A field can also move between `Fields at start` and `Fields at end`.
+If the moved field is also rendered differently, the merge changes that too.
+
+A merge changes only the selected fields.
+An added or moved field goes after the field before it in the source list.
+With all differences selected, the lists of the target become equal to those of the source.
 
 A layout of one document only has one checkbox in its header.
 A merge creates it in the target document, or deletes it from the target document.

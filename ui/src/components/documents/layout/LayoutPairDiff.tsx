@@ -8,7 +8,9 @@ import {
   type LayoutFieldPair,
   type LayoutSelection,
   type LayoutsPair,
-  fieldLabel,
+  type RowHtml,
+  fieldName,
+  fieldRowHtml,
   isPaired,
   valueHtml,
 } from '@/components/documents/layout/layoutDiff';
@@ -49,18 +51,24 @@ function Ticker({ label, selection, selectionState }: TickerProps) {
 }
 
 interface RowProps {
-  html: string;
+  html: RowHtml;
+  className?: string;
   label: string;
   selection: LayoutSelection | null;
   selectionState: LayoutSelectionState;
   testId: string;
 }
 
-function LayoutRow({ html, label, selection, selectionState, testId }: RowProps) {
+function LayoutRow({ html, className, label, selection, selectionState, testId }: RowProps) {
   const selected = selection !== null && selectionState.isSelected(selection);
   return (
-    <div className={`layout-row${selected ? ' selected' : ''}`} data-testid={testId}>
-      <DiffViewer oldValue={html} newValue={html} unifiedValue={html} style={{ position: 'relative' }}>
+    <div className={`layout-row${className ? ` ${className}` : ''}${selected ? ' selected' : ''}`} data-testid={testId}>
+      <DiffViewer
+        oldValue={html.left}
+        newValue={html.right}
+        unifiedValue={html.unified}
+        style={{ position: 'relative' }}
+      >
         <Ticker label={label} selection={selection} selectionState={selectionState} />
       </DiffViewer>
     </div>
@@ -73,9 +81,9 @@ interface LayoutPairDiffProps {
 }
 
 /**
- * The layouts of one work item type in both documents: the layouter, the table flag and the three field lists, each
- * field matched by position. A row which differs has a checkbox, unless only one document has the layout: then the
- * layout is selected as a whole, in the pair header.
+ * The layouts of one work item type in both documents: the layout properties and the three field lists, each field
+ * matched by field. A row which differs has a checkbox, unless only one document has the layout: then the layout is
+ * selected as a whole, in the pair header. A moved field has two rows, whose checkboxes select the same difference.
  */
 export default function LayoutPairDiff({ pair, selectionState }: LayoutPairDiffProps) {
   const context = useContext(AppContext) as unknown as ViewerContext;
@@ -83,8 +91,8 @@ export default function LayoutPairDiff({ pair, selectionState }: LayoutPairDiffP
   const paired = isPaired(pair);
   const typeLabel = pair.typeName === pair.typeId ? pair.typeId : `${pair.typeName} (${pair.typeId})`;
 
-  const rowSelection = (kind: LayoutSelection['kind'], differs: boolean, position?: number): LayoutSelection | null =>
-    paired && differs ? { typeId: pair.typeId, kind: kind, position: position } : null;
+  const rowSelection = (kind: LayoutSelection['kind'], differs: boolean, key?: string): LayoutSelection | null =>
+    paired && differs ? { typeId: pair.typeId, kind: kind, key: key } : null;
 
   const layoutSelection: LayoutSelection | null = paired ? null : { typeId: pair.typeId, kind: 'layout' };
   const layoutLabel = pair.leftPresent
@@ -98,21 +106,23 @@ export default function LayoutPairDiff({ pair, selectionState }: LayoutPairDiffP
     </div>
   );
 
-  const fieldRow = (group: (typeof FIELD_GROUPS)[number], field: LayoutFieldPair) => (
-    <LayoutRow
-      key={`${group.key}-${field.position}`}
-      html={valueHtml(
-        `${field.position + 1}.`,
-        field.leftField ? fieldLabel(field.leftField) : null,
-        field.rightField ? fieldLabel(field.rightField) : null,
-        field.status,
-      )}
-      label={`Select ${group.label.toLowerCase()} position ${field.position + 1} of ${typeLabel} for merge`}
-      selection={rowSelection(group.key, field.status !== 'SAME', field.position)}
-      selectionState={selectionState}
-      testId={`${pair.typeId}-${group.key}-${field.position}`}
-    />
-  );
+  const fieldRow = (group: (typeof FIELD_GROUPS)[number], field: LayoutFieldPair) => {
+    const moved = field.status === 'MOVED';
+    // The two rows of a moved field: where the source has it and where the target has it
+    const side = field.leftField ? 'source' : 'target';
+    const what = `${fieldName(field)} in ${group.label.toLowerCase()} of ${typeLabel}`;
+    return (
+      <LayoutRow
+        key={`${field.key}|${side}`}
+        html={fieldRowHtml(field)}
+        className={moved ? `moved ${side}` : undefined}
+        label={moved ? `Select the move of ${what} for merge, at its ${side} position` : `Select ${what} for merge`}
+        selection={rowSelection('field', field.status !== 'SAME', field.key)}
+        selectionState={selectionState}
+        testId={`${pair.typeId}-${field.key}${moved ? `-${side}` : ''}`}
+      />
+    );
+  };
 
   return (
     <div
@@ -142,11 +152,13 @@ export default function LayoutPairDiff({ pair, selectionState }: LayoutPairDiffP
       {LAYOUT_PROPERTIES.map((property) => (
         <LayoutRow
           key={property.key}
-          html={valueHtml(
-            `${property.label}:`,
-            formatOrNull(pair[property.key].left, property.format),
-            formatOrNull(pair[property.key].right, property.format),
-            pair[property.key].status,
+          html={sameHtml(
+            valueHtml(
+              `${property.label}:`,
+              formatOrNull(pair[property.key].left, property.format),
+              formatOrNull(pair[property.key].right, property.format),
+              pair[property.key].status,
+            ),
           )}
           label={`Select ${property.label} of ${typeLabel} for merge`}
           selection={rowSelection(property.key, pair[property.key].status !== 'SAME')}
@@ -167,3 +179,6 @@ export default function LayoutPairDiff({ pair, selectionState }: LayoutPairDiffP
 
 const formatOrNull = (value: string | null, format: (value: string) => string): string | null =>
   value === null ? null : format(value);
+
+/** A value row has one HTML for both sides: each side hides the part of the other one. */
+const sameHtml = (html: string): RowHtml => ({ left: html, right: html, unified: html });

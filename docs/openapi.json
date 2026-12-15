@@ -3203,18 +3203,35 @@
         "type": "object"
       },
       "LayoutFieldPair": {
-        "description": "The field entries at one position of a field list of two work item layouts",
+        "description": "One row of a field list of two work item layouts. A moved field has two rows: where the source has it and where the target has it",
         "properties": {
+          "key": {
+            "description": "Identifies the difference within the layout, e.g. 'fieldsAtEnd/status'. Both rows of a moved field have the same key",
+            "type": "string"
+          },
           "leftField": {
             "$ref": "#/components/schemas/LayoutField"
           },
-          "position": {
-            "description": "The position in the field list, starting at 0",
+          "leftPosition": {
+            "description": "Where the source (left) layout has the field, starting at 0; null if it does not have it. For the target row of a field moved from another list, the position in that list (see movedGroup)",
             "format": "int32",
             "type": "integer"
           },
+          "modified": {
+            "description": "Indicates that the entries of the two layouts render differently; for a moved field, besides its place",
+            "type": "boolean"
+          },
+          "movedGroup": {
+            "description": "For a field moved between 'fieldsAtStart' and 'fieldsAtEnd': the list the other row of the move is in",
+            "type": "string"
+          },
           "rightField": {
             "$ref": "#/components/schemas/LayoutField"
+          },
+          "rightPosition": {
+            "description": "Where the target (right) layout has the field, starting at 0; null if it does not have it. For the source row of a field moved to another list, the position in that list (see movedGroup)",
+            "format": "int32",
+            "type": "integer"
           },
           "status": {
             "description": "How an entry of a work item layout differs between the source (left) and the target (right) document",
@@ -3222,7 +3239,8 @@
               "SAME",
               "ADDED",
               "REMOVED",
-              "MODIFIED"
+              "MODIFIED",
+              "MOVED"
             ],
             "type": "string"
           }
@@ -3232,27 +3250,16 @@
       "LayoutMergeSelection": {
         "description": "What to merge of the layouts of one work item type. If only one document has a layout for the type, the whole layout is merged: it is created in or deleted from the target document, and the other values are ignored",
         "properties": {
-          "fieldsAtEnd": {
-            "description": "Positions in 'fieldsAtEnd' to be merged, as the diff returned them",
+          "fields": {
+            "description": "Keys of the field differences to be merged, as the diff returned them, e.g. 'fieldsAtEnd/status'",
             "items": {
-              "description": "Positions in 'fieldsAtEnd' to be merged, as the diff returned them",
-              "format": "int32",
-              "type": "integer"
+              "type": "string"
             },
             "type": "array"
           },
           "fieldsAtEndAsTable": {
             "description": "Indicates that 'fieldsAtEndAsTable' is to be merged",
             "type": "boolean"
-          },
-          "fieldsAtStart": {
-            "description": "Positions in 'fieldsAtStart' to be merged, as the diff returned them",
-            "items": {
-              "description": "Positions in 'fieldsAtStart' to be merged, as the diff returned them",
-              "format": "int32",
-              "type": "integer"
-            },
-            "type": "array"
           },
           "hidden": {
             "description": "Indicates that 'hidden' is to be merged",
@@ -3269,15 +3276,6 @@
           "noPageBreak": {
             "description": "Indicates that 'noPageBreak' is to be merged",
             "type": "boolean"
-          },
-          "sidebarFields": {
-            "description": "Positions in 'sidebarWorkItemFields' to be merged, as the diff returned them",
-            "items": {
-              "description": "Positions in 'sidebarWorkItemFields' to be merged, as the diff returned them",
-              "format": "int32",
-              "type": "integer"
-            },
-            "type": "array"
           },
           "typeId": {
             "description": "The ID of the work item type",
@@ -3303,7 +3301,8 @@
               "SAME",
               "ADDED",
               "REMOVED",
-              "MODIFIED"
+              "MODIFIED",
+              "MOVED"
             ],
             "type": "string"
           }
@@ -3314,7 +3313,7 @@
         "description": "The layouts of one work item type in two documents",
         "properties": {
           "fieldsAtEnd": {
-            "description": "The fields shown at the end, matched by position",
+            "description": "The fields shown at the end, matched by field",
             "items": {
               "$ref": "#/components/schemas/LayoutFieldPair"
             },
@@ -3324,7 +3323,7 @@
             "$ref": "#/components/schemas/LayoutValuePair"
           },
           "fieldsAtStart": {
-            "description": "The fields shown at the start, matched by position",
+            "description": "The fields shown at the start, matched by field",
             "items": {
               "$ref": "#/components/schemas/LayoutFieldPair"
             },
@@ -3351,7 +3350,7 @@
             "type": "boolean"
           },
           "sidebarFields": {
-            "description": "The fields shown in the work item sidebar, matched by position",
+            "description": "The fields shown in the work item sidebar, matched by field",
             "items": {
               "$ref": "#/components/schemas/LayoutFieldPair"
             },

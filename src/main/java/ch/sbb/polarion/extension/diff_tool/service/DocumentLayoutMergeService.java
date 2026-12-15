@@ -23,12 +23,9 @@ import static ch.sbb.polarion.extension.diff_tool.report.MergeReport.OperationRe
 import static ch.sbb.polarion.extension.diff_tool.report.MergeReport.OperationResultType.DELETED;
 import static ch.sbb.polarion.extension.diff_tool.report.MergeReport.OperationResultType.MODIFIED;
 import static ch.sbb.polarion.extension.diff_tool.report.MergeReport.OperationResultType.WARNING;
-import static ch.sbb.polarion.extension.diff_tool.service.DocumentLayoutDiffService.FIELDS_AT_END;
 import static ch.sbb.polarion.extension.diff_tool.service.DocumentLayoutDiffService.FIELDS_AT_END_AS_TABLE;
 import static ch.sbb.polarion.extension.diff_tool.service.DocumentLayoutDiffService.HIDDEN;
 import static ch.sbb.polarion.extension.diff_tool.service.DocumentLayoutDiffService.NO_PAGE_BREAK;
-import static ch.sbb.polarion.extension.diff_tool.service.DocumentLayoutDiffService.FIELDS_AT_START;
-import static ch.sbb.polarion.extension.diff_tool.service.DocumentLayoutDiffService.SIDEBAR_WORK_ITEM_FIELDS;
 
 /**
  * Copies the work item configuration a document itself holds: the rendering layout of a work item type
@@ -135,8 +132,8 @@ public class DocumentLayoutMergeService {
     /**
      * Merges the selected differences of the layouts of the source document into the target document.
      * <p>
-     * Positions are those of the diff, which pairs the entries of a field list by position. The caller makes sure
-     * that neither document changed since that diff. Nothing is saved here.
+     * Field differences are named by the keys of the diff. The caller makes sure that neither document changed since
+     * that diff. Nothing is saved here.
      */
     public void mergeLayouts(@NotNull IModule sourceModule, @NotNull IModule targetModule, @NotNull List<LayoutMergeSelection> selections,
                              @NotNull DocumentsLayoutMergeContext context) {
@@ -207,9 +204,7 @@ public class DocumentLayoutMergeService {
         mergeFlag(FIELDS_AT_END_AS_TABLE, selection.isFieldsAtEndAsTable(), sourceProperties, targetProperties, targetLayout, context);
         mergeFlag(HIDDEN, selection.isHidden(), sourceProperties, targetProperties, targetLayout, context);
         mergeFlag(NO_PAGE_BREAK, selection.isNoPageBreak(), sourceProperties, targetProperties, targetLayout, context);
-        mergeFields(FIELDS_AT_START, selection.getFieldsAtStart(), sourceProperties, targetProperties, targetLayout, targetModule, context);
-        mergeFields(FIELDS_AT_END, selection.getFieldsAtEnd(), sourceProperties, targetProperties, targetLayout, targetModule, context);
-        mergeFields(SIDEBAR_WORK_ITEM_FIELDS, selection.getSidebarFields(), sourceProperties, targetProperties, targetLayout, targetModule, context);
+        mergeFields(selection.getFields(), sourceProperties, targetProperties, targetLayout, targetModule, context);
     }
 
     /**
@@ -225,50 +220,29 @@ public class DocumentLayoutMergeService {
     }
 
     /**
-     * Rebuilds a field list of the target layout: a selected position takes the entry of the source layout, any other
-     * one keeps the entry of the target layout. A position without an entry is left out. The entries are written as
-     * they are, so their render style and link role filter go along.
+     * Applies the selected field differences to the field lists of the target layout, as {@link LayoutFieldsMerge}
+     * describes. Only a list which changes is written.
      */
-    @SuppressWarnings("java:S107") // the values of one layout pair, passed on as they are
-    private void mergeFields(@NotNull String key, @Nullable List<Integer> selectedPositions, @NotNull Map<String, String> sourceProperties,
-                             @NotNull Map<String, String> targetProperties, @NotNull IModule.IRenderingLayoutStruct targetLayout,
-                             @NotNull IModule targetModule, @NotNull DocumentsLayoutMergeContext context) {
-        if (selectedPositions == null || selectedPositions.isEmpty()) {
+    private void mergeFields(@Nullable List<String> selectedKeys, @NotNull Map<String, String> sourceProperties, @NotNull Map<String, String> targetProperties,
+                             @NotNull IModule.IRenderingLayoutStruct targetLayout, @NotNull IModule targetModule, @NotNull DocumentsLayoutMergeContext context) {
+        if (selectedKeys == null || selectedKeys.isEmpty()) {
             return;
         }
         String typeId = targetLayout.getType();
-        List<LayoutFieldToken> sourceTokens = LayoutFieldToken.parseList(sourceProperties.get(key));
-        List<LayoutFieldToken> targetTokens = LayoutFieldToken.parseList(targetProperties.get(key));
-        int size = Math.max(sourceTokens.size(), targetTokens.size());
-        Set<Integer> selected = new HashSet<>(selectedPositions);
-        selected.stream().filter(position -> position == null || position < 0 || position >= size).forEach(position ->
-                context.reportEntry(WARNING, typeId, "'%s' has no entry at position %s".formatted(key, position)));
-
-        List<LayoutFieldToken> mergedTokens = new ArrayList<>();
-        List<LayoutFieldToken> takenFromSource = new ArrayList<>();
-        for (int position = 0; position < size; position++) {
-            LayoutFieldToken source = tokenAt(sourceTokens, position);
-            LayoutFieldToken target = tokenAt(targetTokens, position);
-            LayoutFieldToken merged = selected.contains(position) ? source : target;
-            if (merged != null) {
-                mergedTokens.add(merged);
+        LayoutFieldsMerge.Result result = LayoutFieldsMerge.merge(DocumentLayoutDiffService.fieldLists(sourceProperties, targetProperties), new HashSet<>(selectedKeys));
+        result.unknownKeys().forEach(key -> context.reportEntry(WARNING, typeId, "'%s' is no difference of the layouts".formatted(key)));
+        result.lists().forEach((list, tokens) -> {
+            String mergedFields = join(tokens);
+            if (!mergedFields.equals(join(LayoutFieldToken.parseList(targetProperties.get(list))))) {
+                targetLayout.setProperty(list, mergedFields);
+                context.reportEntry(MODIFIED, typeId, "'%s' set to '%s'".formatted(list, mergedFields));
             }
-            if (selected.contains(position) && source != null) {
-                takenFromSource.add(source);
-            }
-        }
-
-        String mergedFields = String.join(LayoutFieldToken.FIELDS_SEPARATOR, mergedTokens.stream().map(LayoutFieldToken::token).toList());
-        String targetFields = String.join(LayoutFieldToken.FIELDS_SEPARATOR, targetTokens.stream().map(LayoutFieldToken::token).toList());
-        if (!mergedFields.equals(targetFields)) {
-            targetLayout.setProperty(key, mergedFields);
-            context.reportEntry(MODIFIED, typeId, "'%s' set to '%s'".formatted(key, mergedFields));
-        }
-        warnAboutUnknownLinkRoles(takenFromSource, targetModule, typeId, context);
+        });
+        warnAboutUnknownLinkRoles(result.takenFromSource(), targetModule, typeId, context);
     }
 
-    private static @Nullable LayoutFieldToken tokenAt(@NotNull List<LayoutFieldToken> tokens, int position) {
-        return position < tokens.size() ? tokens.get(position) : null;
+    private static @NotNull String join(@NotNull List<LayoutFieldToken> tokens) {
+        return String.join(LayoutFieldToken.FIELDS_SEPARATOR, tokens.stream().map(LayoutFieldToken::token).toList());
     }
 
     /**

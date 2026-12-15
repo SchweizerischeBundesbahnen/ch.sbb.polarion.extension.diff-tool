@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   LAYOUT_PROPERTIES,
   type LayoutField,
+  type LayoutFieldPair,
   type LayoutsPair,
   escapeHtml,
   fieldLabel,
+  fieldName,
+  fieldRowHtml,
   layouterLabel,
   pairDiffers,
   selectableItems,
@@ -27,6 +30,28 @@ const field = (fieldId: string, extra: Partial<LayoutField> = {}): LayoutField =
   ...extra,
 });
 
+/** A row of a field list; `row('fieldsAtEnd/status', 'SAME', 0, 0)` has the field on both sides. */
+const row = (
+  key: string,
+  status: LayoutFieldPair['status'],
+  leftPosition: number | null,
+  rightPosition: number | null,
+  extra: Partial<LayoutFieldPair> = {},
+): LayoutFieldPair => {
+  const fieldId = key.split('/')[1].split('#')[0];
+  return {
+    key: key,
+    leftPosition: leftPosition,
+    rightPosition: rightPosition,
+    leftField: leftPosition === null ? null : field(fieldId),
+    rightField: rightPosition === null ? null : field(fieldId),
+    status: status,
+    movedGroup: null,
+    modified: status === 'MODIFIED',
+    ...extra,
+  };
+};
+
 const pair = (extra: Partial<LayoutsPair> = {}): LayoutsPair => ({
   typeId: 'requirement',
   typeName: 'Requirement',
@@ -46,7 +71,7 @@ const pair = (extra: Partial<LayoutsPair> = {}): LayoutsPair => ({
 describe('selectableItems', () => {
   it('offers nothing for equal layouts', () => {
     const equal = pair({
-      fieldsAtStart: [{ position: 0, leftField: field('id'), rightField: field('id'), status: 'SAME' }],
+      fieldsAtStart: [row('fieldsAtStart/id', 'SAME', 0, 0)],
     });
 
     expect(selectableItems(equal)).toEqual([]);
@@ -57,16 +82,16 @@ describe('selectableItems', () => {
     const differing = pair({
       layouter: { left: 'paragraph', right: 'section', status: 'MODIFIED' },
       fieldsAtEndAsTable: { left: 'true', right: 'false', status: 'MODIFIED' },
-      fieldsAtStart: [{ position: 0, leftField: field('id'), rightField: field('id'), status: 'SAME' }],
-      fieldsAtEnd: [{ position: 1, leftField: null, rightField: field('status'), status: 'REMOVED' }],
-      sidebarFields: [{ position: 0, leftField: field('status'), rightField: null, status: 'ADDED' }],
+      fieldsAtStart: [row('fieldsAtStart/id', 'SAME', 0, 0)],
+      fieldsAtEnd: [row('fieldsAtEnd/status', 'REMOVED', null, 1)],
+      sidebarFields: [row('sidebarWorkItemFields/status', 'ADDED', 0, null)],
     });
 
     expect(selectableItems(differing)).toEqual([
       { typeId: 'requirement', kind: 'layouter' },
       { typeId: 'requirement', kind: 'fieldsAtEndAsTable' },
-      { typeId: 'requirement', kind: 'fieldsAtEnd', position: 1 },
-      { typeId: 'requirement', kind: 'sidebarFields', position: 0 },
+      { typeId: 'requirement', kind: 'field', key: 'fieldsAtEnd/status' },
+      { typeId: 'requirement', kind: 'field', key: 'sidebarWorkItemFields/status' },
     ]);
     expect(pairDiffers(differing)).toBe(true);
   });
@@ -75,10 +100,26 @@ describe('selectableItems', () => {
     const sourceOnly = pair({
       rightPresent: false,
       layouter: { left: 'paragraph', right: null, status: 'ADDED' },
-      fieldsAtStart: [{ position: 0, leftField: field('id'), rightField: null, status: 'ADDED' }],
+      fieldsAtStart: [row('fieldsAtStart/id', 'ADDED', 0, null)],
     });
 
     expect(selectableItems(sourceOnly)).toEqual([{ typeId: 'requirement', kind: 'layout' }]);
+  });
+
+  it('offers a moved field once, though it has two rows, even between two lists', () => {
+    const moved = pair({
+      fieldsAtStart: [row('fieldsAtStart/id', 'MOVED', 0, null, { rightPosition: 1, movedGroup: 'fieldsAtEnd' })],
+      fieldsAtEnd: [
+        row('fieldsAtEnd/status', 'MOVED', 0, null, { rightPosition: 2 }),
+        row('fieldsAtStart/id', 'MOVED', null, 1, { leftPosition: 0, movedGroup: 'fieldsAtStart' }),
+        row('fieldsAtEnd/status', 'MOVED', null, 2, { leftPosition: 0 }),
+      ],
+    });
+
+    expect(selectableItems(moved)).toEqual([
+      { typeId: 'requirement', kind: 'field', key: 'fieldsAtStart/id' },
+      { typeId: 'requirement', kind: 'field', key: 'fieldsAtEnd/status' },
+    ]);
   });
 });
 
@@ -131,10 +172,10 @@ describe('toMergeSelections', () => {
   it('groups the selected rows by type', () => {
     const selections = toMergeSelections([
       { typeId: 'requirement', kind: 'layouter' },
-      { typeId: 'requirement', kind: 'fieldsAtEnd', position: 3 },
-      { typeId: 'requirement', kind: 'fieldsAtEnd', position: 1 },
+      { typeId: 'requirement', kind: 'field', key: 'fieldsAtEnd/status' },
+      { typeId: 'requirement', kind: 'field', key: 'fieldsAtEnd/severity' },
       { typeId: 'task', kind: 'layout' },
-      { typeId: 'requirement', kind: 'sidebarFields', position: 0 },
+      { typeId: 'requirement', kind: 'field', key: 'sidebarWorkItemFields/assignee' },
       { typeId: 'requirement', kind: 'fieldsAtEndAsTable' },
     ]);
 
@@ -146,9 +187,7 @@ describe('toMergeSelections', () => {
         fieldsAtEndAsTable: true,
         hidden: false,
         noPageBreak: false,
-        fieldsAtStart: [],
-        fieldsAtEnd: [3, 1],
-        sidebarFields: [0],
+        fields: ['fieldsAtEnd/status', 'fieldsAtEnd/severity', 'sidebarWorkItemFields/assignee'],
       },
       {
         typeId: 'task',
@@ -157,9 +196,7 @@ describe('toMergeSelections', () => {
         fieldsAtEndAsTable: false,
         hidden: false,
         noPageBreak: false,
-        fieldsAtStart: [],
-        fieldsAtEnd: [],
-        sidebarFields: [],
+        fields: [],
       },
     ]);
   });
@@ -174,10 +211,10 @@ describe('selectionIndex', () => {
     const indexes = new Set([
       selectionIndex({ typeId: 'requirement', kind: 'layout' }),
       selectionIndex({ typeId: 'requirement', kind: 'layouter' }),
-      selectionIndex({ typeId: 'requirement', kind: 'fieldsAtEnd', position: 0 }),
-      selectionIndex({ typeId: 'requirement', kind: 'fieldsAtEnd', position: 1 }),
-      selectionIndex({ typeId: 'requirement', kind: 'sidebarFields', position: 0 }),
-      selectionIndex({ typeId: 'task', kind: 'fieldsAtEnd', position: 0 }),
+      selectionIndex({ typeId: 'requirement', kind: 'field', key: 'fieldsAtEnd/status' }),
+      selectionIndex({ typeId: 'requirement', kind: 'field', key: 'fieldsAtEnd/status#2' }),
+      selectionIndex({ typeId: 'requirement', kind: 'field', key: 'sidebarWorkItemFields/status' }),
+      selectionIndex({ typeId: 'task', kind: 'field', key: 'fieldsAtEnd/status' }),
     ]);
 
     expect(indexes.size).toBe(6);
@@ -229,5 +266,83 @@ describe('valueHtml', () => {
       '<span class="diff-html-removed">&lt;b&gt;x&lt;/b&gt;</span> <span class="diff-html-added">&quot;&amp;&#39;</span>',
     );
     expect(escapeHtml('a & b')).toBe('a &amp; b');
+  });
+});
+
+describe('fieldRowHtml', () => {
+  it('numbers each side by its own list', () => {
+    expect(fieldRowHtml(row('fieldsAtEnd/status', 'SAME', 2, 0))).toEqual({
+      left: '3. status',
+      right: '1. status',
+      unified: '3. status',
+    });
+  });
+
+  it('marks a modified field as removed on the left and added on the right', () => {
+    const modified = row('fieldsAtEnd/status', 'MODIFIED', 0, 0, {
+      rightField: field('status', { renderType: 'image' }),
+    });
+
+    expect(fieldRowHtml(modified)).toEqual({
+      left: '1. <span class="diff-html-removed">status</span>',
+      right: '1. <span class="diff-html-added">status, Icon</span>',
+      unified: '1. <span class="diff-html-removed">status</span> <span class="diff-html-added">status, Icon</span>',
+    });
+  });
+
+  it('leaves the other side of an added or a removed field empty', () => {
+    expect(fieldRowHtml(row('fieldsAtEnd/severity', 'ADDED', 1, null))).toEqual({
+      left: '2. <span class="diff-html-removed">severity</span>',
+      right: '',
+      unified: '2. <span class="diff-html-removed">severity</span>',
+    });
+    // The unified view numbers the fields of the source only
+    expect(fieldRowHtml(row('fieldsAtEnd/plannedIn', 'REMOVED', null, 3))).toEqual({
+      left: '',
+      right: '4. <span class="diff-html-added">plannedIn</span>',
+      unified: '<span class="diff-html-added">plannedIn</span>',
+    });
+  });
+
+  it('tells where the other document has a moved field', () => {
+    expect(fieldRowHtml(row('fieldsAtEnd/severity', 'MOVED', 1, null, { rightPosition: 3 }))).toEqual({
+      left: '2. severity',
+      right: '<span class="layout-moved">moved to position 4</span>',
+      unified: '2. severity <span class="layout-moved">moved to position 4</span>',
+    });
+    expect(fieldRowHtml(row('fieldsAtEnd/severity', 'MOVED', null, 3, { leftPosition: 1 }))).toEqual({
+      left: '<span class="layout-moved">moved from position 2</span>',
+      right: '4. severity',
+      unified: 'severity <span class="layout-moved">moved from position 2</span>',
+    });
+  });
+
+  it('names the other list of a field moved between lists, and marks a changed entry', () => {
+    const movedFrom = row('fieldsAtStart/status', 'MOVED', 0, null, {
+      rightPosition: 1,
+      movedGroup: 'fieldsAtEnd',
+      modified: true,
+    });
+    const movedTo = row('fieldsAtStart/status', 'MOVED', null, 1, {
+      leftPosition: 0,
+      movedGroup: 'fieldsAtStart',
+      modified: true,
+    });
+
+    expect(fieldRowHtml(movedFrom).left).toBe('1. <span class="diff-html-removed">status</span>');
+    expect(fieldRowHtml(movedFrom).right).toBe(
+      '<span class="layout-moved">moved to position 2 in Fields at end</span>',
+    );
+    expect(fieldRowHtml(movedTo).left).toBe(
+      '<span class="layout-moved">moved from position 1 in Fields at start</span>',
+    );
+    expect(fieldRowHtml(movedTo).right).toBe('2. <span class="diff-html-added">status</span>');
+  });
+
+  it('names a field by its name, else by its ID', () => {
+    expect(
+      fieldName(row('fieldsAtEnd/status', 'ADDED', 0, null, { leftField: field('status', { name: 'Status' }) })),
+    ).toBe('Status');
+    expect(fieldName(row('fieldsAtEnd/plannedIn', 'REMOVED', null, 0))).toBe('plannedIn');
   });
 });

@@ -11,7 +11,9 @@ public enum LayoutDiffStatus {
     @Schema(description = "Present in the target document only")
     REMOVED,
     @Schema(description = "Present in both documents, with different values")
-    MODIFIED;
+    MODIFIED,
+    @Schema(description = "A field present in both documents, at another place; its entry may differ too")
+    MOVED;
 
     public static LayoutDiffStatus of(Object left, Object right, boolean equal) {
         if (left == null) {

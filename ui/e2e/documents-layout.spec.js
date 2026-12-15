@@ -29,12 +29,19 @@ test.describe("diffing and merging of documents' layouts", () => {
     await expect(content.locator('.left .diff-html-removed')).toHaveText('Description (paragraph)');
     await expect(content.locator('.right .diff-html-added')).toHaveText('Title and Description (section)');
 
-    const status = page.getByTestId('requirement-fieldsAtEnd-1');
+    // Fields are matched by field, and each side numbers the fields of its own list
+    const status = page.getByTestId('requirement-fieldsAtEnd/status');
     await expect(status.locator('.left')).toContainText('2. Status (status), Icon and Text');
+    await expect(status.locator('.right')).toContainText('3. Status (status)');
     await expect(status.locator('.right .diff-html-added')).toHaveText('Status (status)');
 
+    // A moved field has a row where each document has it, each with the place of the other one
+    await expect(page.getByTestId('requirement-fieldsAtEnd/initialEstimate-source').locator('.right')).toHaveText('moved to position 2');
+    await expect(page.getByTestId('requirement-fieldsAtEnd/initialEstimate-target').locator('.left')).toHaveText('moved from position 4');
+    await expect(page.getByTestId('requirement-fieldsAtStart/priority-source').locator('.right')).toHaveText('moved to position 4 in Fields at end');
+
     // Equal rows are shown on both sides, without a checkbox
-    const severity = page.getByTestId('requirement-fieldsAtEnd-0');
+    const severity = page.getByTestId('requirement-fieldsAtEnd/severity');
     await expect(severity.locator('.left')).toHaveText('1. Severity (severity)');
     await expect(severity.locator('.right')).toHaveText('1. Severity (severity)');
     await expect(severity.locator('input[type="checkbox"]')).toHaveCount(0);
@@ -50,10 +57,13 @@ test.describe("diffing and merging of documents' layouts", () => {
     await page.waitForSelector('.header .merge-pane', { state: 'visible' });
 
     await page.getByLabel('Select Content of Requirement (requirement) for merge').check();
-    await page.getByLabel('Select fields at end position 3 of Requirement (requirement) for merge').check();
+    await page.getByLabel('Select Linked Work Items in fields at end of Requirement (requirement) for merge').check();
+    // Either row of a moved field selects its move
+    await page.getByLabel('Select the move of Initial Estimate in fields at end of Requirement (requirement) for merge, at its target position').check();
+    await expect(page.getByLabel('Select the move of Initial Estimate in fields at end of Requirement (requirement) for merge, at its source position')).toBeChecked();
     await page.getByLabel('Select the layout of Task (task) for creation in the target').check();
     await page.getByLabel('Select Hidden of Requirement (requirement) for merge').check();
-    await expect(page.getByTestId('selection-count')).toHaveText('4 selected');
+    await expect(page.getByTestId('selection-count')).toHaveText('5 selected');
 
     await page.getByRole('button', { name: 'Merge into target' }).click();
     await expect(page.getByTestId('merge-confirmation')).toBeVisible();
@@ -67,8 +77,8 @@ test.describe("diffing and merging of documents' layouts", () => {
     expect(body.leftDocument.moduleXmlRevision).toBe('1001');
     expect(body.rightDocument.moduleXmlRevision).toBe('2002');
     expect(body.layouts).toEqual([
-      { typeId: 'requirement', label: false, layouter: true, fieldsAtEndAsTable: false, hidden: true, noPageBreak: false, fieldsAtStart: [], fieldsAtEnd: [2], sidebarFields: [] },
-      { typeId: 'task', label: false, layouter: false, fieldsAtEndAsTable: false, hidden: false, noPageBreak: false, fieldsAtStart: [], fieldsAtEnd: [], sidebarFields: [] },
+      { typeId: 'requirement', label: false, layouter: true, fieldsAtEndAsTable: false, hidden: true, noPageBreak: false, fields: ['fieldsAtEnd/initialEstimate', 'fieldsAtEnd/linkedWorkItems'] },
+      { typeId: 'task', label: false, layouter: false, fieldsAtEndAsTable: false, hidden: false, noPageBreak: false, fields: [] },
     ]);
     await expect(page.getByTestId('merge-completed-with-result')).toBeVisible();
   });

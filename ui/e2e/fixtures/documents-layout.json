@@ -54,7 +54,9 @@
       },
       "fieldsAtStart": [
         {
-          "position": 0,
+          "key": "fieldsAtStart/id",
+          "leftPosition": 0,
+          "rightPosition": 0,
           "leftField": {
             "token": "id",
             "fieldId": "id",
@@ -71,12 +73,33 @@
             "linkRoles": null,
             "noStructure": false
           },
-          "status": "SAME"
+          "status": "SAME",
+          "movedGroup": null,
+          "modified": false
+        },
+        {
+          "key": "fieldsAtStart/priority",
+          "leftPosition": 1,
+          "rightPosition": 3,
+          "leftField": {
+            "token": "priority",
+            "fieldId": "priority",
+            "name": "Priority",
+            "renderType": null,
+            "linkRoles": null,
+            "noStructure": false
+          },
+          "rightField": null,
+          "status": "MOVED",
+          "movedGroup": "fieldsAtEnd",
+          "modified": false
         }
       ],
       "fieldsAtEnd": [
         {
-          "position": 0,
+          "key": "fieldsAtEnd/severity",
+          "leftPosition": 0,
+          "rightPosition": 0,
           "leftField": {
             "token": "severity",
             "fieldId": "severity",
@@ -93,10 +116,31 @@
             "linkRoles": null,
             "noStructure": false
           },
-          "status": "SAME"
+          "status": "SAME",
+          "movedGroup": null,
+          "modified": false
         },
         {
-          "position": 1,
+          "key": "fieldsAtEnd/initialEstimate",
+          "leftPosition": 3,
+          "rightPosition": 1,
+          "leftField": null,
+          "rightField": {
+            "token": "initialEstimate",
+            "fieldId": "initialEstimate",
+            "name": "Initial Estimate",
+            "renderType": null,
+            "linkRoles": null,
+            "noStructure": false
+          },
+          "status": "MOVED",
+          "movedGroup": null,
+          "modified": false
+        },
+        {
+          "key": "fieldsAtEnd/status",
+          "leftPosition": 1,
+          "rightPosition": 2,
           "leftField": {
             "token": "status as image-text",
             "fieldId": "status",
@@ -113,21 +157,49 @@
             "linkRoles": null,
             "noStructure": false
           },
-          "status": "MODIFIED"
+          "status": "MODIFIED",
+          "movedGroup": null,
+          "modified": true
         },
         {
-          "position": 2,
+          "key": "fieldsAtEnd/linkedWorkItems",
+          "leftPosition": 2,
+          "rightPosition": null,
           "leftField": {
             "token": "linkedWorkItems:{relates_to;depends_on}",
             "fieldId": "linkedWorkItems",
             "name": "Linked Work Items",
             "renderType": null,
-            "linkRoles": [
-              "relates_to",
-              "depends_on"
-            ],
+            "linkRoles": ["relates_to", "depends_on"],
             "noStructure": false
           },
+          "rightField": null,
+          "status": "ADDED",
+          "movedGroup": null,
+          "modified": false
+        },
+        {
+          "key": "fieldsAtEnd/initialEstimate",
+          "leftPosition": 3,
+          "rightPosition": 1,
+          "leftField": {
+            "token": "initialEstimate",
+            "fieldId": "initialEstimate",
+            "name": "Initial Estimate",
+            "renderType": null,
+            "linkRoles": null,
+            "noStructure": false
+          },
+          "rightField": null,
+          "status": "MOVED",
+          "movedGroup": null,
+          "modified": false
+        },
+        {
+          "key": "fieldsAtStart/priority",
+          "leftPosition": 1,
+          "rightPosition": 3,
+          "leftField": null,
           "rightField": {
             "token": "priority",
             "fieldId": "priority",
@@ -136,10 +208,14 @@
             "linkRoles": null,
             "noStructure": false
           },
-          "status": "MODIFIED"
+          "status": "MOVED",
+          "movedGroup": "fieldsAtStart",
+          "modified": false
         },
         {
-          "position": 3,
+          "key": "fieldsAtEnd/dueDate",
+          "leftPosition": null,
+          "rightPosition": 4,
           "leftField": null,
           "rightField": {
             "token": "dueDate",
@@ -149,12 +225,16 @@
             "linkRoles": null,
             "noStructure": false
           },
-          "status": "REMOVED"
+          "status": "REMOVED",
+          "movedGroup": null,
+          "modified": false
         }
       ],
       "sidebarFields": [
         {
-          "position": 0,
+          "key": "sidebarWorkItemFields/assignee",
+          "leftPosition": 0,
+          "rightPosition": null,
           "leftField": {
             "token": "assignee",
             "fieldId": "assignee",
@@ -164,7 +244,9 @@
             "noStructure": false
           },
           "rightField": null,
-          "status": "ADDED"
+          "status": "ADDED",
+          "movedGroup": null,
+          "modified": false
         }
       ]
     },
@@ -200,7 +282,9 @@
       },
       "fieldsAtStart": [
         {
-          "position": 0,
+          "key": "fieldsAtStart/id",
+          "leftPosition": 0,
+          "rightPosition": null,
           "leftField": {
             "token": "id",
             "fieldId": "id",
@@ -210,7 +294,9 @@
             "noStructure": false
           },
           "rightField": null,
-          "status": "ADDED"
+          "status": "ADDED",
+          "movedGroup": null,
+          "modified": false
         }
       ],
       "fieldsAtEnd": [],
@@ -284,7 +370,9 @@
       "fieldsAtEnd": [],
       "sidebarFields": [
         {
-          "position": 0,
+          "key": "sidebarWorkItemFields/status",
+          "leftPosition": null,
+          "rightPosition": 0,
           "leftField": null,
           "rightField": {
             "token": "status",
@@ -294,7 +382,9 @@
             "linkRoles": null,
             "noStructure": false
           },
-          "status": "REMOVED"
+          "status": "REMOVED",
+          "movedGroup": null,
+          "modified": false
         }
       ]
     }

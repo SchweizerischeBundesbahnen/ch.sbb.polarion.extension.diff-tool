@@ -20,6 +20,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -82,7 +83,7 @@ class DocumentLayoutDiffServiceTest {
     }
 
     @Test
-    void testFieldsAreMatchedByPosition() {
+    void testFieldsAreMatchedByField() {
         IModule.IRenderingLayoutStruct left = layout(leftModule, "requirement", "paragraph");
         withProperties(left, "fieldsAtEnd", "severity,status,priority,linkedWorkItems");
         IModule.IRenderingLayoutStruct right = layout(rightModule, "requirement", "paragraph");
@@ -90,13 +91,37 @@ class DocumentLayoutDiffServiceTest {
 
         List<LayoutFieldPair> fields = service.diffLayouts(leftModule, rightModule).get(0).getFieldsAtEnd();
 
-        assertEquals(List.of(LayoutDiffStatus.SAME, LayoutDiffStatus.MODIFIED, LayoutDiffStatus.MODIFIED, LayoutDiffStatus.SAME,
+        assertEquals(List.of(LayoutDiffStatus.SAME, LayoutDiffStatus.ADDED, LayoutDiffStatus.REMOVED, LayoutDiffStatus.MODIFIED, LayoutDiffStatus.SAME,
                 LayoutDiffStatus.REMOVED, LayoutDiffStatus.REMOVED), fields.stream().map(LayoutFieldPair::getStatus).toList());
-        assertEquals(List.of(0, 1, 2, 3, 4, 5), fields.stream().map(LayoutFieldPair::getPosition).toList());
-        assertNull(fields.get(4).getLeftField());
-        assertEquals("dueDate", fields.get(4).getRightField().getFieldId());
-        assertEquals("priority as image", fields.get(2).getRightField().getToken());
-        assertEquals("image", fields.get(2).getRightField().getRenderType());
+        assertEquals(Arrays.asList(0, 1, null, 2, 3, null, null), fields.stream().map(LayoutFieldPair::getLeftPosition).toList());
+        assertEquals(Arrays.asList(0, null, 1, 2, 3, 4, 5), fields.stream().map(LayoutFieldPair::getRightPosition).toList());
+        assertEquals("fieldsAtEnd/status", fields.get(1).getKey());
+        assertNull(fields.get(1).getRightField());
+        assertEquals("title", fields.get(2).getRightField().getFieldId());
+        assertEquals("priority as image", fields.get(3).getRightField().getToken());
+        assertEquals("image", fields.get(3).getRightField().getRenderType());
+        assertTrue(fields.get(3).isModified());
+    }
+
+    @Test
+    void testFieldMovedFromTheStartToTheEnd() {
+        IModule.IRenderingLayoutStruct left = layout(leftModule, "requirement", "paragraph");
+        withProperties(left, "fieldsAtStart", "id,status", "sidebarWorkItemFields", "assignee");
+        IModule.IRenderingLayoutStruct right = layout(rightModule, "requirement", "paragraph");
+        withProperties(right, "fieldsAtStart", "id,assignee", "fieldsAtEnd", "status");
+
+        LayoutsPair pair = service.diffLayouts(leftModule, rightModule).get(0);
+
+        LayoutFieldPair movedFrom = pair.getFieldsAtStart().get(1);
+        LayoutFieldPair movedTo = pair.getFieldsAtEnd().get(0);
+        assertEquals(LayoutDiffStatus.MOVED, movedFrom.getStatus());
+        assertEquals("fieldsAtEnd", movedFrom.getMovedGroup());
+        assertEquals(LayoutDiffStatus.MOVED, movedTo.getStatus());
+        assertEquals("fieldsAtStart", movedTo.getMovedGroup());
+        assertEquals(movedFrom.getKey(), movedTo.getKey());
+        // The sidebar is a list of its own: a field is not moved between it and the others
+        assertEquals(LayoutDiffStatus.REMOVED, pair.getFieldsAtStart().get(2).getStatus());
+        assertEquals(LayoutDiffStatus.ADDED, pair.getSidebarFields().get(0).getStatus());
     }
 
     @Test

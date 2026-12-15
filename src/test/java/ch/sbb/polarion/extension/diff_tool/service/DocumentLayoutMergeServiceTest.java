@@ -260,7 +260,6 @@ class DocumentLayoutMergeServiceTest {
         selection.setFieldsAtEndAsTable(true);
         selection.setHidden(true);
         selection.setNoPageBreak(true);
-        selection.setFieldsAtStart(List.of(0));
         DocumentsLayoutMergeContext context = mergeContext();
 
         service.mergeLayouts(sourceModule, targetModule, List.of(selection), context);
@@ -286,20 +285,66 @@ class DocumentLayoutMergeServiceTest {
     }
 
     @Test
-    void testMergeRebuildsAFieldListByPosition() {
+    void testMergeAppliesOnlyTheSelectedDifferences() {
         IModule.IRenderingLayoutStruct sourceLayout = layout(sourceModule, "requirement", "Requirement", "paragraph");
         withProperties(sourceLayout, "fieldsAtEnd", "a,b,c as image");
         IModule.IRenderingLayoutStruct targetLayout = layout(targetModule, "requirement", "Requirement", "paragraph");
         withProperties(targetLayout, "fieldsAtEnd", "a, x,c,d,e");
         LayoutMergeSelection selection = selection("requirement");
-        // 1 is modified (x -> b), 3 is removed (d), 2 (c -> c as image) and 4 (e) are not selected
-        selection.setFieldsAtEnd(List.of(1, 3));
+        // b is added and d removed; x and e (removed) and c (modified) are not selected
+        selection.setFields(List.of("fieldsAtEnd/b", "fieldsAtEnd/d"));
         DocumentsLayoutMergeContext context = mergeContext();
 
         service.mergeLayouts(sourceModule, targetModule, List.of(selection), context);
 
-        verify(targetLayout).setProperty("fieldsAtEnd", "a,b,c,e");
-        assertEquals(List.of("'fieldsAtEnd' set to 'a,b,c,e'"), descriptions(context.getMergeReport().getModified()));
+        verify(targetLayout).setProperty("fieldsAtEnd", "a,b,x,c,e");
+        assertEquals(List.of("'fieldsAtEnd' set to 'a,b,x,c,e'"), descriptions(context.getMergeReport().getModified()));
+    }
+
+    @Test
+    void testMergeAddsAFieldWithoutTouchingTheOthers() {
+        IModule.IRenderingLayoutStruct sourceLayout = layout(sourceModule, "requirement", "Requirement", "paragraph");
+        withProperties(sourceLayout, "fieldsAtEnd", "status,severity,linkedWorkItems,initialEstimate");
+        IModule.IRenderingLayoutStruct targetLayout = layout(targetModule, "requirement", "Requirement", "paragraph");
+        withProperties(targetLayout, "fieldsAtEnd", "status,linkedWorkItems,initialEstimate,plannedIn");
+        LayoutMergeSelection selection = selection("requirement");
+        selection.setFields(List.of("fieldsAtEnd/severity"));
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection), mergeContext());
+
+        verify(targetLayout).setProperty("fieldsAtEnd", "status,severity,linkedWorkItems,initialEstimate,plannedIn");
+    }
+
+    @Test
+    void testMergeMovesAField() {
+        IModule.IRenderingLayoutStruct sourceLayout = layout(sourceModule, "requirement", "Requirement", "paragraph");
+        withProperties(sourceLayout, "fieldsAtEnd", "status,severity as text,linkedWorkItems,initialEstimate");
+        IModule.IRenderingLayoutStruct targetLayout = layout(targetModule, "requirement", "Requirement", "paragraph");
+        withProperties(targetLayout, "fieldsAtEnd", "status,linkedWorkItems,initialEstimate,severity");
+        LayoutMergeSelection selection = selection("requirement");
+        selection.setFields(List.of("fieldsAtEnd/severity"));
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection), mergeContext());
+
+        // The field is moved and takes the render style of the source along
+        verify(targetLayout).setProperty("fieldsAtEnd", "status,severity as text,linkedWorkItems,initialEstimate");
+    }
+
+    @Test
+    void testMergeMovesAFieldFromTheStartToTheEnd() {
+        IModule.IRenderingLayoutStruct sourceLayout = layout(sourceModule, "requirement", "Requirement", "paragraph");
+        withProperties(sourceLayout, "fieldsAtEnd", "severity,status");
+        IModule.IRenderingLayoutStruct targetLayout = layout(targetModule, "requirement", "Requirement", "paragraph");
+        withProperties(targetLayout, "fieldsAtStart", "id,status", "fieldsAtEnd", "severity");
+        LayoutMergeSelection selection = selection("requirement");
+        selection.setFields(List.of("fieldsAtEnd/status"));
+        DocumentsLayoutMergeContext context = mergeContext();
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection), context);
+
+        verify(targetLayout).setProperty("fieldsAtStart", "id");
+        verify(targetLayout).setProperty("fieldsAtEnd", "severity,status");
+        assertEquals(2, context.getMergeReport().getModified().size());
     }
 
     @Test
@@ -309,7 +354,7 @@ class DocumentLayoutMergeServiceTest {
         IModule.IRenderingLayoutStruct targetLayout = layout(targetModule, "requirement", "Requirement", "paragraph");
         withProperties(targetLayout, "sidebarWorkItemFields", "status");
         LayoutMergeSelection selection = selection("requirement");
-        selection.setSidebarFields(List.of(2));
+        selection.setFields(List.of("sidebarWorkItemFields/linkedWorkItems"));
         DocumentsLayoutMergeContext context = mergeContext();
 
         service.mergeLayouts(sourceModule, targetModule, List.of(selection), context);
@@ -323,7 +368,7 @@ class DocumentLayoutMergeServiceTest {
         IModule.IRenderingLayoutStruct targetLayout = layout(targetModule, "requirement", "Requirement", "paragraph");
         withProperties(targetLayout, "fieldsAtStart", "id");
         LayoutMergeSelection selection = selection("requirement");
-        selection.setFieldsAtStart(List.of(0));
+        selection.setFields(List.of("fieldsAtStart/id"));
         DocumentsLayoutMergeContext context = mergeContext();
 
         service.mergeLayouts(sourceModule, targetModule, List.of(selection), context);
@@ -332,18 +377,20 @@ class DocumentLayoutMergeServiceTest {
     }
 
     @Test
-    void testMergeWarnsAboutPositionsWithoutEntry() {
+    void testMergeWarnsAboutKeysWhichNameNoDifference() {
         IModule.IRenderingLayoutStruct sourceLayout = layout(sourceModule, "requirement", "Requirement", "paragraph");
         withProperties(sourceLayout, "fieldsAtStart", "id");
         IModule.IRenderingLayoutStruct targetLayout = layout(targetModule, "requirement", "Requirement", "paragraph");
         withProperties(targetLayout, "fieldsAtStart", "id");
         LayoutMergeSelection selection = selection("requirement");
-        selection.setFieldsAtStart(List.of(-1, 5));
+        // id is in both lists, unknown in none
+        selection.setFields(List.of("fieldsAtStart/id", "fieldsAtStart/unknown"));
         DocumentsLayoutMergeContext context = mergeContext();
 
         service.mergeLayouts(sourceModule, targetModule, List.of(selection), context);
 
-        assertEquals(2, context.getMergeReport().getWarnings().size());
+        assertEquals(List.of("'fieldsAtStart/id' is no difference of the layouts", "'fieldsAtStart/unknown' is no difference of the layouts"),
+                descriptions(context.getMergeReport().getWarnings()));
         verify(targetLayout, never()).setProperty(anyString(), any());
     }
 
@@ -354,7 +401,7 @@ class DocumentLayoutMergeServiceTest {
         layout(targetModule, "requirement", "Requirement", "paragraph");
         mockLinkRoles(targetModule, "relates_to");
         LayoutMergeSelection selection = selection("requirement");
-        selection.setFieldsAtEnd(List.of(0));
+        selection.setFields(List.of("fieldsAtEnd/linkedWorkItems"));
         DocumentsLayoutMergeContext context = mergeContext();
 
         service.mergeLayouts(sourceModule, targetModule, List.of(selection), context);

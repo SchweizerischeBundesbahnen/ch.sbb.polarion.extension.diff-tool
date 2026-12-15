@@ -1,5 +1,6 @@
 package ch.sbb.polarion.extension.diff_tool.rest.model.diff;
 
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -35,15 +36,8 @@ public class LayoutMergeSelection {
     @Schema(description = "Indicates that 'noPageBreak' is to be merged")
     private boolean noPageBreak;
 
-    @Schema(description = "Positions in 'fieldsAtStart' to be merged, as the diff returned them")
+    @ArraySchema(arraySchema = @Schema(description = "Keys of the field differences to be merged, as the diff returned them, e.g. 'fieldsAtEnd/status'"),
+            schema = @Schema(implementation = String.class))
     @Builder.Default
-    private List<Integer> fieldsAtStart = new ArrayList<>();
-
-    @Schema(description = "Positions in 'fieldsAtEnd' to be merged, as the diff returned them")
-    @Builder.Default
-    private List<Integer> fieldsAtEnd = new ArrayList<>();
-
-    @Schema(description = "Positions in 'sidebarWorkItemFields' to be merged, as the diff returned them")
-    @Builder.Default
-    private List<Integer> sidebarFields = new ArrayList<>();
+    private List<String> fields = new ArrayList<>();
 }
