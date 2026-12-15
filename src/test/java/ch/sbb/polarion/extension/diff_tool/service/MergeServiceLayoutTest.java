@@ -130,13 +130,14 @@ class MergeServiceLayoutTest {
     }
 
     @Test
-    void testSourceWithoutKnownRevisionIsNotChecked() {
+    void testSourceWithoutRevisionIsRefused() {
         left.setModuleXmlRevision(null);
-        when(sourceModule.getLastRevision()).thenReturn("11");
 
-        mergeService.mergeDocumentsLayout(params(MergeDirection.LEFT_TO_RIGHT));
+        MergeResult result = mergeService.mergeDocumentsLayout(params(MergeDirection.LEFT_TO_RIGHT));
 
-        verify(documentLayoutMergeService).mergeLayouts(eq(sourceModule), eq(targetModule), eq(layouts), any());
+        assertFalse(result.isSuccess());
+        assertTrue(result.isSourceModuleHasStructuralChanges());
+        verify(documentLayoutMergeService, never()).mergeLayouts(any(), any(), any(), any());
     }
 
     @Test

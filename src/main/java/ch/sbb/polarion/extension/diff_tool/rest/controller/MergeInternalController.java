@@ -196,6 +196,10 @@ public class MergeInternalController {
                 || mergeParams.getLayouts() == null || mergeParams.getLayouts().isEmpty()) {
             throw new BadRequestException("Parameters 'leftDocument', 'rightDocument', 'mergeDirection' and 'layouts' should be provided");
         }
+        // The selection names field list entries by their position in the diff: only both revisions tell whether it still applies
+        if (StringUtils.isBlank(mergeParams.getLeftDocument().getModuleXmlRevision()) || StringUtils.isBlank(mergeParams.getRightDocument().getModuleXmlRevision())) {
+            throw new BadRequestException("Parameter 'moduleXmlRevision' should be provided for both 'leftDocument' and 'rightDocument'");
+        }
         return mergeService.mergeDocumentsLayout(mergeParams);
     }
 

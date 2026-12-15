@@ -107,11 +107,19 @@ class MergeInternalControllerTest {
         DocumentsLayoutMergeParams withoutLayouts = layoutParams();
         withoutLayouts.setLayouts(List.of());
         assertThrows(BadRequestException.class, () -> controller.mergeDocumentsLayout(withoutLayouts));
+
+        DocumentsLayoutMergeParams withoutSourceRevision = layoutParams();
+        withoutSourceRevision.getLeftDocument().setModuleXmlRevision(null);
+        assertThrows(BadRequestException.class, () -> controller.mergeDocumentsLayout(withoutSourceRevision));
+
+        DocumentsLayoutMergeParams withBlankTargetRevision = layoutParams();
+        withBlankTargetRevision.getRightDocument().setModuleXmlRevision(" ");
+        assertThrows(BadRequestException.class, () -> controller.mergeDocumentsLayout(withBlankTargetRevision));
     }
 
     private static DocumentsLayoutMergeParams layoutParams() {
-        DocumentIdentifier left = DocumentIdentifier.builder().projectId("p1").spaceId("s").name("source").build();
-        DocumentIdentifier right = DocumentIdentifier.builder().projectId("p2").spaceId("s").name("target").build();
+        DocumentIdentifier left = DocumentIdentifier.builder().projectId("p1").spaceId("s").name("source").moduleXmlRevision("10").build();
+        DocumentIdentifier right = DocumentIdentifier.builder().projectId("p2").spaceId("s").name("target").moduleXmlRevision("20").build();
         LayoutMergeSelection selection = LayoutMergeSelection.builder().typeId("requirement").layouter(true).build();
         return DocumentsLayoutMergeParams.builder().leftDocument(left).rightDocument(right)
                 .mergeDirection(MergeDirection.LEFT_TO_RIGHT).layouts(List.of(selection)).build();

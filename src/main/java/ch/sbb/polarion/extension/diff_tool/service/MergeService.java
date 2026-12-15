@@ -225,8 +225,8 @@ public class MergeService {
         if (!Objects.equals(context.getTargetDocumentIdentifier().getModuleXmlRevision(), targetModule.getLastRevision())) {
             return MergeResult.builder().success(false).targetModuleHasStructuralChanges(true).build();
         }
-        String sourceModuleXmlRevision = context.getSourceDocumentIdentifier().getModuleXmlRevision();
-        if (sourceModuleXmlRevision != null && !sourceModuleXmlRevision.equals(sourceModule.getLastRevision())) {
+        // A source without a revision cannot be checked, so it counts as changed
+        if (!Objects.equals(context.getSourceDocumentIdentifier().getModuleXmlRevision(), sourceModule.getLastRevision())) {
             return MergeResult.builder().success(false).sourceModuleHasStructuralChanges(true).build();
         }
         if (!polarionService.userAuthorizedForMerge(targetModule.getProjectId())) {
