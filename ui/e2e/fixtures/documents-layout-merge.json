@@ -1,0 +1,26 @@
+{
+  "success": true,
+  "targetModuleHasStructuralChanges": false,
+  "sourceModuleHasStructuralChanges": false,
+  "mergeNotAuthorized": false,
+  "mergeReport": {
+    "created": [],
+    "copied": [],
+    "deleted": [],
+    "modified": [
+      {
+        "operationResultType": "MODIFIED",
+        "fieldId": "requirement",
+        "description": "layouter set to 'paragraph'"
+      }
+    ],
+    "moved": [],
+    "moveFailed": [],
+    "conflicted": [],
+    "prohibited": [],
+    "creationFailed": [],
+    "detached": [],
+    "warnings": [],
+    "logs": "MODIFIED 'requirement': layouter set to 'paragraph'"
+  }
+}

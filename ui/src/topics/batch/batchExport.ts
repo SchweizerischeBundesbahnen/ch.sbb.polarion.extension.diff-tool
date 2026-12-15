@@ -25,7 +25,7 @@ export interface DocumentPair {
   targetRevision: string;
 }
 
-export type CompareAs = 'Workitems' | 'Fields' | 'Content';
+export type CompareAs = 'Workitems' | 'Fields' | 'Content' | 'Layout';
 export type DiffView = 'side-by-side' | 'unified';
 
 /** What applies to every pair of the batch. */
@@ -33,7 +33,10 @@ export type DiffView = 'side-by-side' | 'unified';
  * Whether a comparison pairs the work items of the two documents, which takes a link role unless both sides are
  * the same document. The content comparison does too: the text between work items is anchored to them.
  */
-export const needsLinkRole = (compareAs: CompareAs): boolean => compareAs !== 'Fields';
+export const needsLinkRole = (compareAs: CompareAs): boolean => compareAs === 'Workitems' || compareAs === 'Content';
+
+/** Whether a comparison reads the diff configuration. The layout comparison compares no work item fields. */
+export const needsConfiguration = (compareAs: CompareAs): boolean => compareAs !== 'Layout';
 
 export interface BatchSettings {
   linkRole: string;

@@ -2,6 +2,7 @@ package ch.sbb.polarion.extension.diff_tool.settings;
 
 import ch.sbb.polarion.extension.diff_tool.rest.model.queue.Feature;
 import ch.sbb.polarion.extension.diff_tool.rest.model.settings.ExecutionQueueModel;
+import ch.sbb.polarion.extension.diff_tool.service.queue.ExecutionQueueService;
 import ch.sbb.polarion.extension.diff_tool.util.OSUtils;
 import ch.sbb.polarion.extension.generic.context.CurrentContextConfig;
 import ch.sbb.polarion.extension.generic.context.CurrentContextExtension;
@@ -90,9 +91,9 @@ class ExecutionQueueSettingsTest {
 
             Map<Integer, Integer> threads = model.getThreads();
             assertNotNull(threads);
-            assertEquals(Feature.workerFeatures().size(), threads.size());
+            assertEquals(ExecutionQueueService.WORKERS_COUNT, threads.size());
 
-            for (int i = 1; i <= Feature.workerFeatures().size(); i++) {
+            for (int i = 1; i <= ExecutionQueueService.WORKERS_COUNT; i++) {
                 assertTrue(threads.containsKey(i));
                 assertEquals(1, threads.get(i));
             }

@@ -5,6 +5,9 @@ import ch.sbb.polarion.extension.diff_tool.rest.model.DocumentIdentifier;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.ChapterInsertMode;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.ChapterMergeMode;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.ChapterMergeParams;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsLayoutMergeParams;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.LayoutMergeSelection;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.MergeDirection;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.MergeResult;
 import ch.sbb.polarion.extension.diff_tool.service.PolarionService;
 import ch.sbb.polarion.extension.diff_tool.service.job.ChapterMergeJobsService;
@@ -23,6 +26,7 @@ import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.net.URI;
+import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
@@ -86,6 +90,31 @@ class MergeInternalControllerTest {
 
         assertEquals(Response.Status.ACCEPTED.getStatusCode(), response.getStatus());
         assertEquals(URI.create(JOBS_PATH + "/jobs/" + JOB_ID), response.getLocation());
+    }
+
+    @Test
+    void testALayoutMergeWithoutItsMandatoryParametersIsRefused() {
+        assertThrows(BadRequestException.class, () -> controller.mergeDocumentsLayout(null));
+
+        DocumentsLayoutMergeParams withoutTargetDocument = layoutParams();
+        withoutTargetDocument.setRightDocument(null);
+        assertThrows(BadRequestException.class, () -> controller.mergeDocumentsLayout(withoutTargetDocument));
+
+        DocumentsLayoutMergeParams withoutDirection = layoutParams();
+        withoutDirection.setMergeDirection(null);
+        assertThrows(BadRequestException.class, () -> controller.mergeDocumentsLayout(withoutDirection));
+
+        DocumentsLayoutMergeParams withoutLayouts = layoutParams();
+        withoutLayouts.setLayouts(List.of());
+        assertThrows(BadRequestException.class, () -> controller.mergeDocumentsLayout(withoutLayouts));
+    }
+
+    private static DocumentsLayoutMergeParams layoutParams() {
+        DocumentIdentifier left = DocumentIdentifier.builder().projectId("p1").spaceId("s").name("source").build();
+        DocumentIdentifier right = DocumentIdentifier.builder().projectId("p2").spaceId("s").name("target").build();
+        LayoutMergeSelection selection = LayoutMergeSelection.builder().typeId("requirement").layouter(true).build();
+        return DocumentsLayoutMergeParams.builder().leftDocument(left).rightDocument(right)
+                .mergeDirection(MergeDirection.LEFT_TO_RIGHT).layouts(List.of(selection)).build();
     }
 
     @Test

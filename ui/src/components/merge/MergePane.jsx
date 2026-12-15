@@ -53,7 +53,8 @@ export default function MergePane({rightContext, diff_type, mergingContext, merg
   const confirmMerge = () => {
     if (!mergingContext.documentContentDiffing) {
       const pairsToMerge = mergingContext.getSelectedValues();
-      setStructuralChanges(containsStructuralChanges(pairsToMerge));
+      // A layout difference changes how work items are shown, never the structure of the document
+      setStructuralChanges(diff_type !== DiffTypes.DOCUMENTS_LAYOUT_DIFF && containsStructuralChanges(pairsToMerge));
       // Only these diffs merge work items with a link role, so only they can create linked work items.
       const linksCreatedWorkItems = diff_type === DiffTypes.DOCUMENTS_DIFF || diff_type === DiffTypes.WORK_ITEMS_DIFF;
       setCreatedWorkItemsCount(linksCreatedWorkItems ? pairsToMerge.filter(createsWorkItem).length : 0);

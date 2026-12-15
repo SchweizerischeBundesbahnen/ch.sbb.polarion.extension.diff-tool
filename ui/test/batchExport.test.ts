@@ -3,6 +3,8 @@ import { DEFAULT_EXPORT_OPTIONS } from '../src/topics/batch/ExportOptionsPanel';
 import {
   documentLabel,
   isSameDocument,
+  needsConfiguration,
+  needsLinkRole,
   pdfFileName,
   uniqueFileNames,
   viewerUrl,
@@ -51,6 +53,28 @@ describe('viewerUrl', () => {
     expect(params.get('targetRevision')).toBe('987');
     expect(params.get('compareAs')).toBe('Fields');
     expect(params.get('diffView')).toBe('unified');
+  });
+});
+
+describe('the options a comparison needs', () => {
+  it('needs a link role to pair work items, for the work items and the content between them only', () => {
+    expect(needsLinkRole('Workitems')).toBe(true);
+    expect(needsLinkRole('Content')).toBe(true);
+    expect(needsLinkRole('Fields')).toBe(false);
+    expect(needsLinkRole('Layout')).toBe(false);
+  });
+
+  it('needs a diff configuration, except for the layouts', () => {
+    expect(needsConfiguration('Workitems')).toBe(true);
+    expect(needsConfiguration('Content')).toBe(true);
+    expect(needsConfiguration('Fields')).toBe(true);
+    expect(needsConfiguration('Layout')).toBe(false);
+  });
+
+  it('opens the viewer in Layout mode', () => {
+    const params = new URLSearchParams(viewerUrl(PAIR, { ...SETTINGS, compareAs: 'Layout' }).split('?')[1]);
+
+    expect(params.get('compareAs')).toBe('Layout');
   });
 });
 

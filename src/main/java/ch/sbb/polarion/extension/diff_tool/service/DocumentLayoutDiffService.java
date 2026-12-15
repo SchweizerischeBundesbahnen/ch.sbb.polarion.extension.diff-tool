@@ -1,0 +1,206 @@
+package ch.sbb.polarion.extension.diff_tool.service;
+
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.LayoutDiffStatus;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.LayoutField;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.LayoutFieldPair;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.LayoutValuePair;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.LayoutsPair;
+import com.polarion.alm.tracker.model.IModule;
+import com.polarion.alm.tracker.model.ITrackerProject;
+import com.polarion.alm.tracker.model.ITypeOpt;
+import com.polarion.alm.tracker.model.IWorkItem;
+import com.polarion.platform.persistence.model.IStructure;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.VisibleForTesting;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * Compares the work item layouts of two documents (Document > Work Item Presentation).
+ * <p>
+ * Layouts are paired by work item type. Inside a pair, the entries of each field list are matched by position, since
+ * the order of fields is part of the layout. The left document is the source and the right one the target.
+ */
+public class DocumentLayoutDiffService {
+
+    public static final String FIELDS_AT_START = "fieldsAtStart";
+    public static final String FIELDS_AT_END = "fieldsAtEnd";
+    public static final String SIDEBAR_WORK_ITEM_FIELDS = "sidebarWorkItemFields";
+    public static final String FIELDS_AT_END_AS_TABLE = "fieldsAtEndAsTable";
+    public static final String HIDDEN = "hidden";
+    public static final String NO_PAGE_BREAK = "noPageBreak";
+
+    private final PolarionService polarionService;
+
+    public DocumentLayoutDiffService(@NotNull PolarionService polarionService) {
+        this.polarionService = polarionService;
+    }
+
+    /**
+     * @return the pairs in the order of the left document, followed by the types only the right document has a layout for
+     */
+    public @NotNull List<LayoutsPair> diffLayouts(@NotNull IModule leftModule, @NotNull IModule rightModule) {
+        Map<String, IModule.IRenderingLayoutStruct> leftLayouts = layoutsByType(leftModule);
+        Map<String, IModule.IRenderingLayoutStruct> rightLayouts = layoutsByType(rightModule);
+
+        List<LayoutsPair> pairs = new ArrayList<>();
+        leftLayouts.forEach((typeId, leftLayout) -> pairs.add(diffLayout(typeId, leftModule, leftLayout, rightModule, rightLayouts.get(typeId))));
+        rightLayouts.forEach((typeId, rightLayout) -> {
+            if (!leftLayouts.containsKey(typeId)) {
+                pairs.add(diffLayout(typeId, leftModule, null, rightModule, rightLayout));
+            }
+        });
+        return pairs;
+    }
+
+    /**
+     * A layout without a type applies to no work item, and Polarion uses the first layout of a type, so a later one is ignored too.
+     */
+    @VisibleForTesting
+    @NotNull
+    Map<String, IModule.IRenderingLayoutStruct> layoutsByType(@NotNull IModule module) {
+        Map<String, IModule.IRenderingLayoutStruct> layouts = new LinkedHashMap<>();
+        List<IModule.IRenderingLayoutStruct> renderingLayouts = module.getRenderingLayouts();
+        if (renderingLayouts != null) {
+            for (IModule.IRenderingLayoutStruct layout : renderingLayouts) {
+                String typeId = layout.getType();
+                if (typeId != null && !typeId.isBlank()) {
+                    layouts.putIfAbsent(typeId, layout);
+                }
+            }
+        }
+        return layouts;
+    }
+
+    @VisibleForTesting
+    @NotNull
+    LayoutsPair diffLayout(@NotNull String typeId, @NotNull IModule leftModule, @Nullable IModule.IRenderingLayoutStruct leftLayout,
+                           @NotNull IModule rightModule, @Nullable IModule.IRenderingLayoutStruct rightLayout) {
+        Map<String, String> leftProperties = leftLayout == null ? Map.of() : propertyValues(leftLayout);
+        Map<String, String> rightProperties = rightLayout == null ? Map.of() : propertyValues(rightLayout);
+        Map<String, String> leftNames = leftLayout == null ? Map.of() : fieldNames(leftModule, typeId);
+        Map<String, String> rightNames = rightLayout == null ? Map.of() : fieldNames(rightModule, typeId);
+
+        return LayoutsPair.builder()
+                .typeId(typeId)
+                .typeName(typeName(typeId, leftLayout != null ? leftModule : rightModule))
+                .leftPresent(leftLayout != null)
+                .rightPresent(rightLayout != null)
+                .label(valuePair(leftLayout == null ? null : Objects.toString(leftLayout.getLabel(), ""),
+                        rightLayout == null ? null : Objects.toString(rightLayout.getLabel(), "")))
+                .layouter(valuePair(leftLayout == null ? null : Objects.toString(leftLayout.getLayouter(), ""),
+                        rightLayout == null ? null : Objects.toString(rightLayout.getLayouter(), "")))
+                .fieldsAtEndAsTable(flagPair(FIELDS_AT_END_AS_TABLE, leftLayout == null ? null : leftProperties, rightLayout == null ? null : rightProperties))
+                .hidden(flagPair(HIDDEN, leftLayout == null ? null : leftProperties, rightLayout == null ? null : rightProperties))
+                .noPageBreak(flagPair(NO_PAGE_BREAK, leftLayout == null ? null : leftProperties, rightLayout == null ? null : rightProperties))
+                .fieldsAtStart(diffFields(leftProperties.get(FIELDS_AT_START), leftNames, rightProperties.get(FIELDS_AT_START), rightNames))
+                .fieldsAtEnd(diffFields(leftProperties.get(FIELDS_AT_END), leftNames, rightProperties.get(FIELDS_AT_END), rightNames))
+                .sidebarFields(diffFields(leftProperties.get(SIDEBAR_WORK_ITEM_FIELDS), leftNames, rightProperties.get(SIDEBAR_WORK_ITEM_FIELDS), rightNames))
+                .build();
+    }
+
+    /**
+     * Matches the entries of two field lists by position.
+     */
+    @VisibleForTesting
+    @NotNull
+    List<LayoutFieldPair> diffFields(@Nullable String leftFields, @NotNull Map<String, String> leftNames,
+                                     @Nullable String rightFields, @NotNull Map<String, String> rightNames) {
+        List<LayoutFieldToken> leftTokens = LayoutFieldToken.parseList(leftFields);
+        List<LayoutFieldToken> rightTokens = LayoutFieldToken.parseList(rightFields);
+        List<LayoutFieldPair> pairs = new ArrayList<>();
+        for (int position = 0; position < Math.max(leftTokens.size(), rightTokens.size()); position++) {
+            LayoutFieldToken left = position < leftTokens.size() ? leftTokens.get(position) : null;
+            LayoutFieldToken right = position < rightTokens.size() ? rightTokens.get(position) : null;
+            pairs.add(LayoutFieldPair.builder()
+                    .position(position)
+                    .leftField(toField(left, leftNames))
+                    .rightField(toField(right, rightNames))
+                    .status(LayoutDiffStatus.of(left, right, left != null && right != null && left.rendersSameAs(right)))
+                    .build());
+        }
+        return pairs;
+    }
+
+    private static @NotNull LayoutValuePair valuePair(@Nullable String left, @Nullable String right) {
+        return LayoutValuePair.builder().left(left).right(right).status(LayoutDiffStatus.of(left, right, Objects.equals(left, right))).build();
+    }
+
+    /**
+     * An on/off property of a layout: 'fieldsAtEndAsTable', 'hidden' or 'noPageBreak'. Polarion often stores the key
+     * without a value: only 'true' turns the option on.
+     *
+     * @return 'true' or 'false'
+     */
+    static @NotNull String flag(@NotNull Map<String, String> properties, @NotNull String key) {
+        return Boolean.toString(Boolean.parseBoolean(Objects.toString(properties.get(key), "").trim()));
+    }
+
+    private static @NotNull LayoutValuePair flagPair(@NotNull String key, @Nullable Map<String, String> leftProperties, @Nullable Map<String, String> rightProperties) {
+        return valuePair(leftProperties == null ? null : flag(leftProperties, key), rightProperties == null ? null : flag(rightProperties, key));
+    }
+
+    private static @Nullable LayoutField toField(@Nullable LayoutFieldToken token, @NotNull Map<String, String> names) {
+        if (token == null) {
+            return null;
+        }
+        return LayoutField.builder()
+                .token(token.token())
+                .fieldId(token.fieldId())
+                .name(names.get(token.fieldId()))
+                .renderType(token.renderType())
+                .linkRoles(token.linkRoles())
+                .noStructure(token.noStructure())
+                .build();
+    }
+
+    /**
+     * @return the properties of a layout by key; a key the layout holds more than once has its last value
+     */
+    static @NotNull Map<String, String> propertyValues(@NotNull IModule.IRenderingLayoutStruct layout) {
+        Map<String, String> values = new HashMap<>();
+        for (IStructure property : DocumentLayoutMergeService.properties(layout)) {
+            Object key = property.getValue(IModule.IRenderingLayoutStruct.KEY_PROPERTIES_KEY);
+            Object value = property.getValue(IModule.IRenderingLayoutStruct.KEY_PROPERTIES_VALUE);
+            if (key != null) {
+                values.put(String.valueOf(key), value == null ? null : String.valueOf(value));
+            }
+        }
+        return values;
+    }
+
+    /**
+     * Names of the fields a work item of this type has in the project of the document. A layout may list a field which
+     * the project does not define (any more): it has no name then.
+     * <p>
+     * The names of the system fields come from {@link PolarionService#getStandardFields()}: the generic field metadata
+     * uses the field ID as the label of a system field, since a prototype cannot give labels.
+     */
+    private @NotNull Map<String, String> fieldNames(@NotNull IModule module, @NotNull String typeId) {
+        Map<String, String> names = new HashMap<>();
+        ITrackerProject project = module.getProject();
+        if (project == null) {
+            return names;
+        }
+        polarionService.getStandardFields().stream()
+                .filter(field -> field.getKey() != null && field.getName() != null)
+                .forEach(field -> names.putIfAbsent(field.getKey(), field.getName()));
+        polarionService.getCustomFields(IWorkItem.PROTO, project.getContextId(), typeId).stream()
+                .filter(field -> field.getId() != null && field.getLabel() != null)
+                .forEach(field -> names.putIfAbsent(field.getId(), field.getLabel()));
+        return names;
+    }
+
+    private @NotNull String typeName(@NotNull String typeId, @NotNull IModule module) {
+        ITrackerProject project = module.getProject();
+        ITypeOpt type = project == null || project.getWorkItemTypeEnum() == null ? null : project.getWorkItemTypeEnum().wrapOption(typeId);
+        String name = type == null || type.isPhantom() ? null : type.getName();
+        return name == null || name.isBlank() ? typeId : name;
+    }
+}

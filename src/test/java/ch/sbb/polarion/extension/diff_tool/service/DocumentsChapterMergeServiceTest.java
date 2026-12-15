@@ -77,7 +77,7 @@ class DocumentsChapterMergeServiceTest {
     @Mock
     private DocumentsContentHandler documentsContentHandler;
     @Mock
-    private DocumentLayoutSyncService documentLayoutSyncService;
+    private DocumentLayoutMergeService documentLayoutMergeService;
     @Mock
     private CommentsCopier commentsCopier;
 
@@ -89,7 +89,7 @@ class DocumentsChapterMergeServiceTest {
 
     @BeforeEach
     void init() {
-        documentsChapterMergeService = new DocumentsChapterMergeService(polarionService, mergeService, documentsContentHandler, documentLayoutSyncService, commentsCopier);
+        documentsChapterMergeService = new DocumentsChapterMergeService(polarionService, mergeService, documentsContentHandler, documentLayoutMergeService, commentsCopier);
 
         trackerProject = mock(ITrackerProject.class);
         when(polarionService.getTrackerProject(anyString())).thenReturn(trackerProject);
@@ -101,8 +101,8 @@ class DocumentsChapterMergeServiceTest {
         when(polarionService.userAuthorizedForMerge(anyString())).thenReturn(true);
         when(polarionService.getStandardFields()).thenReturn(new ArrayList<>());
         when(polarionService.getDeletableFields(any(), any(), any())).thenReturn(new ArrayList<>());
-        when(documentLayoutSyncService.copyMissingLayouts(any(), any(), any()))
-                .thenReturn(new DocumentLayoutSyncService.LayoutSyncResult(List.of(), List.of()));
+        when(documentLayoutMergeService.copyMissingLayouts(any(), any(), any()))
+                .thenReturn(new DocumentLayoutMergeService.LayoutSyncResult(List.of(), List.of()));
         when(commentsCopier.copyComments(any(IWorkItem.class), any(IWorkItem.class))).thenReturn(Map.of());
         when(commentsCopier.copyComments(any(IModule.class), any(IModule.class), any(), any(), any())).thenReturn(Map.of());
     }
@@ -843,8 +843,8 @@ class DocumentsChapterMergeServiceTest {
         addChild(sourceChapter, node(workItem("SOURCE-2", "requirement"), false));
         chapter(targetModule, "3.1", heading("TARGET-1"));
         trackerProjectCreates("TARGET-100", "type");
-        when(documentLayoutSyncService.copyMissingLayouts(sourceModule, targetModule, Set.of("requirement")))
-                .thenReturn(new DocumentLayoutSyncService.LayoutSyncResult(List.of("requirement"), List.of("requirement")));
+        when(documentLayoutMergeService.copyMissingLayouts(sourceModule, targetModule, Set.of("requirement")))
+                .thenReturn(new DocumentLayoutMergeService.LayoutSyncResult(List.of("requirement"), List.of("requirement")));
 
         MergeResult result = inTransaction(() -> documentsChapterMergeService.mergeChapter(params(ChapterMergeMode.COPY, ChapterInsertMode.UNDER)));
 
@@ -863,7 +863,7 @@ class DocumentsChapterMergeServiceTest {
         params.setCopyWorkItemLayouts(false);
         inTransaction(() -> documentsChapterMergeService.mergeChapter(params));
 
-        verify(documentLayoutSyncService, never()).copyMissingLayouts(any(), any(), any());
+        verify(documentLayoutMergeService, never()).copyMissingLayouts(any(), any(), any());
     }
 
 

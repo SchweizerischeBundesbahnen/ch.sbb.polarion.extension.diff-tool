@@ -1,4 +1,5 @@
 import useRemote from "@/services/useRemote";
+import {toMergeSelections} from "@/components/documents/layout/layoutDiff";
 import {responseError} from "@/services/responseError";
 
 // Reports the end of a loading only if no later loading superseded it. The caller still gets the response.
@@ -68,6 +69,37 @@ export default function useDiffService() {
             return handleResponse(response);
           })
           .then(data =>  {
+            ifLatestLoading(loadingContext, loadingId, () => loadingContext.fieldsDiffLoadingFinished());
+            resolve(data);
+          })
+          .catch(error => {
+            ifLatestLoading(loadingContext, loadingId, () => loadingContext.fieldsDiffLoadingFinishedWithError(error && error.message));
+            reject(error);
+          });
+    });
+  };
+
+  // A layout diff loads in one request, as a fields diff does, so it reports its loading the same way
+  const sendDocumentsLayoutDiffRequest = (searchParams, loadingContext) => {
+    const leftDocument = getDocumentFromSearchParams(searchParams, 'source');
+    const rightDocument = getDocumentFromSearchParams(searchParams, 'target');
+
+    const loadingId = loadingContext.fieldsDiffLoadingStarted();
+
+    return new Promise((resolve, reject) => {
+      remote.sendRequest({
+        method: "POST",
+        url: `/diff/documents-layout`,
+        body: JSON.stringify({
+          leftDocument: leftDocument,
+          rightDocument: rightDocument
+        }),
+        contentType: "application/json"
+      })
+          .then(response => {
+            return handleResponse(response);
+          })
+          .then(data => {
             ifLatestLoading(loadingContext, loadingId, () => loadingContext.fieldsDiffLoadingFinished());
             resolve(data);
           })
@@ -309,6 +341,37 @@ export default function useDiffService() {
     });
   };
 
+  // Both revisions go along: the selection names fields by their position in the diff, so neither document may have changed since
+  const sendDocumentsLayoutMergeRequest = (searchParams, mergeDirection, mergingContext, docsData) => {
+    const leftDocument = getDocumentFromSearchParams(searchParams, 'source');
+    const rightDocument = getDocumentFromSearchParams(searchParams, 'target');
+    leftDocument.moduleXmlRevision = docsData.leftDocument.moduleXmlRevision;
+    rightDocument.moduleXmlRevision = docsData.rightDocument.moduleXmlRevision;
+
+    return new Promise((resolve, reject) => {
+      remote.sendRequest({
+        method: "POST",
+        url: `/merge/documents-layout`,
+        body: JSON.stringify({
+          leftDocument: leftDocument,
+          rightDocument: rightDocument,
+          mergeDirection: mergeDirection,
+          layouts: toMergeSelections(mergingContext.getSelectedValues())
+        }),
+        contentType: "application/json"
+      })
+          .then(response => {
+            return handleResponseAndSessionExpire(response, reject);
+          })
+          .then((data) => {
+            resolve(data);
+          })
+          .catch(error => {
+            handleErrorResponse(error, reject);
+          });
+    });
+  };
+
   const sendDocumentsContentMergeRequest = (searchParams, mergeDirection, loadingContext, mergingContext, docsData, preserveComments) => {
     const leftDocument = getDocumentFromSearchParams(searchParams, 'source');
     const rightDocument = getDocumentFromSearchParams(searchParams, 'target');
@@ -471,6 +534,7 @@ export default function useDiffService() {
     sendDocumentsDiffRequest,
     sendDocumentsFieldsDiffRequest,
     sendDocumentsContentDiffRequest,
+    sendDocumentsLayoutDiffRequest,
     sendFindWorkItemsPairsRequest,
     sendCollectionsDiffRequest,
     sendCreateTargetDocumentRequest,
@@ -478,6 +542,7 @@ export default function useDiffService() {
     sendWorkItemsMergeRequest,
     sendDocumentsFieldsMergeRequest,
     sendDocumentsContentMergeRequest,
+    sendDocumentsLayoutMergeRequest,
     diffsExist
   };
 }

@@ -15,6 +15,7 @@ This Polarion extension provides functionality of diffing:
 * fields of 2 documents (either different or the same in different revisions)
 * work items of 2 documents (also either of different documents or of the same in different revisions)
 * inlined content of 2 documents, inserted there not via work items, but directly
+* work item layouts of 2 documents (Work Item Presentation), paired by work item type
 * arbitrary set of work items in one project with their counterpart work items from another project
 
 ...and then to merge selected diffs from left to right document. First 2 options are available either via selecting 2 certain documents

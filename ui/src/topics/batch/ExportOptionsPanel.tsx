@@ -4,7 +4,7 @@ import type { EmbedViewOptions } from '../../embed/exportMode';
 import type { Orientation, PaperSize } from '../../services/pdfExport';
 import { linkRoleOptions } from '../PickerControls';
 import type { LinkRoleOption } from '../types';
-import { needsLinkRole } from './batchExport';
+import { needsConfiguration, needsLinkRole } from './batchExport';
 import type { BatchSettings, CompareAs, DiffView } from './batchExport';
 
 /** The options of a batch which this panel edits: everything but the link role and the configuration. */
@@ -23,11 +23,10 @@ export const DEFAULT_EXPORT_OPTIONS: ExportOptions = {
   },
 };
 
-const COMPARE_AS_OPTIONS: { id: CompareAs; name: string }[] = [
-  { id: 'Workitems', name: 'Work items' },
-  { id: 'Fields', name: 'Document fields' },
-  { id: 'Content', name: 'Content between work items' },
-];
+/** Named as the viewer's control pane names them. */
+const COMPARE_AS_OPTIONS: { id: CompareAs; name: string }[] = (
+  ['Workitems', 'Fields', 'Content', 'Layout'] as CompareAs[]
+).map((compareAs) => ({ id: compareAs, name: compareAs }));
 
 const DIFF_VIEW_OPTIONS: { id: DiffView; name: string }[] = [
   { id: 'side-by-side', name: 'Side by side' },
@@ -124,16 +123,18 @@ export default function ExportOptionsPanel({
               />
             </div>
           ) : null}
-          <div className="option-row">
-            <label htmlFor="batch-config">Configuration</label>
-            <SearchableSelect
-              id="batch-config"
-              value={configuration}
-              onChange={onConfigurationChange}
-              options={configurations.map((setting) => ({ id: setting.name, name: setting.name }))}
-              placeholder="Select Configuration..."
-            />
-          </div>
+          {needsConfiguration(value.compareAs) ? (
+            <div className="option-row">
+              <label htmlFor="batch-config">Configuration</label>
+              <SearchableSelect
+                id="batch-config"
+                value={configuration}
+                onChange={onConfigurationChange}
+                options={configurations.map((setting) => ({ id: setting.name, name: setting.name }))}
+                placeholder="Select Configuration..."
+              />
+            </div>
+          ) : null}
           <div className="option-row">
             <label htmlFor="batch-diff-view">Diff view</label>
             <SearchableSelect

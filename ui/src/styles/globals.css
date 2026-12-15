@@ -997,6 +997,72 @@ a.wi-tag.moved:hover {
   color: #888;
 }
 
+/* The Layout diff (DocumentsLayoutDiff.tsx): one short line per layout value, so the rows are compact. */
+.layout-row {
+  position: relative;
+  background-color: white;
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.layout-row .diff-leaf {
+  padding: 4px 40px;
+}
+
+.layout-row.selected > .diff-viewer,
+.layout-diff.selected .layout-row > .diff-viewer {
+  background-color: #96befa21;
+}
+
+.layout-diff.selected .wi-header {
+  background-color: rgba(150, 190, 250, 0.2);
+}
+
+/* Names a part of a layout: Layout properties, Fields at start, Fields at end, Fields in sidebar. */
+.layout-group-label {
+  padding: 8px 40px 4px;
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
+  background-color: #f3f3f3;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #888;
+}
+
+/* Each work item type is a block of its own: a gap and a strong line above it, and a tinted header. */
+.layout-diff + .layout-diff {
+  margin-top: 16px;
+}
+
+.layout-diff {
+  border-top: 3px solid #4a5568;
+}
+
+.layout-diff > .header.row,
+.layout-diff > .header.row .wi-header {
+  background-color: #eef2f7;
+}
+
+.layout-diff > .header.row .wi-header {
+  padding-top: 0.6rem;
+  padding-bottom: 0.6rem;
+  font-weight: 600;
+}
+
+.layout-diff.selected > .header.row,
+.layout-diff.selected > .header.row .wi-header {
+  background-color: #dce8fa;
+}
+
+.layout-missing {
+  font-size: 0.75em;
+}
+
+.layout-none {
+  padding: 20px 40px;
+  color: #666;
+}
+
 .diff-wrapper.selected > .diff-viewer {
   background-color: #96befa21;
 }

@@ -195,6 +195,33 @@ test.describe('documents batch PDF export topic', () => {
     // An anchor without a counterpart is a difference too
     content.pairedContentAnchors = content.pairedContentAnchors.filter((pair) => pair.leftAnchor && pair.rightAnchor);
     await page.route('**/diff/documents-content', (route) => route.fulfill(json(content)));
-    await exportsNoDifferencesNotice(page, 'Content between work items');
+    await exportsNoDifferencesNotice(page, 'Content');
+  });
+
+  test('exports the layout diffs of the selected documents', async ({ page }) => {
+    await page.route('**/diff/documents-layout', (route) => route.fulfill(json(JSON.parse(fs.readFileSync(path.join(fixturesDir, 'documents-layout.json'), 'utf8')))));
+
+    await page.goto(TOPIC_URL);
+    await expect(page.locator('.target-cell').first()).toContainText('Design / Catalog Design');
+    await pickOption(page, 'batch-compare-as', 'Layout');
+    await expect(page.locator('#batch-config')).toHaveCount(0);
+    await page.locator('.items-table input.select-all').check();
+    await page.locator('#compare-items').click();
+
+    const dialog = page.locator('.batch-export-progress');
+    await expect(dialog.locator('.result')).toHaveText('Export successfully finished', { timeout: 30_000 });
+
+    expect(convertedHtml).toHaveLength(2);
+    for (const html of convertedHtml) {
+      expect(html).toContain('data-testid="layout-requirement"');
+      expect(html).toContain('Title and Description (section)');
+    }
+  });
+
+  test('keeps the "No differences" notice in the PDF of layouts without differences', async ({ page }) => {
+    const layouts = JSON.parse(fs.readFileSync(path.join(fixturesDir, 'documents-layout.json'), 'utf8'));
+    layouts.pairedLayouts = layouts.pairedLayouts.filter((pair) => pair.typeId === 'heading');
+    await page.route('**/diff/documents-layout', (route) => route.fulfill(json(layouts)));
+    await exportsNoDifferencesNotice(page, 'Layout');
   });
 });
