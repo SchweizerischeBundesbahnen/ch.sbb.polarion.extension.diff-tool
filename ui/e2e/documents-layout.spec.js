@@ -49,10 +49,11 @@ test.describe("diffing and merging of documents' layouts", () => {
     await page.goto(LAYOUT_URL);
     await page.waitForSelector('.header .merge-pane', { state: 'visible' });
 
-    await page.getByLabel('Select the content of Requirement (requirement) for merge').check();
+    await page.getByLabel('Select Content of Requirement (requirement) for merge').check();
     await page.getByLabel('Select fields at end position 3 of Requirement (requirement) for merge').check();
     await page.getByLabel('Select the layout of Task (task) for creation in the target').check();
-    await expect(page.getByTestId('selection-count')).toHaveText('3 selected');
+    await page.getByLabel('Select Hidden of Requirement (requirement) for merge').check();
+    await expect(page.getByTestId('selection-count')).toHaveText('4 selected');
 
     await page.getByRole('button', { name: 'Merge into target' }).click();
     await expect(page.getByTestId('merge-confirmation')).toBeVisible();
@@ -66,8 +67,8 @@ test.describe("diffing and merging of documents' layouts", () => {
     expect(body.leftDocument.moduleXmlRevision).toBe('1001');
     expect(body.rightDocument.moduleXmlRevision).toBe('2002');
     expect(body.layouts).toEqual([
-      { typeId: 'requirement', layouter: true, fieldsAtEndAsTable: false, fieldsAtStart: [], fieldsAtEnd: [2], sidebarFields: [] },
-      { typeId: 'task', layouter: false, fieldsAtEndAsTable: false, fieldsAtStart: [], fieldsAtEnd: [], sidebarFields: [] },
+      { typeId: 'requirement', label: false, layouter: true, fieldsAtEndAsTable: false, hidden: true, noPageBreak: false, fieldsAtStart: [], fieldsAtEnd: [2], sidebarFields: [] },
+      { typeId: 'task', label: false, layouter: false, fieldsAtEndAsTable: false, hidden: false, noPageBreak: false, fieldsAtStart: [], fieldsAtEnd: [], sidebarFields: [] },
     ]);
     await expect(page.getByTestId('merge-completed-with-result')).toBeVisible();
   });

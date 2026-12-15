@@ -237,8 +237,9 @@ mvn test -Dtest=DiffServiceTest#testDiffDocuments
 
 **DocumentLayoutDiffService** (src/main/java/ch/sbb/polarion/extension/diff_tool/service/DocumentLayoutDiffService.java):
 - Diffs the work item layouts of two documents for the viewer's "Layout" mode (`POST /diff/documents-layout`)
-- Pairs layouts by work item type. Diffs the layouter, `fieldsAtEndAsTable` and three field lists: `fieldsAtStart`,
-  `fieldsAtEnd`, `sidebarWorkItemFields`
+- Pairs layouts by work item type. Diffs the label, the layouter, three on/off properties (`fieldsAtEndAsTable`,
+  `hidden`, `noPageBreak`) and three field lists: `fieldsAtStart`, `fieldsAtEnd`, `sidebarWorkItemFields`
+- Polarion often stores an on/off property as a key without a value: only `true` turns it on
 - Matches the fields of a list **by position**, not by ID, so a changed field order is a difference
 - A field token is `<fieldId>[:no-structure | :{role1;role2}][ as <renderType>]`, parsed by `LayoutFieldToken`.
   Two tokens are equal if they render the same, so the link roles are compared as a set

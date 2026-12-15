@@ -3222,8 +3222,20 @@
             },
             "type": "array"
           },
+          "hidden": {
+            "description": "Indicates that 'hidden' is to be merged",
+            "type": "boolean"
+          },
+          "label": {
+            "description": "Indicates that the label is to be merged",
+            "type": "boolean"
+          },
           "layouter": {
             "description": "Indicates that the layouter is to be merged",
+            "type": "boolean"
+          },
+          "noPageBreak": {
+            "description": "Indicates that 'noPageBreak' is to be merged",
             "type": "boolean"
           },
           "sidebarFields": {
@@ -3286,12 +3298,21 @@
             },
             "type": "array"
           },
+          "hidden": {
+            "$ref": "#/components/schemas/LayoutValuePair"
+          },
+          "label": {
+            "$ref": "#/components/schemas/LayoutValuePair"
+          },
           "layouter": {
             "$ref": "#/components/schemas/LayoutValuePair"
           },
           "leftPresent": {
             "description": "Indicates that the source (left) document has a layout for this type",
             "type": "boolean"
+          },
+          "noPageBreak": {
+            "$ref": "#/components/schemas/LayoutValuePair"
           },
           "rightPresent": {
             "description": "Indicates that the target (right) document has a layout for this type",

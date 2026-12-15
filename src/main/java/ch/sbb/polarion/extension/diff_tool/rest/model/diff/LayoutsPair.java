@@ -27,11 +27,20 @@ public class LayoutsPair {
     @Schema(description = "Indicates that the target (right) document has a layout for this type")
     private boolean rightPresent;
 
+    @Schema(description = "The label of the layout", implementation = LayoutValuePair.class)
+    private LayoutValuePair label;
+
     @Schema(description = "The layouter, e.g. 'paragraph' or 'section'", implementation = LayoutValuePair.class)
     private LayoutValuePair layouter;
 
     @Schema(description = "Whether the fields at the end are shown as a table ('true' or 'false')", implementation = LayoutValuePair.class)
     private LayoutValuePair fieldsAtEndAsTable;
+
+    @Schema(description = "The 'hidden' option of the layout ('true' or 'false')", implementation = LayoutValuePair.class)
+    private LayoutValuePair hidden;
+
+    @Schema(description = "The 'noPageBreak' option of the layout ('true' or 'false')", implementation = LayoutValuePair.class)
+    private LayoutValuePair noPageBreak;
 
     @Schema(description = "The fields shown at the start, matched by position")
     private List<LayoutFieldPair> fieldsAtStart;

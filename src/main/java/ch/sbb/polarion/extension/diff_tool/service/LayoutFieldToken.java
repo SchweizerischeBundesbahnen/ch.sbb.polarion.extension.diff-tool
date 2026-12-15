@@ -20,6 +20,9 @@ import java.util.Set;
  * shown by {@code linkedWorkItems}.
  * <p>
  * This class only reads entries. A merge writes the entry of the source layout as it is, so nothing has to be serialized.
+ * <p>
+ * The render type {@value #LINKED_WORK_ITEM_IN_DOCUMENT} is read as no render type. The Work Item Presentation dialog
+ * does not offer it, and Polarion applies it to {@code linkedWorkItems} by itself when the fields at the end are a table.
  */
 public record LayoutFieldToken(@NotNull String token, @NotNull String fieldId, @Nullable String renderType,
                                @Nullable Set<String> linkRoles, boolean noStructure) {
@@ -29,6 +32,7 @@ public record LayoutFieldToken(@NotNull String token, @NotNull String fieldId, @
     private static final String AS = " as ";
     private static final String NO_STRUCTURE = ":no-structure";
     private static final String LINK_ROLES_SEPARATOR = ";";
+    static final String LINKED_WORK_ITEM_IN_DOCUMENT = "linked-workitem-in-document";
 
     /**
      * @return the entries of a field list in their order, empty entries skipped
@@ -62,7 +66,7 @@ public record LayoutFieldToken(@NotNull String token, @NotNull String fieldId, @
         if (asIndex >= 0) {
             head = token.substring(0, asIndex);
             String type = token.substring(asIndex + AS.length()).trim().toLowerCase(Locale.ROOT);
-            renderType = type.isEmpty() ? null : type;
+            renderType = type.isEmpty() || LINKED_WORK_ITEM_IN_DOCUMENT.equals(type) ? null : type;
         }
 
         Set<String> linkRoles = null;

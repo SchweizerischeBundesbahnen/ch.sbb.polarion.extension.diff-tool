@@ -32,33 +32,41 @@ export interface LayoutsPair {
   typeName: string;
   leftPresent: boolean;
   rightPresent: boolean;
+  label: LayoutValuePair;
   layouter: LayoutValuePair;
   fieldsAtEndAsTable: LayoutValuePair;
+  hidden: LayoutValuePair;
+  noPageBreak: LayoutValuePair;
   fieldsAtStart: LayoutFieldPair[];
   fieldsAtEnd: LayoutFieldPair[];
   sidebarFields: LayoutFieldPair[];
 }
+
+export type LayoutProperty = 'label' | 'layouter' | 'fieldsAtEndAsTable' | 'hidden' | 'noPageBreak';
 
 export type FieldGroup = 'fieldsAtStart' | 'fieldsAtEnd' | 'sidebarFields';
 
 export const FIELD_GROUPS: { key: FieldGroup; label: string }[] = [
   { key: 'fieldsAtStart', label: 'Fields at start' },
   { key: 'fieldsAtEnd', label: 'Fields at end' },
-  { key: 'sidebarFields', label: 'Sidebar' },
+  { key: 'sidebarFields', label: 'Fields in sidebar' },
 ];
 
 /** What one checkbox of the view selects. A whole layout is selected when only one document has it. */
 export interface LayoutSelection {
   typeId: string;
-  kind: 'layout' | 'layouter' | 'fieldsAtEndAsTable' | FieldGroup;
+  kind: 'layout' | LayoutProperty | FieldGroup;
   position?: number;
 }
 
 /** One entry of POST /merge/documents-layout. */
 export interface LayoutMergeSelection {
   typeId: string;
+  label: boolean;
   layouter: boolean;
   fieldsAtEndAsTable: boolean;
+  hidden: boolean;
+  noPageBreak: boolean;
   fieldsAtStart: number[];
   fieldsAtEnd: number[];
   sidebarFields: number[];
@@ -82,7 +90,6 @@ const RENDER_TYPE_LABELS: Record<string, string> = {
   'short-text': 'Short Text',
   'image-short-text': 'Icon and Short Text',
   'text/description': 'Text and Description',
-  'linked-workitem-in-document': 'Linked WorkItem in Document',
 };
 
 export const isPaired = (pair: LayoutsPair): boolean => pair.leftPresent && pair.rightPresent;
@@ -94,13 +101,12 @@ export const selectableItems = (pair: LayoutsPair): LayoutSelection[] => {
   if (!isPaired(pair)) {
     return [{ typeId: pair.typeId, kind: 'layout' }];
   }
-  const items: LayoutSelection[] = [];
-  if (pair.layouter.status !== 'SAME') {
-    items.push({ typeId: pair.typeId, kind: 'layouter' });
-  }
-  if (pair.fieldsAtEndAsTable.status !== 'SAME') {
-    items.push({ typeId: pair.typeId, kind: 'fieldsAtEndAsTable' });
-  }
+  const items: LayoutSelection[] = LAYOUT_PROPERTIES.filter(({ key }) => pair[key].status !== 'SAME').map(
+    ({ key }) => ({
+      typeId: pair.typeId,
+      kind: key,
+    }),
+  );
   FIELD_GROUPS.forEach(({ key }) =>
     fieldPairs(pair, key)
       .filter((field) => field.status !== 'SAME')
@@ -122,15 +128,18 @@ export const toMergeSelections = (selections: LayoutSelection[]): LayoutMergeSel
     if (!merge) {
       merge = {
         typeId: selection.typeId,
+        label: false,
         layouter: false,
         fieldsAtEndAsTable: false,
+        hidden: false,
+        noPageBreak: false,
         fieldsAtStart: [],
         fieldsAtEnd: [],
         sidebarFields: [],
       };
       byType.set(selection.typeId, merge);
     }
-    if (selection.kind === 'layouter' || selection.kind === 'fieldsAtEndAsTable') {
+    if (isLayoutProperty(selection.kind)) {
       merge[selection.kind] = true;
     } else if (selection.kind !== 'layout' && selection.position !== undefined) {
       merge[selection.kind].push(selection.position);
@@ -149,9 +158,22 @@ export const layouterLabel = (layouter: string | null): string => {
 
 export const tableLabel = (asTable: string | null): string => (asTable === 'true' ? 'yes' : 'no');
 
+/** The values of a layout other than its field lists, in the order of the view, each with how it is shown. */
+export const LAYOUT_PROPERTIES: { key: LayoutProperty; label: string; format: (value: string) => string }[] = [
+  { key: 'label', label: 'Label', format: (value) => value || 'none' },
+  { key: 'layouter', label: 'Content', format: layouterLabel },
+  { key: 'fieldsAtEndAsTable', label: 'Fields at end as table', format: tableLabel },
+  { key: 'hidden', label: 'Hidden', format: tableLabel },
+  { key: 'noPageBreak', label: 'No page breaks', format: tableLabel },
+];
+
+const isLayoutProperty = (kind: LayoutSelection['kind']): kind is LayoutProperty =>
+  LAYOUT_PROPERTIES.some(({ key }) => key === kind);
+
 /** "Status (status), Icon and Text", with the link role filter of 'linkedWorkItems' when it has one. */
 export const fieldLabel = (field: LayoutField): string => {
-  const parts = [field.name ? `${field.name} (${field.fieldId})` : field.fieldId];
+  // A field the project does not define has no name. Some have their ID as their name: it is not repeated.
+  const parts = [field.name && field.name !== field.fieldId ? `${field.name} (${field.fieldId})` : field.fieldId];
   if (field.renderType) {
     parts.push(RENDER_TYPE_LABELS[field.renderType] ?? field.renderType);
   }

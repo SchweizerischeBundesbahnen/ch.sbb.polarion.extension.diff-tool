@@ -20,11 +20,20 @@ public class LayoutMergeSelection {
     @Schema(description = "The ID of the work item type")
     private String typeId;
 
+    @Schema(description = "Indicates that the label is to be merged")
+    private boolean label;
+
     @Schema(description = "Indicates that the layouter is to be merged")
     private boolean layouter;
 
     @Schema(description = "Indicates that 'fieldsAtEndAsTable' is to be merged")
     private boolean fieldsAtEndAsTable;
+
+    @Schema(description = "Indicates that 'hidden' is to be merged")
+    private boolean hidden;
+
+    @Schema(description = "Indicates that 'noPageBreak' is to be merged")
+    private boolean noPageBreak;
 
     @Schema(description = "Positions in 'fieldsAtStart' to be merged, as the diff returned them")
     @Builder.Default

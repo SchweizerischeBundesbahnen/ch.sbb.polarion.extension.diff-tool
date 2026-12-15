@@ -82,10 +82,17 @@ describe('Layout diff', () => {
     expect(row('layout-requirement')!.querySelector('[data-testid="left-layout-type"]')).toHaveTextContent(
       'Requirement (requirement)',
     );
+    expect(row('requirement-label')).toHaveTextContent('Label: Requirement');
     expect(row('requirement-layouter')).toHaveTextContent('Content: Description (paragraph)');
+    expect(row('requirement-hidden')).toHaveTextContent('Hidden: yes');
+    expect(row('requirement-noPageBreak')).toHaveTextContent('No page breaks: no');
     expect(row('requirement-fieldsAtEnd-1')).toHaveTextContent('2. Status (status), Icon and Text');
     expect(row('requirement-fieldsAtEnd-2')).toHaveTextContent('roles: relates_to, depends_on');
     expect(row('requirement-sidebarFields-0')).toHaveTextContent('1. Assignee (assignee)');
+    const headings = [...row('layout-requirement')!.querySelectorAll('.layout-group-label')].map(
+      (label) => label.textContent,
+    );
+    expect(headings).toEqual(['Layout properties', 'Fields at start', 'Fields at end', 'Fields in sidebar']);
     // A type without a name in its project is shown by its ID alone
     expect(row('layout-issue')!.querySelector('[data-testid="right-layout-type"]')!.textContent).toBe('issue');
   });
@@ -94,10 +101,13 @@ describe('Layout diff', () => {
     renderLayout();
     await layoutLoaded();
 
-    // requirement: content, fields at end 2-4, sidebar 1; task and issue: their whole layout
-    expect(layoutTickers()).toHaveLength(7);
+    // requirement: content, hidden, fields at end 2-4, sidebar 1; task and issue: their whole layout
+    expect(layoutTickers()).toHaveLength(8);
     expect(rowTicker('requirement-layouter')).not.toBeNull();
     expect(rowTicker('requirement-fieldsAtEndAsTable')).toBeNull();
+    expect(rowTicker('requirement-hidden')).not.toBeNull();
+    expect(rowTicker('requirement-label')).toBeNull();
+    expect(rowTicker('requirement-noPageBreak')).toBeNull();
     expect(rowTicker('requirement-fieldsAtStart-0')).toBeNull();
     expect(rowTicker('requirement-fieldsAtEnd-0')).toBeNull();
     expect(headerTicker('requirement')).toBeNull();
@@ -129,16 +139,22 @@ describe('Layout diff', () => {
     expect(body.layouts).toEqual([
       {
         typeId: 'requirement',
+        label: false,
         layouter: true,
         fieldsAtEndAsTable: false,
+        hidden: false,
+        noPageBreak: false,
         fieldsAtStart: [],
         fieldsAtEnd: [2],
         sidebarFields: [0],
       },
       {
         typeId: 'task',
+        label: false,
         layouter: false,
         fieldsAtEndAsTable: false,
+        hidden: false,
+        noPageBreak: false,
         fieldsAtStart: [],
         fieldsAtEnd: [],
         sidebarFields: [],
@@ -169,7 +185,7 @@ describe('Layout diff', () => {
     document.querySelector<HTMLInputElement>('.merge-pane .select-all input')!.click();
 
     await vi.waitFor(() =>
-      expect(document.querySelector('[data-testid="selection-count"]')).toHaveTextContent('7 selected'),
+      expect(document.querySelector('[data-testid="selection-count"]')).toHaveTextContent('8 selected'),
     );
     layoutTickers().forEach((ticker) => expect((ticker as HTMLInputElement).checked).toBe(true));
   });

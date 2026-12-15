@@ -115,9 +115,12 @@ To compare the layouts of two documents, select `Layout` in `Compare` in the con
 Layout mode also works for the documents of two collections.
 
 The layouts are paired by work item type. For each pair, the diff view shows:
-- `Content`: what the document shows of a work item, for example its title or its description.
-- `Fields at end as table`: whether the fields at the end are shown as a table.
-- `Fields at start`, `Fields at end` and `Sidebar`: the fields of each list, in their order.
+- `Layout properties`:
+  - `Label`: the name of the layout.
+  - `Content`: what the document shows of a work item, for example its title or its description.
+  - `Fields at end as table`: whether the fields at the end are shown as a table.
+  - `Hidden` and `No page breaks`: the options of the same name in Work Item Presentation.
+- `Fields at start`, `Fields at end` and `Fields in sidebar`: the fields of each list, in their order.
 
 A field row shows the field name and ID, for example `Status (status)`.
 It also shows how the field is rendered and which link roles it shows, if these are set.

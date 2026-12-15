@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  LAYOUT_PROPERTIES,
   type LayoutField,
   type LayoutsPair,
   escapeHtml,
@@ -31,8 +32,11 @@ const pair = (extra: Partial<LayoutsPair> = {}): LayoutsPair => ({
   typeName: 'Requirement',
   leftPresent: true,
   rightPresent: true,
+  label: { left: 'Requirement', right: 'Requirement', status: 'SAME' },
   layouter: { left: 'paragraph', right: 'paragraph', status: 'SAME' },
   fieldsAtEndAsTable: { left: 'false', right: 'false', status: 'SAME' },
+  hidden: { left: 'false', right: 'false', status: 'SAME' },
+  noPageBreak: { left: 'false', right: 'false', status: 'SAME' },
   fieldsAtStart: [],
   fieldsAtEnd: [],
   sidebarFields: [],
@@ -78,6 +82,51 @@ describe('selectableItems', () => {
   });
 });
 
+describe('the layout properties', () => {
+  it('offers each property which differs, in the order of the view', () => {
+    const differing = pair({
+      label: { left: 'Requirement', right: 'Requirements', status: 'MODIFIED' },
+      hidden: { left: 'true', right: 'false', status: 'MODIFIED' },
+      noPageBreak: { left: 'false', right: 'true', status: 'MODIFIED' },
+    });
+
+    expect(selectableItems(differing).map((item) => item.kind)).toEqual(['label', 'hidden', 'noPageBreak']);
+  });
+
+  it('sends a selected property as true', () => {
+    const [selection] = toMergeSelections([
+      { typeId: 'requirement', kind: 'label' },
+      { typeId: 'requirement', kind: 'hidden' },
+      { typeId: 'requirement', kind: 'noPageBreak' },
+    ]);
+
+    expect(selection).toMatchObject({
+      label: true,
+      layouter: false,
+      fieldsAtEndAsTable: false,
+      hidden: true,
+      noPageBreak: true,
+    });
+  });
+
+  it('shows the label, or "none" for an empty one, and the flags as yes or no', () => {
+    const format = (key: string, value: string) =>
+      LAYOUT_PROPERTIES.find((property) => property.key === key)!.format(value);
+
+    expect(LAYOUT_PROPERTIES.map((property) => property.label)).toEqual([
+      'Label',
+      'Content',
+      'Fields at end as table',
+      'Hidden',
+      'No page breaks',
+    ]);
+    expect(format('label', 'Requirement')).toBe('Requirement');
+    expect(format('label', '')).toBe('none');
+    expect(format('hidden', 'true')).toBe('yes');
+    expect(format('noPageBreak', 'false')).toBe('no');
+  });
+});
+
 describe('toMergeSelections', () => {
   it('groups the selected rows by type', () => {
     const selections = toMergeSelections([
@@ -92,16 +141,22 @@ describe('toMergeSelections', () => {
     expect(selections).toEqual([
       {
         typeId: 'requirement',
+        label: false,
         layouter: true,
         fieldsAtEndAsTable: true,
+        hidden: false,
+        noPageBreak: false,
         fieldsAtStart: [],
         fieldsAtEnd: [3, 1],
         sidebarFields: [0],
       },
       {
         typeId: 'task',
+        label: false,
         layouter: false,
         fieldsAtEndAsTable: false,
+        hidden: false,
+        noPageBreak: false,
         fieldsAtStart: [],
         fieldsAtEnd: [],
         sidebarFields: [],
@@ -143,6 +198,8 @@ describe('labels', () => {
 
   it('names a field with what it shows and how', () => {
     expect(fieldLabel(field('status'))).toBe('status');
+    // A field named by its ID is not named twice
+    expect(fieldLabel(field('status', { name: 'status' }))).toBe('status');
     expect(fieldLabel(field('status', { name: 'Status', renderType: 'image-text' }))).toBe(
       'Status (status), Icon and Text',
     );

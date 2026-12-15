@@ -41,7 +41,7 @@ class LayoutFieldTokenTest {
 
         assertEquals("linkedWorkItems", token.fieldId());
         assertEquals(List.of("relates_to", "depends_on"), List.copyOf(token.linkRoles()));
-        assertEquals("linked-workitem-in-document", token.renderType());
+        assertNull(token.renderType());
         assertFalse(token.noStructure());
     }
 
@@ -57,7 +57,16 @@ class LayoutFieldTokenTest {
         assertEquals("linkedWorkItems", token.fieldId());
         assertTrue(token.noStructure());
         assertNull(token.linkRoles());
-        assertEquals("linked-workitem-in-document", token.renderType());
+        assertNull(token.renderType());
+    }
+
+    @Test
+    void testLinkedWorkItemInDocumentIsNoRenderType() {
+        LayoutFieldToken token = parse("linkedWorkItems as Linked-WorkItem-In-Document");
+
+        assertNull(token.renderType());
+        assertEquals("linkedWorkItems as Linked-WorkItem-In-Document", token.token());
+        assertTrue(token.rendersSameAs(parse("linkedWorkItems")));
     }
 
     @ParameterizedTest

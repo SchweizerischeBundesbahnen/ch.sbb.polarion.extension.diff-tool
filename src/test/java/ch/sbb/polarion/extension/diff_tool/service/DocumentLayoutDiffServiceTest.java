@@ -3,6 +3,7 @@ package ch.sbb.polarion.extension.diff_tool.service;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.LayoutDiffStatus;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.LayoutFieldPair;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.LayoutsPair;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemField;
 import ch.sbb.polarion.extension.generic.fields.model.FieldMetadata;
 import com.polarion.alm.tracker.model.IModule;
 import com.polarion.alm.tracker.model.ITrackerProject;
@@ -142,6 +143,28 @@ class DocumentLayoutDiffServiceTest {
     }
 
     @Test
+    void testLabelHiddenAndNoPageBreak() {
+        IModule.IRenderingLayoutStruct left = layout(leftModule, "requirement", "paragraph");
+        when(left.getLabel()).thenReturn("Requirement");
+        withProperties(left, "hidden", "true", "noPageBreak", null);
+        IModule.IRenderingLayoutStruct right = layout(rightModule, "requirement", "paragraph");
+        when(right.getLabel()).thenReturn("Requirements");
+        withProperties(right, "hidden", null);
+
+        LayoutsPair pair = service.diffLayouts(leftModule, rightModule).get(0);
+
+        assertEquals("Requirement", pair.getLabel().getLeft());
+        assertEquals("Requirements", pair.getLabel().getRight());
+        assertEquals(LayoutDiffStatus.MODIFIED, pair.getLabel().getStatus());
+        assertEquals("true", pair.getHidden().getLeft());
+        assertEquals("false", pair.getHidden().getRight());
+        assertEquals(LayoutDiffStatus.MODIFIED, pair.getHidden().getStatus());
+        // A key without a value is off, as an absent one
+        assertEquals("false", pair.getNoPageBreak().getLeft());
+        assertEquals(LayoutDiffStatus.SAME, pair.getNoPageBreak().getStatus());
+    }
+
+    @Test
     void testAbsentTablePropertyEqualsFalse() {
         IModule.IRenderingLayoutStruct left = layout(leftModule, "requirement", "paragraph");
         withProperties(left, "fieldsAtEndAsTable", "false");
@@ -163,6 +186,9 @@ class DocumentLayoutDiffServiceTest {
         assertEquals(LayoutDiffStatus.REMOVED, pair.getLayouter().getStatus());
         assertNull(pair.getLayouter().getLeft());
         assertEquals(LayoutDiffStatus.REMOVED, pair.getFieldsAtEndAsTable().getStatus());
+        assertEquals(LayoutDiffStatus.REMOVED, pair.getLabel().getStatus());
+        assertEquals(LayoutDiffStatus.REMOVED, pair.getHidden().getStatus());
+        assertEquals(LayoutDiffStatus.REMOVED, pair.getNoPageBreak().getStatus());
         assertEquals(LayoutDiffStatus.REMOVED, pair.getFieldsAtStart().get(0).getStatus());
     }
 
@@ -171,15 +197,15 @@ class DocumentLayoutDiffServiceTest {
         IModule.IRenderingLayoutStruct left = layout(leftModule, "requirement", "paragraph");
         withProperties(left, "fieldsAtStart", "status,customField,unknown");
         IModule.IRenderingLayoutStruct right = layout(rightModule, "requirement", "paragraph");
-        withProperties(right, "fieldsAtStart", "status");
-        FieldMetadata status = field("status", "Status");
+        withProperties(right, "fieldsAtStart", "status,customField");
+        WorkItemField status = WorkItemField.builder().key("status").name("Status").build();
         FieldMetadata customField = field("customField", "Custom Field");
-        FieldMetadata rightStatus = field("status", "State");
+        FieldMetadata rightCustomField = field("customField", "Other Custom Field");
         IContextId leftContext = leftModule.getProject().getContextId();
         IContextId rightContext = rightModule.getProject().getContextId();
-        when(polarionService.getGeneralFields(IWorkItem.PROTO, leftContext, "requirement")).thenReturn(Set.of(status));
+        when(polarionService.getStandardFields()).thenReturn(List.of(status));
         when(polarionService.getCustomFields(IWorkItem.PROTO, leftContext, "requirement")).thenReturn(Set.of(customField));
-        when(polarionService.getGeneralFields(IWorkItem.PROTO, rightContext, "requirement")).thenReturn(Set.of(rightStatus));
+        when(polarionService.getCustomFields(IWorkItem.PROTO, rightContext, "requirement")).thenReturn(Set.of(rightCustomField));
         ITypeOpt type = mock(ITypeOpt.class);
         when(type.getName()).thenReturn("Requirement");
         when(leftModule.getProject().getWorkItemTypeEnum().wrapOption("requirement")).thenReturn(type);
@@ -189,8 +215,9 @@ class DocumentLayoutDiffServiceTest {
         assertEquals("Requirement", pair.getTypeName());
         List<LayoutFieldPair> fields = pair.getFieldsAtStart();
         assertEquals("Status", fields.get(0).getLeftField().getName());
-        assertEquals("State", fields.get(0).getRightField().getName());
+        assertEquals("Status", fields.get(0).getRightField().getName());
         assertEquals("Custom Field", fields.get(1).getLeftField().getName());
+        assertEquals("Other Custom Field", fields.get(1).getRightField().getName());
         assertNull(fields.get(2).getLeftField().getName());
     }
 
@@ -222,7 +249,6 @@ class DocumentLayoutDiffServiceTest {
         when(project.getWorkItemTypeEnum()).thenReturn(types);
         when(module.getProject()).thenReturn(project);
         when(module.getRenderingLayouts()).thenReturn(new ArrayList<>());
-        when(polarionService.getGeneralFields(eq(IWorkItem.PROTO), eq(contextId), any())).thenReturn(Set.of());
         when(polarionService.getCustomFields(eq(IWorkItem.PROTO), eq(contextId), any())).thenReturn(Set.of());
         return module;
     }

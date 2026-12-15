@@ -25,6 +25,8 @@ import static ch.sbb.polarion.extension.diff_tool.report.MergeReport.OperationRe
 import static ch.sbb.polarion.extension.diff_tool.report.MergeReport.OperationResultType.WARNING;
 import static ch.sbb.polarion.extension.diff_tool.service.DocumentLayoutDiffService.FIELDS_AT_END;
 import static ch.sbb.polarion.extension.diff_tool.service.DocumentLayoutDiffService.FIELDS_AT_END_AS_TABLE;
+import static ch.sbb.polarion.extension.diff_tool.service.DocumentLayoutDiffService.HIDDEN;
+import static ch.sbb.polarion.extension.diff_tool.service.DocumentLayoutDiffService.NO_PAGE_BREAK;
 import static ch.sbb.polarion.extension.diff_tool.service.DocumentLayoutDiffService.FIELDS_AT_START;
 import static ch.sbb.polarion.extension.diff_tool.service.DocumentLayoutDiffService.SIDEBAR_WORK_ITEM_FIELDS;
 
@@ -187,6 +189,13 @@ public class DocumentLayoutMergeService {
         Map<String, String> sourceProperties = DocumentLayoutDiffService.propertyValues(sourceLayout);
         Map<String, String> targetProperties = DocumentLayoutDiffService.propertyValues(targetLayout);
 
+        if (selection.isLabel()) {
+            String label = Objects.toString(sourceLayout.getLabel(), "");
+            if (!label.equals(Objects.toString(targetLayout.getLabel(), ""))) {
+                targetLayout.setLabel(label);
+                context.reportEntry(MODIFIED, typeId, "label set to '%s'".formatted(label));
+            }
+        }
         if (selection.isLayouter()) {
             if (isBlank(sourceLayout.getLayouter())) {
                 context.reportEntry(WARNING, typeId, "source layout has no layouter, the target one is kept");
@@ -195,16 +204,24 @@ public class DocumentLayoutMergeService {
                 context.reportEntry(MODIFIED, typeId, "layouter set to '%s'".formatted(sourceLayout.getLayouter()));
             }
         }
-        if (selection.isFieldsAtEndAsTable()) {
-            String asTable = DocumentLayoutDiffService.asTable(sourceProperties);
-            if (!asTable.equals(DocumentLayoutDiffService.asTable(targetProperties))) {
-                targetLayout.setProperty(FIELDS_AT_END_AS_TABLE, asTable);
-                context.reportEntry(MODIFIED, typeId, "'%s' set to '%s'".formatted(FIELDS_AT_END_AS_TABLE, asTable));
-            }
-        }
+        mergeFlag(FIELDS_AT_END_AS_TABLE, selection.isFieldsAtEndAsTable(), sourceProperties, targetProperties, targetLayout, context);
+        mergeFlag(HIDDEN, selection.isHidden(), sourceProperties, targetProperties, targetLayout, context);
+        mergeFlag(NO_PAGE_BREAK, selection.isNoPageBreak(), sourceProperties, targetProperties, targetLayout, context);
         mergeFields(FIELDS_AT_START, selection.getFieldsAtStart(), sourceProperties, targetProperties, targetLayout, targetModule, context);
         mergeFields(FIELDS_AT_END, selection.getFieldsAtEnd(), sourceProperties, targetProperties, targetLayout, targetModule, context);
         mergeFields(SIDEBAR_WORK_ITEM_FIELDS, selection.getSidebarFields(), sourceProperties, targetProperties, targetLayout, targetModule, context);
+    }
+
+    /**
+     * Sets an on/off property of the target layout to the value of the source layout, if it is selected and differs.
+     */
+    private void mergeFlag(@NotNull String key, boolean selected, @NotNull Map<String, String> sourceProperties, @NotNull Map<String, String> targetProperties,
+                           @NotNull IModule.IRenderingLayoutStruct targetLayout, @NotNull DocumentsLayoutMergeContext context) {
+        String value = DocumentLayoutDiffService.flag(sourceProperties, key);
+        if (selected && !value.equals(DocumentLayoutDiffService.flag(targetProperties, key))) {
+            targetLayout.setProperty(key, value);
+            context.reportEntry(MODIFIED, targetLayout.getType(), "'%s' set to '%s'".formatted(key, value));
+        }
     }
 
     /**

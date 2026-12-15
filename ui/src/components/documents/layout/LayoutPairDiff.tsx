@@ -4,13 +4,12 @@ import AppContext from '@/components/AppContext';
 import DiffViewer from '@/components/diff/DiffViewer';
 import {
   FIELD_GROUPS,
+  LAYOUT_PROPERTIES,
   type LayoutFieldPair,
   type LayoutSelection,
   type LayoutsPair,
   fieldLabel,
   isPaired,
-  layouterLabel,
-  tableLabel,
   valueHtml,
 } from '@/components/documents/layout/layoutDiff';
 
@@ -137,30 +136,24 @@ export default function LayoutPairDiff({ pair, selectionState }: LayoutPairDiffP
         </div>
       )}
 
-      <LayoutRow
-        html={valueHtml(
-          'Content:',
-          layouterLabelOrNull(pair.layouter.left),
-          layouterLabelOrNull(pair.layouter.right),
-          pair.layouter.status,
-        )}
-        label={`Select the content of ${typeLabel} for merge`}
-        selection={rowSelection('layouter', pair.layouter.status !== 'SAME')}
-        selectionState={selectionState}
-        testId={`${pair.typeId}-layouter`}
-      />
-      <LayoutRow
-        html={valueHtml(
-          'Fields at end as table:',
-          pair.fieldsAtEndAsTable.left === null ? null : tableLabel(pair.fieldsAtEndAsTable.left),
-          pair.fieldsAtEndAsTable.right === null ? null : tableLabel(pair.fieldsAtEndAsTable.right),
-          pair.fieldsAtEndAsTable.status,
-        )}
-        label={`Select fields at end as table of ${typeLabel} for merge`}
-        selection={rowSelection('fieldsAtEndAsTable', pair.fieldsAtEndAsTable.status !== 'SAME')}
-        selectionState={selectionState}
-        testId={`${pair.typeId}-fieldsAtEndAsTable`}
-      />
+      <div className="layout-group-label" data-testid={`${pair.typeId}-properties`}>
+        Layout properties
+      </div>
+      {LAYOUT_PROPERTIES.map((property) => (
+        <LayoutRow
+          key={property.key}
+          html={valueHtml(
+            `${property.label}:`,
+            formatOrNull(pair[property.key].left, property.format),
+            formatOrNull(pair[property.key].right, property.format),
+            pair[property.key].status,
+          )}
+          label={`Select ${property.label} of ${typeLabel} for merge`}
+          selection={rowSelection(property.key, pair[property.key].status !== 'SAME')}
+          selectionState={selectionState}
+          testId={`${pair.typeId}-${property.key}`}
+        />
+      ))}
 
       {FIELD_GROUPS.filter((group) => (pair[group.key] ?? []).length > 0).map((group) => (
         <div key={group.key} className="layout-group" data-testid={`${pair.typeId}-${group.key}`}>
@@ -172,5 +165,5 @@ export default function LayoutPairDiff({ pair, selectionState }: LayoutPairDiffP
   );
 }
 
-const layouterLabelOrNull = (layouter: string | null): string | null =>
-  layouter === null ? null : layouterLabel(layouter);
+const formatOrNull = (value: string | null, format: (value: string) => string): string | null =>
+  value === null ? null : format(value);

@@ -214,19 +214,58 @@ class DocumentLayoutMergeServiceTest {
     }
 
     @Test
+    void testMergeSetsTheLabelHiddenAndNoPageBreak() {
+        IModule.IRenderingLayoutStruct sourceLayout = layout(sourceModule, "requirement", "Requirements", "paragraph");
+        withProperties(sourceLayout, "hidden", "true");
+        IModule.IRenderingLayoutStruct targetLayout = layout(targetModule, "requirement", "Requirement", "paragraph");
+        withProperties(targetLayout, "noPageBreak", "true");
+        LayoutMergeSelection selection = selection("requirement");
+        selection.setLabel(true);
+        selection.setHidden(true);
+        selection.setNoPageBreak(true);
+        DocumentsLayoutMergeContext context = mergeContext();
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection), context);
+
+        verify(targetLayout).setLabel("Requirements");
+        verify(targetLayout).setProperty("hidden", "true");
+        verify(targetLayout).setProperty("noPageBreak", "false");
+        assertEquals(3, context.getMergeReport().getModified().size());
+    }
+
+    @Test
+    void testMergeLeavesUnselectedValuesAlone() {
+        IModule.IRenderingLayoutStruct sourceLayout = layout(sourceModule, "requirement", "Requirements", "section");
+        withProperties(sourceLayout, "hidden", "true", "noPageBreak", "true", "fieldsAtEndAsTable", "true");
+        IModule.IRenderingLayoutStruct targetLayout = layout(targetModule, "requirement", "Requirement", "paragraph");
+        DocumentsLayoutMergeContext context = mergeContext();
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection("requirement")), context);
+
+        verify(targetLayout, never()).setLabel(anyString());
+        verify(targetLayout, never()).setLayouter(anyString());
+        verify(targetLayout, never()).setProperty(anyString(), any());
+        assertTrue(noEntries(context));
+    }
+
+    @Test
     void testMergeLeavesEqualValuesAlone() {
         IModule.IRenderingLayoutStruct sourceLayout = layout(sourceModule, "requirement", "Requirement", "paragraph");
         withProperties(sourceLayout, "fieldsAtEndAsTable", "false", "fieldsAtStart", "id");
         IModule.IRenderingLayoutStruct targetLayout = layout(targetModule, "requirement", "Requirement", "paragraph");
         withProperties(targetLayout, "fieldsAtStart", "id");
         LayoutMergeSelection selection = selection("requirement");
+        selection.setLabel(true);
         selection.setLayouter(true);
         selection.setFieldsAtEndAsTable(true);
+        selection.setHidden(true);
+        selection.setNoPageBreak(true);
         selection.setFieldsAtStart(List.of(0));
         DocumentsLayoutMergeContext context = mergeContext();
 
         service.mergeLayouts(sourceModule, targetModule, List.of(selection), context);
 
+        verify(targetLayout, never()).setLabel(anyString());
         verify(targetLayout, never()).setLayouter(anyString());
         verify(targetLayout, never()).setProperty(anyString(), any());
         assertTrue(noEntries(context));

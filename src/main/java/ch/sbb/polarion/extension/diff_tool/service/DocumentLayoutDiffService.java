@@ -5,7 +5,6 @@ import ch.sbb.polarion.extension.diff_tool.rest.model.diff.LayoutField;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.LayoutFieldPair;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.LayoutValuePair;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.LayoutsPair;
-import ch.sbb.polarion.extension.generic.fields.model.FieldMetadata;
 import com.polarion.alm.tracker.model.IModule;
 import com.polarion.alm.tracker.model.ITrackerProject;
 import com.polarion.alm.tracker.model.ITypeOpt;
@@ -34,6 +33,8 @@ public class DocumentLayoutDiffService {
     public static final String FIELDS_AT_END = "fieldsAtEnd";
     public static final String SIDEBAR_WORK_ITEM_FIELDS = "sidebarWorkItemFields";
     public static final String FIELDS_AT_END_AS_TABLE = "fieldsAtEndAsTable";
+    public static final String HIDDEN = "hidden";
+    public static final String NO_PAGE_BREAK = "noPageBreak";
 
     private final PolarionService polarionService;
 
@@ -91,9 +92,13 @@ public class DocumentLayoutDiffService {
                 .typeName(typeName(typeId, leftLayout != null ? leftModule : rightModule))
                 .leftPresent(leftLayout != null)
                 .rightPresent(rightLayout != null)
+                .label(valuePair(leftLayout == null ? null : Objects.toString(leftLayout.getLabel(), ""),
+                        rightLayout == null ? null : Objects.toString(rightLayout.getLabel(), "")))
                 .layouter(valuePair(leftLayout == null ? null : Objects.toString(leftLayout.getLayouter(), ""),
                         rightLayout == null ? null : Objects.toString(rightLayout.getLayouter(), "")))
-                .fieldsAtEndAsTable(valuePair(leftLayout == null ? null : asTable(leftProperties), rightLayout == null ? null : asTable(rightProperties)))
+                .fieldsAtEndAsTable(flagPair(FIELDS_AT_END_AS_TABLE, leftLayout == null ? null : leftProperties, rightLayout == null ? null : rightProperties))
+                .hidden(flagPair(HIDDEN, leftLayout == null ? null : leftProperties, rightLayout == null ? null : rightProperties))
+                .noPageBreak(flagPair(NO_PAGE_BREAK, leftLayout == null ? null : leftProperties, rightLayout == null ? null : rightProperties))
                 .fieldsAtStart(diffFields(leftProperties.get(FIELDS_AT_START), leftNames, rightProperties.get(FIELDS_AT_START), rightNames))
                 .fieldsAtEnd(diffFields(leftProperties.get(FIELDS_AT_END), leftNames, rightProperties.get(FIELDS_AT_END), rightNames))
                 .sidebarFields(diffFields(leftProperties.get(SIDEBAR_WORK_ITEM_FIELDS), leftNames, rightProperties.get(SIDEBAR_WORK_ITEM_FIELDS), rightNames))
@@ -128,10 +133,17 @@ public class DocumentLayoutDiffService {
     }
 
     /**
-     * Polarion shows the fields at the end as a table only if the property says so.
+     * An on/off property of a layout: 'fieldsAtEndAsTable', 'hidden' or 'noPageBreak'. Polarion often stores the key
+     * without a value: only 'true' turns the option on.
+     *
+     * @return 'true' or 'false'
      */
-    static @NotNull String asTable(@NotNull Map<String, String> properties) {
-        return Boolean.toString(Boolean.parseBoolean(Objects.toString(properties.get(FIELDS_AT_END_AS_TABLE), "").trim()));
+    static @NotNull String flag(@NotNull Map<String, String> properties, @NotNull String key) {
+        return Boolean.toString(Boolean.parseBoolean(Objects.toString(properties.get(key), "").trim()));
+    }
+
+    private static @NotNull LayoutValuePair flagPair(@NotNull String key, @Nullable Map<String, String> leftProperties, @Nullable Map<String, String> rightProperties) {
+        return valuePair(leftProperties == null ? null : flag(leftProperties, key), rightProperties == null ? null : flag(rightProperties, key));
     }
 
     private static @Nullable LayoutField toField(@Nullable LayoutFieldToken token, @NotNull Map<String, String> names) {
@@ -166,6 +178,9 @@ public class DocumentLayoutDiffService {
     /**
      * Names of the fields a work item of this type has in the project of the document. A layout may list a field which
      * the project does not define (any more): it has no name then.
+     * <p>
+     * The names of the system fields come from {@link PolarionService#getStandardFields()}: the generic field metadata
+     * uses the field ID as the label of a system field, since a prototype cannot give labels.
      */
     private @NotNull Map<String, String> fieldNames(@NotNull IModule module, @NotNull String typeId) {
         Map<String, String> names = new HashMap<>();
@@ -173,9 +188,12 @@ public class DocumentLayoutDiffService {
         if (project == null) {
             return names;
         }
-        List<FieldMetadata> fields = new ArrayList<>(polarionService.getGeneralFields(IWorkItem.PROTO, project.getContextId(), typeId));
-        fields.addAll(polarionService.getCustomFields(IWorkItem.PROTO, project.getContextId(), typeId));
-        fields.stream().filter(field -> field.getId() != null && field.getLabel() != null).forEach(field -> names.putIfAbsent(field.getId(), field.getLabel()));
+        polarionService.getStandardFields().stream()
+                .filter(field -> field.getKey() != null && field.getName() != null)
+                .forEach(field -> names.putIfAbsent(field.getKey(), field.getName()));
+        polarionService.getCustomFields(IWorkItem.PROTO, project.getContextId(), typeId).stream()
+                .filter(field -> field.getId() != null && field.getLabel() != null)
+                .forEach(field -> names.putIfAbsent(field.getId(), field.getLabel()));
         return names;
     }
 

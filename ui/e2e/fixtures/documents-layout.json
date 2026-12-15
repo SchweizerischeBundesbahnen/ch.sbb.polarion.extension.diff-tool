@@ -27,6 +27,11 @@
       "typeName": "Requirement",
       "leftPresent": true,
       "rightPresent": true,
+      "label": {
+        "left": "Requirement",
+        "right": "Requirement",
+        "status": "SAME"
+      },
       "layouter": {
         "left": "paragraph",
         "right": "section",
@@ -35,6 +40,16 @@
       "fieldsAtEndAsTable": {
         "left": "true",
         "right": "true",
+        "status": "SAME"
+      },
+      "hidden": {
+        "left": "true",
+        "right": "false",
+        "status": "MODIFIED"
+      },
+      "noPageBreak": {
+        "left": "false",
+        "right": "false",
         "status": "SAME"
       },
       "fieldsAtStart": [
@@ -158,12 +173,27 @@
       "typeName": "Task",
       "leftPresent": true,
       "rightPresent": false,
+      "label": {
+        "left": "Task",
+        "right": null,
+        "status": "ADDED"
+      },
       "layouter": {
         "left": "paragraph",
         "right": null,
         "status": "ADDED"
       },
       "fieldsAtEndAsTable": {
+        "left": "false",
+        "right": null,
+        "status": "ADDED"
+      },
+      "hidden": {
+        "left": "false",
+        "right": null,
+        "status": "ADDED"
+      },
+      "noPageBreak": {
         "left": "false",
         "right": null,
         "status": "ADDED"
@@ -191,6 +221,11 @@
       "typeName": "Heading",
       "leftPresent": true,
       "rightPresent": true,
+      "label": {
+        "left": "Heading",
+        "right": "Heading",
+        "status": "SAME"
+      },
       "layouter": {
         "left": "title",
         "right": "title",
@@ -199,6 +234,16 @@
       "fieldsAtEndAsTable": {
         "left": "false",
         "right": "false",
+        "status": "SAME"
+      },
+      "hidden": {
+        "left": "false",
+        "right": "false",
+        "status": "SAME"
+      },
+      "noPageBreak": {
+        "left": "true",
+        "right": "true",
         "status": "SAME"
       },
       "fieldsAtStart": [],
@@ -210,12 +255,27 @@
       "typeName": "issue",
       "leftPresent": false,
       "rightPresent": true,
+      "label": {
+        "left": null,
+        "right": "Issue",
+        "status": "REMOVED"
+      },
       "layouter": {
         "left": null,
         "right": "paragraph",
         "status": "REMOVED"
       },
       "fieldsAtEndAsTable": {
+        "left": null,
+        "right": "false",
+        "status": "REMOVED"
+      },
+      "hidden": {
+        "left": null,
+        "right": "false",
+        "status": "REMOVED"
+      },
+      "noPageBreak": {
         "left": null,
         "right": "false",
         "status": "REMOVED"
