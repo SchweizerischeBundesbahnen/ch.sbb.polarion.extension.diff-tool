@@ -318,6 +318,33 @@ describe('Layout diff', () => {
     );
   });
 
+  it('clears the error of a failed diff once another comparison loads', async () => {
+    let requests = 0;
+    renderViewer(
+      LAYOUT_URL,
+      [
+        {
+          method: 'POST',
+          match: /\/diff\/documents-layout$/,
+          respond: () =>
+            ++requests === 1 ? jsonResponse({ errorMessage: 'Document not found' }, 404) : jsonResponse(layoutDiff()),
+        },
+      ],
+      <DocumentsPage />,
+    );
+    await vi.waitFor(
+      () => expect(document.querySelector('[data-testid="app-alert-message"]')).toHaveTextContent('Document not found'),
+      { timeout: 5000 },
+    );
+
+    window.history.pushState({}, '', `${window.location.pathname}${window.location.search}&targetRevision=1`);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+
+    await layoutLoaded();
+    expect(requests).toBe(2);
+    expect(document.querySelector('[data-testid="app-alert-message"]')).toBeNull();
+  });
+
   it('asks for the documents it is missing', async () => {
     renderLayout(layoutDiff(), {}, '/documents?sourceProjectId=elibrary&compareAs=Layout');
 

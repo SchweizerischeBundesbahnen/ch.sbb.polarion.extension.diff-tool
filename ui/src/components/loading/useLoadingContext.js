@@ -125,6 +125,8 @@ export default function useLoadingContext() {
 
   const fieldsDiffLoadingStarted = () => {
     setFieldsDiffLoading(true);
+    // A new comparison must not show the error of the previous one
+    setFieldsDiffLoadingError(null);
     setDiffsLoadingProgress(0);
     appContext.state.setDiffsExist(false);
     appContext.state.setDataLoaded(false);
@@ -144,6 +146,8 @@ export default function useLoadingContext() {
 
   const contentDiffLoadingStarted = () => {
     setContentDiffLoading(true);
+    // A new comparison must not show the error of the previous one
+    setContentDiffLoadingError(null);
     setDiffsLoadingProgress(0);
     appContext.state.setDiffsExist(false);
     appContext.state.setDataLoaded(false);
