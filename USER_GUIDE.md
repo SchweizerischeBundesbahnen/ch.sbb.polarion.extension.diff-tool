@@ -45,7 +45,7 @@ the project first, see [Configuration](CONFIGURATION.md).
 2. You will see 2 tables listing collections. Left one is displaying collections from current project, right one is displaying collections from project selected in dropdown Target project.
 3. Select one collection from left table and one collection from right table, preliminary filtering them to show ones you need.
 4. Choose link role by which work items to be linked, then click Compare button.
-5. Another tab will be opened in browser listing documents differences. You can change documents from collections to be compared in side pane. Later you can select certain differences and merge them from left to right document.
+5. Another tab will be opened in browser listing documents differences. One pair of documents is shown at a time: choose another document of the collections in side pane, in the `Source documents` list. Each document is compared in the revision its collection holds it in, or in HEAD if the collection does not fix one. Later you can select certain differences and merge them from left to right document. Merging is possible only into a document in HEAD.
 
 ## Batch PDF export of documents diffs
 Export the diffs of several document pairs to PDF at once, one file per pair.

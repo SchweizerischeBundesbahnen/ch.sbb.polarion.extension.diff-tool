@@ -100,15 +100,22 @@ export default function ControlPane({diff_type}) {
   const documentSelected = (locationPath) => {
     // URLSearchParams encodes the values: a document or space ID may contain '&', '#' or '='
     const params = new URLSearchParams(searchParams);
-    ["sourceSpaceId", "sourceDocument", "targetSpaceId", "targetDocument"].forEach(key => params.delete(key));
+    ["sourceSpaceId", "sourceDocument", "sourceRevision", "targetSpaceId", "targetDocument", "targetRevision"].forEach(key => params.delete(key));
 
     const selectedDocumentsPair = locationPath && context.state.pairedDocuments.find(documentsPair => documentsPair.leftDocument.locationPath === locationPath);
     if (selectedDocumentsPair) {
       params.set("sourceSpaceId", selectedDocumentsPair.leftDocument.spaceId);
       params.set("sourceDocument", selectedDocumentsPair.leftDocument.id);
+      // A collection holds its documents in certain revisions; a document without one is compared in HEAD
+      if (selectedDocumentsPair.leftDocument.revision) {
+        params.set("sourceRevision", selectedDocumentsPair.leftDocument.revision);
+      }
       if (selectedDocumentsPair.rightDocument) {
         params.set("targetSpaceId", selectedDocumentsPair.rightDocument.spaceId);
         params.set("targetDocument", selectedDocumentsPair.rightDocument.id);
+        if (selectedDocumentsPair.rightDocument.revision) {
+          params.set("targetRevision", selectedDocumentsPair.rightDocument.revision);
+        }
       }
     }
 

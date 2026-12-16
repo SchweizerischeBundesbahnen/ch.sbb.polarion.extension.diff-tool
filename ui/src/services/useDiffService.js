@@ -237,7 +237,7 @@ export default function useDiffService() {
     return new Promise((resolve, reject) => {
       remote.sendRequest({
         method: "POST",
-        url: `/projects/${sourceDocument.projectId}/spaces/${sourceDocument.spaceId}/documents/${sourceDocument.id}/duplicate`,
+        url: `/projects/${sourceDocument.projectId}/spaces/${sourceDocument.spaceId}/documents/${sourceDocument.id}/duplicate${sourceDocument.revision ? `?revision=${encodeURIComponent(sourceDocument.revision)}` : ""}`,
         body: JSON.stringify({
           targetDocumentIdentifier: {
             projectId: targetProjectId,
