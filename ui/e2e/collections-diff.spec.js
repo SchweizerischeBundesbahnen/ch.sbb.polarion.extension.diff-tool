@@ -219,4 +219,49 @@ test.describe("page of diffing Collections c", () => {
     await expect(page.getByTestId('app-alert-title')).toHaveCount(0);
     await expect(page).toHaveURL(/sourceSpaceId=Specification/);
   });
+
+  test('documents are compared in the revisions their collections hold them in', async ({ page }) => {
+    const collections = JSON.parse(fs.readFileSync(fixturesDir + "collections.json", "utf8"));
+    const [first, second, third] = collections.pairedDocuments;
+    first.leftDocument.revision = "100";
+    first.rightDocument = { ...first.leftDocument, projectId: "Project2", revision: "200" };
+    second.leftDocument.revision = "101";
+    second.rightDocument = { ...second.leftDocument, projectId: "Project2", revision: "201" };
+    third.rightDocument = { ...third.leftDocument, projectId: "Project2" };
+    await page.route('**/diff/collections', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(collections) }));
+
+    const requestedRevisions = (documentId) => page.waitForRequest(request =>
+        request.url().endsWith('/diff/documents') && request.postDataJSON().leftDocument.name === documentId)
+        .then(request => [request.postDataJSON().leftDocument.revision, request.postDataJSON().rightDocument.revision]);
+
+    let revisions = requestedRevisions("Administration Specification");
+    await page.goto('/collections?sourceProjectId=elibrary&sourceCollectionId=1&targetProjectId=Project2&targetCollectionId=1&linkRole=relates_to&config=Default&compareAs=Workitems');
+    expect(await revisions).toEqual(["100", "200"]);
+
+    await page.locator('.control-pane .expand-button').click();
+    revisions = requestedRevisions("Catalog Specification");
+    await pickOption(page, "source-document", "Specification / Catalog Specification");
+    expect(await revisions).toEqual(["101", "201"]);
+
+    // A document without a revision is compared in HEAD: the revisions of the previous pair must not stay
+    revisions = requestedRevisions("Product Specification");
+    await pickOption(page, "source-document", "Specification / Product Specification");
+    expect(await revisions).toEqual([null, null]);
+  });
+
+  test('missing counterpart is created from the revision the collection holds', async ({ page }) => {
+    const collections = JSON.parse(fs.readFileSync(fixturesDir + "collections.json", "utf8"));
+    collections.pairedDocuments.find(pair => pair.leftDocument.id === "Test Specification").leftDocument.revision = "100";
+    await page.route('**/diff/collections', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(collections) }));
+    // The mock of beforeEach does not match a URL with a query string
+    await page.route('**/duplicate?*', route => route.fulfill({ status: 200, contentType: 'application/json', body: fs.readFileSync(fixturesDir + "duplicate.json", "utf8") }));
+    await page.reload();
+
+    await page.getByTestId('create-document-button').click();
+    const duplicateRequest = page.waitForRequest(request => request.url().includes('/duplicate'));
+    await page.getByTestId('target-configuration-modal').locator('button', { hasText: 'Create Document' }).click();
+
+    expect(new URL((await duplicateRequest).url()).searchParams.get('revision')).toBe("100");
+    await expect(page.getByTestId('app-alert-title')).toHaveText("Target document successfully created");
+  });
 })
