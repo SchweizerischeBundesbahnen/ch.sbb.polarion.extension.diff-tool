@@ -71,6 +71,36 @@ class DocumentLayoutDiffServiceTest {
     }
 
     @Test
+    void testATargetOnlyLayoutKeepsItsPlaceAmongItsNeighbors() {
+        layout(leftModule, "type1", "paragraph");
+        layout(leftModule, "type3", "paragraph");
+        layout(rightModule, "type1", "paragraph");
+        layout(rightModule, "type2", "paragraph");
+        layout(rightModule, "type3", "paragraph");
+
+        List<LayoutsPair> pairs = service.diffLayouts(leftModule, rightModule);
+
+        assertEquals(List.of("type1", "type2", "type3"), pairs.stream().map(LayoutsPair::getTypeId).toList());
+        assertFalse(pairs.get(1).isLeftPresent());
+        assertTrue(pairs.get(1).isRightPresent());
+    }
+
+    @Test
+    void testTypeOrderOfBothDocuments() {
+        // Target only at the start and at the end
+        assertEquals(List.of("x", "a", "b", "y"), DocumentLayoutDiffService.typeOrder(List.of("a", "b"), List.of("x", "a", "b", "y")));
+        // Source only first, then target only, in the same gap
+        assertEquals(List.of("a", "s", "t", "b"), DocumentLayoutDiffService.typeOrder(List.of("a", "s", "b"), List.of("a", "t", "b")));
+        // Nothing in common
+        assertEquals(List.of("a", "b", "c"), DocumentLayoutDiffService.typeOrder(List.of("a", "b"), List.of("c")));
+        // Types in another order: the source order wins, a target-only type follows the common type before it there
+        assertEquals(List.of("t", "a", "b", "u"), DocumentLayoutDiffService.typeOrder(List.of("a", "b"), List.of("t", "b", "u", "a")));
+        // Source only before the first common type, and target only before it too
+        assertEquals(List.of("s", "t", "a"), DocumentLayoutDiffService.typeOrder(List.of("s", "a"), List.of("t", "a")));
+        assertEquals(List.of(), DocumentLayoutDiffService.typeOrder(List.of(), List.of()));
+    }
+
+    @Test
     void testLayoutsWithoutTypeAndLaterLayoutsOfATypeAreIgnored() {
         layout(leftModule, " ", "paragraph");
         layout(leftModule, null, "paragraph");

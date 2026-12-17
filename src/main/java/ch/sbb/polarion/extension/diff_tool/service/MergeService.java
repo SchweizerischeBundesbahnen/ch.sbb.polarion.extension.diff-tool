@@ -232,6 +232,10 @@ public class MergeService {
         if (!polarionService.userAuthorizedForMerge(targetModule.getProjectId())) {
             return MergeResult.builder().success(false).mergeNotAuthorized(true).build();
         }
+        // The permission the Work Item Presentation dialog of Polarion asks for: nothing would be saved without it
+        if (!targetModule.can().manageDocument()) {
+            return MergeResult.builder().success(false).targetModuleNotModifiable(true).build();
+        }
 
         TransactionalExecutor.executeInWriteTransaction(transaction -> {
             documentLayoutMergeService.mergeLayouts(sourceModule, targetModule, mergeParams.getLayouts(), context);

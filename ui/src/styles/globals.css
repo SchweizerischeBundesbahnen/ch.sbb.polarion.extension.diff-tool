@@ -1058,13 +1058,30 @@ a.wi-tag.moved:hover {
   font-size: 0.75em;
 }
 
-/* Where the other document has a moved field: a muted tag, striped like a moved side of the Workitems mode. */
+/* Where the other document has a moved field, striped like a moved side of the Workitems mode. In the unified view
+   it is a tag after the field. */
 .layout-moved {
   padding: 1px 6px;
   border-radius: 3px;
   color: #555;
   font-size: 0.9em;
   background-image: url("data:image/svg+xml,%3Csvg width='6' height='6' viewBox='0 0 6 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%239c9c9d' fill-opacity='0.4' fill-rule='evenodd'%3E%3Cpath d='M5 0h1L0 6V5zM6 5v1H5z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Side by side, the whole cell of the side without the field is striped: the source row of a move has its
+   placeholder on the right, the target row on the left. */
+.layout-row.moved.source .diff-leaf.right,
+.layout-row.moved.target .diff-leaf.left {
+  background-image: url("data:image/svg+xml,%3Csvg width='6' height='6' viewBox='0 0 6 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%239c9c9d' fill-opacity='0.4' fill-rule='evenodd'%3E%3Cpath d='M5 0h1L0 6V5zM6 5v1H5z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.layout-row.moved .diff-leaf.left > .layout-moved,
+.layout-row.moved .diff-leaf.right > .layout-moved {
+  padding: 0;
+  font-size: inherit;
+  font-style: italic;
+  color: #444;
+  background-image: none;
 }
 
 .layout-none {

@@ -16,6 +16,7 @@ import org.jetbrains.annotations.VisibleForTesting;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,20 +53,47 @@ public class DocumentLayoutDiffService {
     }
 
     /**
-     * @return the pairs in the order of the left document, followed by the types only the right document has a layout for
+     * @return the pairs in the order of both documents: see {@link #typeOrder}
      */
     public @NotNull List<LayoutsPair> diffLayouts(@NotNull IModule leftModule, @NotNull IModule rightModule) {
         Map<String, IModule.IRenderingLayoutStruct> leftLayouts = layoutsByType(leftModule);
         Map<String, IModule.IRenderingLayoutStruct> rightLayouts = layoutsByType(rightModule);
 
-        List<LayoutsPair> pairs = new ArrayList<>();
-        leftLayouts.forEach((typeId, leftLayout) -> pairs.add(diffLayout(typeId, leftModule, leftLayout, rightModule, rightLayouts.get(typeId))));
-        rightLayouts.forEach((typeId, rightLayout) -> {
-            if (!leftLayouts.containsKey(typeId)) {
-                pairs.add(diffLayout(typeId, leftModule, null, rightModule, rightLayout));
+        return typeOrder(List.copyOf(leftLayouts.keySet()), List.copyOf(rightLayouts.keySet())).stream()
+                .map(typeId -> diffLayout(typeId, leftModule, leftLayouts.get(typeId), rightModule, rightLayouts.get(typeId)))
+                .toList();
+    }
+
+    /**
+     * The types of both documents in one order. The left order is kept. A type only the right document has goes after
+     * the nearest type before it there which both documents have, as an added field does in a merge. In such a gap, the
+     * types of the left document only come first, as for field rows.
+     */
+    @VisibleForTesting
+    static @NotNull List<String> typeOrder(@NotNull List<String> leftTypeIds, @NotNull List<String> rightTypeIds) {
+        Set<String> leftTypes = new HashSet<>(leftTypeIds);
+        // The right-only types after each common type, and those before any of them under null
+        Map<String, List<String>> rightOnlyAfter = new HashMap<>();
+        String anchor = null;
+        for (String typeId : rightTypeIds) {
+            if (leftTypes.contains(typeId)) {
+                anchor = typeId;
+            } else {
+                rightOnlyAfter.computeIfAbsent(anchor, key -> new ArrayList<>()).add(typeId);
             }
-        });
-        return pairs;
+        }
+
+        List<String> order = new ArrayList<>();
+        List<String> pending = rightOnlyAfter.getOrDefault(null, List.of());
+        for (String typeId : leftTypeIds) {
+            if (rightTypeIds.contains(typeId)) {
+                order.addAll(pending);
+                pending = rightOnlyAfter.getOrDefault(typeId, List.of());
+            }
+            order.add(typeId);
+        }
+        order.addAll(pending);
+        return order;
     }
 
     /**

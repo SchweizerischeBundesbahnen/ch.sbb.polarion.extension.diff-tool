@@ -47,6 +47,7 @@ const MergeResultModal = JsMergeResultModal as ComponentType<{
   mergeDeniedWarning: boolean;
   sourceChangedWarning: boolean;
   mergeNotAuthorizedWarning: boolean;
+  targetNotModifiableWarning: boolean;
   mergeReport: Record<string, unknown>;
 }>;
 const MergePane = JsMergePane as ComponentType<{
@@ -89,6 +90,7 @@ interface MergeResultData {
   targetModuleHasStructuralChanges: boolean;
   sourceModuleHasStructuralChanges: boolean;
   mergeNotAuthorized: boolean;
+  targetModuleNotModifiable: boolean;
 }
 
 interface LayoutDiffProps {
@@ -119,6 +121,7 @@ export default function DocumentsLayoutDiff({ enclosingCollections }: LayoutDiff
   const [mergeDeniedWarning, setMergeDeniedWarning] = useState(false);
   const [sourceChangedWarning, setSourceChangedWarning] = useState(false);
   const [mergeNotAuthorizedWarning, setMergeNotAuthorizedWarning] = useState(false);
+  const [targetNotModifiableWarning, setTargetNotModifiableWarning] = useState(false);
   const [mergeReportModalVisible, setMergeReportModalVisible] = useState(false);
   const latestRequestRef = useRef(0);
 
@@ -184,6 +187,7 @@ export default function DocumentsLayoutDiff({ enclosingCollections }: LayoutDiff
         setMergeDeniedWarning(!data.success && data.targetModuleHasStructuralChanges);
         setSourceChangedWarning(!data.success && data.sourceModuleHasStructuralChanges);
         setMergeNotAuthorizedWarning(!data.success && data.mergeNotAuthorized);
+        setTargetNotModifiableWarning(!data.success && data.targetModuleNotModifiable);
         setMergeReportModalVisible(true);
       })
       .catch((error: unknown) => {
@@ -275,6 +279,7 @@ export default function DocumentsLayoutDiff({ enclosingCollections }: LayoutDiff
         mergeDeniedWarning={mergeDeniedWarning}
         sourceChangedWarning={sourceChangedWarning}
         mergeNotAuthorizedWarning={mergeNotAuthorizedWarning}
+        targetNotModifiableWarning={targetNotModifiableWarning}
         mergeReport={mergeReport}
       />
 

@@ -9,6 +9,7 @@ import ch.sbb.polarion.extension.diff_tool.rest.model.diff.MergeResult;
 import com.polarion.alm.shared.api.transaction.RunnableInWriteTransaction;
 import com.polarion.alm.shared.api.transaction.TransactionalExecutor;
 import com.polarion.alm.shared.api.transaction.WriteTransaction;
+import com.polarion.alm.tracker.model.IDocumentPermissions;
 import com.polarion.alm.tracker.model.IModule;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,6 +37,8 @@ class MergeServiceLayoutTest {
     private MergeService mergeService;
     private IModule sourceModule;
     private IModule targetModule;
+    private IDocumentPermissions sourcePermissions;
+    private IDocumentPermissions targetPermissions;
     private DocumentIdentifier left;
     private DocumentIdentifier right;
     private List<LayoutMergeSelection> layouts;
@@ -57,6 +60,12 @@ class MergeServiceLayoutTest {
         when(polarionService.getModule(left)).thenReturn(sourceModule);
         when(polarionService.getModule(right)).thenReturn(targetModule);
         when(polarionService.userAuthorizedForMerge("p2")).thenReturn(true);
+        sourcePermissions = mock(IDocumentPermissions.class);
+        targetPermissions = mock(IDocumentPermissions.class);
+        when(sourceModule.can()).thenReturn(sourcePermissions);
+        when(targetModule.can()).thenReturn(targetPermissions);
+        when(sourcePermissions.manageDocument()).thenReturn(true);
+        when(targetPermissions.manageDocument()).thenReturn(true);
         LayoutMergeSelection selection = LayoutMergeSelection.builder().typeId("requirement").layouter(true).build();
         layouts = List.of(selection);
 
@@ -148,6 +157,29 @@ class MergeServiceLayoutTest {
 
         assertFalse(result.isSuccess());
         assertTrue(result.isMergeNotAuthorized());
+        verify(documentLayoutMergeService, never()).mergeLayouts(any(), any(), any(), any());
+    }
+
+    @Test
+    void testUserWhoMayNotManageTheTargetDocumentIsRefused() {
+        when(targetPermissions.manageDocument()).thenReturn(false);
+
+        MergeResult result = mergeService.mergeDocumentsLayout(params(MergeDirection.LEFT_TO_RIGHT));
+
+        assertFalse(result.isSuccess());
+        assertTrue(result.isTargetModuleNotModifiable());
+        verify(documentLayoutMergeService, never()).mergeLayouts(any(), any(), any(), any());
+    }
+
+    @Test
+    void testRightToLeftAsksForThePermissionOnTheLeftDocument() {
+        when(sourceModule.getProjectId()).thenReturn("p1");
+        when(polarionService.userAuthorizedForMerge("p1")).thenReturn(true);
+        when(sourcePermissions.manageDocument()).thenReturn(false);
+
+        MergeResult result = mergeService.mergeDocumentsLayout(params(MergeDirection.RIGHT_TO_LEFT));
+
+        assertTrue(result.isTargetModuleNotModifiable());
         verify(documentLayoutMergeService, never()).mergeLayouts(any(), any(), any(), any());
     }
 

@@ -244,6 +244,18 @@ describe('Layout diff', () => {
     expect(document.querySelector('[data-testid="merge-aborted-source-changed"]')).not.toBeNull();
   });
 
+  it('says so if the user may not change the target document', async () => {
+    renderLayout(layoutDiff(), { success: false, targetModuleNotModifiable: true });
+    await layoutLoaded();
+    rowTicker('requirement-layouter')!.click();
+    await vi.waitFor(() => expect(rowTicker('requirement-layouter')!.checked).toBe(true));
+
+    await merge();
+
+    expect(document.querySelector('[data-testid="merge-target-not-modifiable"]')).not.toBeNull();
+    expect(document.querySelector('[data-testid="merge-completed-with-result"]')).toBeNull();
+  });
+
   it('shows the error of a failed merge', async () => {
     renderViewer(
       LAYOUT_URL,

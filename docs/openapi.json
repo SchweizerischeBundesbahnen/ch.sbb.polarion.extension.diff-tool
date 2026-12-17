@@ -3568,6 +3568,10 @@
           "targetModuleHasStructuralChanges": {
             "description": "Indicates whether the target module has structural changes",
             "type": "boolean"
+          },
+          "targetModuleNotModifiable": {
+            "description": "Indicates whether the current user may not change the target document in the way the merge needs, according to the permissions of Polarion",
+            "type": "boolean"
           }
         },
         "type": "object"

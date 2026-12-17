@@ -114,7 +114,9 @@ A document stores a layout for each work item type (Document ➙ Work Item Prese
 To compare the layouts of two documents, select `Layout` in `Compare` in the control pane.
 Layout mode also works for the documents of two collections.
 
-The layouts are paired by work item type. For each pair, the diff view shows:
+The layouts are paired by work item type, in the order of both documents.
+A layout of the target only is shown after the layout before it in the target.
+For each pair, the diff view shows:
 - `Layout properties`:
   - `Label`: the name of the layout.
   - `Content`: what the document shows of a work item, for example its title or its description.
@@ -147,9 +149,12 @@ With all differences selected, the lists of the target become equal to those of 
 A layout of one document only has one checkbox in its header.
 A merge creates it in the target document, or deletes it from the target document.
 A created layout also allows its work item type in the target document.
+A layout which work items of the target document use is not deleted, and the merge report warns about it.
+Polarion keeps such a layout in Work Item Presentation too.
 
 The merge changes only the target document, never the project configuration.
 It is refused if the source or the target document changed after the diff was loaded.
+It is also refused if your Polarion permissions do not let you manage the target document.
 The merge report warns about link roles which the target project does not have.
 
 ## Diff colors

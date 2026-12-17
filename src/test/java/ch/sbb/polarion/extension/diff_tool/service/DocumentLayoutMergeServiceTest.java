@@ -8,6 +8,7 @@ import com.polarion.alm.tracker.model.ILinkRoleOpt;
 import com.polarion.alm.tracker.model.IModule;
 import com.polarion.alm.tracker.model.ITrackerProject;
 import com.polarion.alm.tracker.model.ITypeOpt;
+import com.polarion.core.util.types.Text;
 import com.polarion.platform.persistence.IEnumeration;
 import com.polarion.platform.persistence.model.IStructure;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,11 +22,15 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -175,6 +180,91 @@ class DocumentLayoutMergeServiceTest {
 
         assertTrue(targetModule.getRenderingLayouts().isEmpty());
         assertEquals(List.of("layout deleted"), descriptions(context.getMergeReport().getDeleted()));
+    }
+
+    @Test
+    void testMergeKeepsALayoutAWorkItemUses() {
+        layout(targetModule, "requirement", "Requirement", "paragraph");
+        layout(targetModule, "task", "Task", "paragraph");
+        AtomicReference<Text> page = withPage(targetModule, workItem("EL-1", "|layout=1"));
+        Text pageBefore = page.get();
+        DocumentsLayoutMergeContext context = mergeContext();
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection("task")), context);
+
+        assertEquals(List.of("requirement", "task"), targetModule.getRenderingLayouts().stream().map(IModule.IRenderingLayoutStruct::getType).toList());
+        assertEquals(List.of("layout is used by work items of the document, it is not deleted"), descriptions(context.getMergeReport().getWarnings()));
+        assertSame(pageBefore, page.get());
+    }
+
+    @Test
+    void testAWorkItemWithoutLayoutParameterUsesTheFirstLayout() {
+        layout(targetModule, "requirement", "Requirement", "paragraph");
+        withPage(targetModule, workItem("EL-1", ""));
+        DocumentsLayoutMergeContext context = mergeContext();
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection("requirement")), context);
+
+        assertEquals(1, targetModule.getRenderingLayouts().size());
+        assertEquals(1, context.getMergeReport().getWarnings().size());
+    }
+
+    @Test
+    void testAHeadingDoesNotKeepALayout() {
+        layout(targetModule, "heading", "Heading", "title");
+        layout(targetModule, "requirement", "Requirement", "paragraph");
+        withPage(targetModule, workItem("EL-1", "") + "<h1 id=\"polarion_wiki macro name=module-workitem;params=id=EL-2|layout=1\"></h1>");
+        DocumentsLayoutMergeContext context = mergeContext();
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection("requirement")), context);
+
+        assertEquals(List.of("layout deleted"), descriptions(context.getMergeReport().getDeleted()));
+    }
+
+    @Test
+    void testDeletingALayoutMovesTheReferencesToTheLayoutsAfterIt() {
+        layout(targetModule, "heading", "Heading", "title");
+        layout(targetModule, "requirement", "Requirement", "paragraph");
+        layout(targetModule, "task", "Task", "paragraph");
+        AtomicReference<Text> page = withPage(targetModule, workItem("EL-1", "") + workItem("EL-2", "|layout=2"));
+        DocumentsLayoutMergeContext context = mergeContext();
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection("requirement")), context);
+
+        assertEquals(List.of("heading", "task"), targetModule.getRenderingLayouts().stream().map(IModule.IRenderingLayoutStruct::getType).toList());
+        assertEquals(workItem("EL-1", "") + workItem("EL-2", "|layout=1"), page.get().getContent());
+        assertEquals("text/html", page.get().getType());
+        // IModule.setHomePageContent would put a line break after every part of the page
+        verify(targetModule, never()).setHomePageContent(any());
+    }
+
+    @Test
+    void testTwoDeletedLayoutsMoveTheReferencesTwice() {
+        layout(targetModule, "heading", "Heading", "title");
+        layout(targetModule, "requirement", "Requirement", "paragraph");
+        layout(targetModule, "task", "Task", "paragraph");
+        layout(targetModule, "issue", "Issue", "paragraph");
+        AtomicReference<Text> page = withPage(targetModule, workItem("EL-1", "") + workItem("EL-4", "|layout=3"));
+        DocumentsLayoutMergeContext context = mergeContext();
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection("requirement"), selection("task")), context);
+
+        assertEquals(List.of("heading", "issue"), targetModule.getRenderingLayouts().stream().map(IModule.IRenderingLayoutStruct::getType).toList());
+        assertEquals(workItem("EL-1", "") + workItem("EL-4", "|layout=1"), page.get().getContent());
+        assertEquals(2, context.getMergeReport().getDeleted().size());
+    }
+
+    @Test
+    void testDeletingTheLastLayoutLeavesThePageAsItIs() {
+        layout(targetModule, "heading", "Heading", "title");
+        layout(targetModule, "requirement", "Requirement", "paragraph");
+        withPage(targetModule, workItem("EL-1", ""));
+        DocumentsLayoutMergeContext context = mergeContext();
+
+        service.mergeLayouts(sourceModule, targetModule, List.of(selection("requirement")), context);
+
+        assertEquals(1, context.getMergeReport().getDeleted().size());
+        verify(targetModule, never()).setValue(eq(IModule.KEY_HOMEPAGECONTENT), any());
     }
 
     @Test
@@ -442,6 +532,23 @@ class DocumentLayoutMergeServiceTest {
 
         verify(createdLayout, times(2)).setProperty(anyString(), anyString());
         assertEquals(List.of("link role 'custom_role' does not exist in the target project"), descriptions(context.getMergeReport().getWarnings()));
+    }
+
+    private static String workItem(String id, String parameters) {
+        return "<div id=\"polarion_wiki macro name=module-workitem;params=id=" + id + parameters + "\"></div>";
+    }
+
+    /**
+     * The page of the module, which returns what was last written into it.
+     */
+    private static AtomicReference<Text> withPage(IModule module, String content) {
+        AtomicReference<Text> page = new AtomicReference<>(Text.html(content));
+        when(module.getHomePageContent()).thenAnswer(invocation -> page.get());
+        doAnswer(invocation -> {
+            page.set(invocation.getArgument(1));
+            return null;
+        }).when(module).setValue(eq(IModule.KEY_HOMEPAGECONTENT), any());
+        return page;
     }
 
     private static DocumentsLayoutMergeContext mergeContext() {

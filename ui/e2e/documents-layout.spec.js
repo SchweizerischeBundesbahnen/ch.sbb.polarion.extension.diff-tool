@@ -83,6 +83,19 @@ test.describe("diffing and merging of documents' layouts", () => {
     await expect(page.getByTestId('merge-completed-with-result')).toBeVisible();
   });
 
+  test('says so if the user may not change the target document', async ({ page, mockApi }) => {
+    await mockApi.mockEndpoint({url: '**/merge/documents-layout', fixtureFile: 'documents-layout-merge-not-modifiable.json'});
+    await page.goto(LAYOUT_URL);
+    await page.waitForSelector('.header .merge-pane', { state: 'visible' });
+
+    await page.getByLabel('Select Content of Requirement (requirement) for merge').check();
+    await page.getByRole('button', { name: 'Merge into target' }).click();
+    await page.getByTestId('merge-confirmation-modal-action-button').click();
+
+    await expect(page.getByTestId('merge-target-not-modifiable')).toHaveText('Your permissions in Polarion do not allow you to change the target document.');
+    await expect(page.getByTestId('merge-completed-with-result')).toHaveCount(0);
+  });
+
   test('shows both values of a difference on one line in the unified view', async ({ page }) => {
     await page.goto(`${LAYOUT_URL}&diffView=unified`);
     await page.waitForSelector('.header .merge-pane', { state: 'visible' });

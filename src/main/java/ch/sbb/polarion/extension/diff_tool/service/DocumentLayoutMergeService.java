@@ -6,6 +6,7 @@ import com.polarion.alm.tracker.model.ILinkRoleOpt;
 import com.polarion.alm.tracker.model.IModule;
 import com.polarion.alm.tracker.model.ITrackerProject;
 import com.polarion.alm.tracker.model.ITypeOpt;
+import com.polarion.core.util.types.Text;
 import com.polarion.platform.persistence.IEnumeration;
 import com.polarion.platform.persistence.model.IStructure;
 import org.jetbrains.annotations.NotNull;
@@ -172,13 +173,37 @@ public class DocumentLayoutMergeService {
 
     /**
      * The type stays allowed in the document: only the way its work items are shown goes back to the default.
+     * <p>
+     * Work items name their layout by its position in the list (see {@link WorkItemLayoutReferences}). A layout which
+     * a work item uses is kept, as the Work Item Presentation dialog of Polarion keeps it. The references to the
+     * layouts after a deleted one are moved up, so that they still name the same layout.
      */
     private void deleteLayout(@NotNull IModule.IRenderingLayoutStruct targetLayout, @NotNull IModule targetModule, @NotNull DocumentsLayoutMergeContext context) {
-        if (targetModule.getRenderingLayouts().remove(targetLayout)) {
+        List<IModule.IRenderingLayoutStruct> layouts = targetModule.getRenderingLayouts();
+        int position = layouts.indexOf(targetLayout);
+        Text page = targetModule.getHomePageContent();
+        String pageContent = page == null || page.getContent() == null ? "" : page.getContent();
+        if (WorkItemLayoutReferences.usedLayouts(pageContent).contains(position)) {
+            context.reportEntry(WARNING, targetLayout.getType(), "layout is used by work items of the document, it is not deleted");
+        } else if (position >= 0 && layouts.remove(targetLayout)) {
+            String shiftedContent = WorkItemLayoutReferences.afterLayoutRemoved(pageContent, position);
+            if (!shiftedContent.equals(pageContent)) {
+                writePage(targetModule, shiftedContent);
+            }
             context.reportEntry(DELETED, targetLayout.getType(), "layout deleted");
         } else {
             context.reportEntry(WARNING, targetLayout.getType(), "layout could not be deleted");
         }
+    }
+
+    /**
+     * Writes the page as the document editor of Polarion does ({@code ProxyDocument.setHomePageContentHtml}).
+     * {@code IModule.setHomePageContent} would put a line break after every part of the page, so the whole page would
+     * change where only a layout parameter did. The editor also rebuilds the document tree from the page, which is not
+     * needed here: no work item changes its place.
+     */
+    private static void writePage(@NotNull IModule module, @NotNull String content) {
+        module.setValue(IModule.KEY_HOMEPAGECONTENT, Text.html(content));
     }
 
     private void mergeLayout(@NotNull IModule.IRenderingLayoutStruct sourceLayout, @NotNull IModule.IRenderingLayoutStruct targetLayout, @NotNull IModule targetModule,
