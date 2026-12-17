@@ -47,7 +47,8 @@ public class ExecutionQueueService {
 
     @SneakyThrows
     public <T> T executeAndWait(FeatureExecutionTask<T> task) {
-        Integer workerId = ExecutionQueueSettings.readAsSystemUser().getWorkers().get(task.getFeature());
+        // Settings saved before a feature existed have no entry for it: such a feature runs directly, as by default
+        int workerId = ExecutionQueueSettings.readAsSystemUser().getWorkers().getOrDefault(task.getFeature(), 0);
         if (workerId == 0) {
             return task.getTask().call();
         }

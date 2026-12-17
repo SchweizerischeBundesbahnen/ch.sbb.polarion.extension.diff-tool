@@ -174,13 +174,13 @@ export default function ControlPane({diff_type}) {
                 marginBottom: "6px"
               }} className="select-set">
                 <label htmlFor="target-type">
-                  Compare as:
+                  Compare:
                 </label>
                 <SearchableSelect id="target-type" value={selectedCompareAs} onChange={compareAs => selectParam('compareAs', compareAs, selectedCompareAs)}
-                                  options={["Workitems", "Fields", "Content"].map((compareAs) => ({id: compareAs, name: compareAs}))} />
+                                  options={["Workitems", "Fields", "Content", "Layout"].map((compareAs) => ({id: compareAs, name: compareAs}))} />
               </div>
           }
-          {diff_type !== DiffTypes.DOCUMENTS_FIELDS_DIFF && diff_type !== DiffTypes.DOCUMENTS_CONTENT_DIFF &&
+          {diff_type !== DiffTypes.DOCUMENTS_FIELDS_DIFF && diff_type !== DiffTypes.DOCUMENTS_CONTENT_DIFF && diff_type !== DiffTypes.DOCUMENTS_LAYOUT_DIFF &&
               <div style={{
                 marginBottom: "6px"
               }} className="select-set">
@@ -218,7 +218,7 @@ export default function ControlPane({diff_type}) {
                 </label>
               </div>
           }
-          {diff_type !== DiffTypes.DOCUMENTS_FIELDS_DIFF && diff_type !== DiffTypes.DOCUMENTS_CONTENT_DIFF &&
+          {diff_type !== DiffTypes.DOCUMENTS_FIELDS_DIFF && diff_type !== DiffTypes.DOCUMENTS_CONTENT_DIFF && diff_type !== DiffTypes.DOCUMENTS_LAYOUT_DIFF &&
               <div className="form-check">
                 <input className="form-check-input" type="checkbox" value="" id="counterparts-differ"
                        onChange={() => context.state.setCounterpartWorkItemsDiffer(!context.state.counterpartWorkItemsDiffer)}/>
@@ -236,7 +236,7 @@ export default function ControlPane({diff_type}) {
                 </label>
               </div>
           }
-          {diff_type !== DiffTypes.DOCUMENTS_CONTENT_DIFF &&
+          {diff_type !== DiffTypes.DOCUMENTS_CONTENT_DIFF && diff_type !== DiffTypes.DOCUMENTS_LAYOUT_DIFF &&
             <div className="form-check">
               <input className="form-check-input" type="checkbox" value="" id="compare-enums-by-id"
                      onChange={() => context.state.setCompareEnumsById(!context.state.compareEnumsById)}/>
@@ -281,7 +281,7 @@ export default function ControlPane({diff_type}) {
                 </label>
               </div>
           }
-          {diff_type !== DiffTypes.DOCUMENTS_FIELDS_DIFF && diff_type !== DiffTypes.DOCUMENTS_CONTENT_DIFF &&
+          {diff_type !== DiffTypes.DOCUMENTS_FIELDS_DIFF && diff_type !== DiffTypes.DOCUMENTS_CONTENT_DIFF && diff_type !== DiffTypes.DOCUMENTS_LAYOUT_DIFF &&
               <div className="form-check">
                 <input className="form-check-input" type="checkbox" value="" checked={context.state.updateAttachmentReferences} id="update-attachment-references"
                        onChange={() => context.state.setUpdateAttachmentReferences(!context.state.updateAttachmentReferences)}/>
@@ -290,7 +290,7 @@ export default function ControlPane({diff_type}) {
                 </label>
               </div>
           }
-          {diff_type !== DiffTypes.DOCUMENTS_FIELDS_DIFF && diff_type !== DiffTypes.DOCUMENTS_CONTENT_DIFF &&
+          {diff_type !== DiffTypes.DOCUMENTS_FIELDS_DIFF && diff_type !== DiffTypes.DOCUMENTS_CONTENT_DIFF && diff_type !== DiffTypes.DOCUMENTS_LAYOUT_DIFF &&
               <div className="form-check">
                 <input className="form-check-input" type="checkbox" value="" checked={context.state.individualFieldsSelection} id="per-field-merge-selection"
                        onChange={() => context.state.setIndividualFieldsSelection(!context.state.individualFieldsSelection)} data-testid="per-field-merge-selection" />

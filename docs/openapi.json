@@ -343,6 +343,37 @@
         ]
       }
     },
+    "/api/diff/documents-layout": {
+      "post": {
+        "operationId": "getDocumentsLayoutDiff",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentsLayoutDiffParams"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentsLayoutDiff"
+                }
+              }
+            },
+            "description": "Successfully retrieved the differences between work item layouts of the provided documents"
+          }
+        },
+        "summary": "Gets difference between work item layouts of two live documents",
+        "tags": [
+          "Difference"
+        ]
+      }
+    },
     "/api/diff/html": {
       "post": {
         "operationId": "diffHtml",
@@ -736,6 +767,37 @@
           }
         },
         "summary": "Merge fields of documents",
+        "tags": [
+          "Merge"
+        ]
+      }
+    },
+    "/api/merge/documents-layout": {
+      "post": {
+        "operationId": "mergeDocumentsLayout",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentsLayoutMergeParams"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeResult"
+                }
+              }
+            },
+            "description": "Merge result"
+          }
+        },
+        "summary": "Merge work item layouts of documents",
         "tags": [
           "Merge"
         ]
@@ -2060,7 +2122,11 @@
             "$ref": "#/components/schemas/DocumentsCollection"
           },
           "pairedDocuments": {
-            "$ref": "#/components/schemas/DocumentsPair"
+            "description": "A collection of paired documents",
+            "items": {
+              "$ref": "#/components/schemas/DocumentsPair"
+            },
+            "type": "array"
           },
           "rightCollection": {
             "$ref": "#/components/schemas/DocumentsCollection"
@@ -2529,7 +2595,11 @@
             "$ref": "#/components/schemas/Document"
           },
           "pairedContentAnchors": {
-            "$ref": "#/components/schemas/DocumentContentAnchorsPair"
+            "description": "A collection of paired anchors of inline content of two documents",
+            "items": {
+              "$ref": "#/components/schemas/DocumentContentAnchorsPair"
+            },
+            "type": "array"
           },
           "rightDocument": {
             "$ref": "#/components/schemas/Document"
@@ -2579,7 +2649,11 @@
             "type": "string"
           },
           "pairs": {
-            "$ref": "#/components/schemas/DocumentsContentMergePair"
+            "description": "List of merge pairs to be considered in the merge operation",
+            "items": {
+              "$ref": "#/components/schemas/DocumentsContentMergePair"
+            },
+            "type": "array"
           },
           "preserveComments": {
             "description": "Indicates whether comments must be preserved during merge operation",
@@ -2598,7 +2672,11 @@
             "$ref": "#/components/schemas/Document"
           },
           "pairedWorkItems": {
-            "$ref": "#/components/schemas/WorkItemsPair"
+            "description": "A collection of paired WorkItems between the two documents",
+            "items": {
+              "$ref": "#/components/schemas/WorkItemsPair"
+            },
+            "type": "array"
           },
           "rightDocument": {
             "$ref": "#/components/schemas/Document"
@@ -2646,7 +2724,11 @@
             "$ref": "#/components/schemas/Document"
           },
           "pairedFields": {
-            "$ref": "#/components/schemas/DocumentsFieldsPair"
+            "description": "A collection of paired fields from provided documents",
+            "items": {
+              "$ref": "#/components/schemas/DocumentsFieldsPair"
+            },
+            "type": "array"
           },
           "rightDocument": {
             "$ref": "#/components/schemas/Document"
@@ -2714,6 +2796,64 @@
         },
         "type": "object"
       },
+      "DocumentsLayoutDiff": {
+        "description": "Represents the difference between the work item layouts of two documents",
+        "properties": {
+          "leftDocument": {
+            "$ref": "#/components/schemas/Document"
+          },
+          "pairedLayouts": {
+            "description": "The layouts of both documents, paired by work item type",
+            "items": {
+              "$ref": "#/components/schemas/LayoutsPair"
+            },
+            "type": "array"
+          },
+          "rightDocument": {
+            "$ref": "#/components/schemas/Document"
+          }
+        },
+        "type": "object"
+      },
+      "DocumentsLayoutDiffParams": {
+        "description": "Comparison input data",
+        "properties": {
+          "leftDocument": {
+            "$ref": "#/components/schemas/DocumentIdentifier"
+          },
+          "rightDocument": {
+            "$ref": "#/components/schemas/DocumentIdentifier"
+          }
+        },
+        "type": "object"
+      },
+      "DocumentsLayoutMergeParams": {
+        "description": "Documents layout merge input data",
+        "properties": {
+          "layouts": {
+            "description": "What to merge, per work item type",
+            "items": {
+              "$ref": "#/components/schemas/LayoutMergeSelection"
+            },
+            "type": "array"
+          },
+          "leftDocument": {
+            "$ref": "#/components/schemas/DocumentIdentifier"
+          },
+          "mergeDirection": {
+            "description": "Enum representing the direction of a merge operation",
+            "enum": [
+              "LEFT_TO_RIGHT",
+              "RIGHT_TO_LEFT"
+            ],
+            "type": "string"
+          },
+          "rightDocument": {
+            "$ref": "#/components/schemas/DocumentIdentifier"
+          }
+        },
+        "type": "object"
+      },
       "DocumentsMergeParams": {
         "description": "Documents merge input data",
         "properties": {
@@ -2758,7 +2898,11 @@
             "type": "string"
           },
           "pairs": {
-            "$ref": "#/components/schemas/MergeWorkItemsPair"
+            "description": "List of WorkItem pairs to be considered in the merge operation",
+            "items": {
+              "$ref": "#/components/schemas/MergeWorkItemsPair"
+            },
+            "type": "array"
           },
           "preserveComments": {
             "description": "Indicates whether comments must be preserved during merge operation",
@@ -3023,6 +3167,206 @@
         },
         "type": "object"
       },
+      "LayoutField": {
+        "description": "A field entry of a work item layout, e.g. 'linkedWorkItems:{relates_to} as linked-workitem-in-document'",
+        "properties": {
+          "fieldId": {
+            "description": "The ID of the field",
+            "type": "string"
+          },
+          "linkRoles": {
+            "description": "The link roles shown for 'linkedWorkItems'; null means all of them",
+            "items": {
+              "description": "The link roles shown for 'linkedWorkItems'; null means all of them",
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "name": {
+            "description": "The name of the field, null if it cannot be resolved",
+            "type": "string"
+          },
+          "noStructure": {
+            "description": "Indicates that 'linkedWorkItems' is shown without the document structure link",
+            "type": "boolean"
+          },
+          "renderType": {
+            "description": "The render style after ' as ', e.g. 'image-text'; null for the default style",
+            "type": "string"
+          },
+          "token": {
+            "description": "The entry as the layout stores it, trimmed",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LayoutFieldPair": {
+        "description": "One row of a field list of two work item layouts. A moved field has two rows: where the source has it and where the target has it",
+        "properties": {
+          "key": {
+            "description": "Identifies the difference within the layout, e.g. 'fieldsAtEnd/status'. Both rows of a moved field have the same key",
+            "type": "string"
+          },
+          "leftField": {
+            "$ref": "#/components/schemas/LayoutField"
+          },
+          "leftPosition": {
+            "description": "Where the source (left) layout has the field, starting at 0; null if it does not have it. For the target row of a field moved from another list, the position in that list (see movedGroup)",
+            "format": "int32",
+            "type": "integer"
+          },
+          "modified": {
+            "description": "Indicates that the entries of the two layouts render differently; for a moved field, besides its place",
+            "type": "boolean"
+          },
+          "movedGroup": {
+            "description": "For a field moved between 'fieldsAtStart' and 'fieldsAtEnd': the list the other row of the move is in",
+            "type": "string"
+          },
+          "rightField": {
+            "$ref": "#/components/schemas/LayoutField"
+          },
+          "rightPosition": {
+            "description": "Where the target (right) layout has the field, starting at 0; null if it does not have it. For the source row of a field moved to another list, the position in that list (see movedGroup)",
+            "format": "int32",
+            "type": "integer"
+          },
+          "status": {
+            "description": "How an entry of a work item layout differs between the source (left) and the target (right) document",
+            "enum": [
+              "SAME",
+              "ADDED",
+              "REMOVED",
+              "MODIFIED",
+              "MOVED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LayoutMergeSelection": {
+        "description": "What to merge of the layouts of one work item type. If only one document has a layout for the type, the whole layout is merged: it is created in or deleted from the target document, and the other values are ignored",
+        "properties": {
+          "fields": {
+            "description": "Keys of the field differences to be merged, as the diff returned them, e.g. 'fieldsAtEnd/status'",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "fieldsAtEndAsTable": {
+            "description": "Indicates that 'fieldsAtEndAsTable' is to be merged",
+            "type": "boolean"
+          },
+          "hidden": {
+            "description": "Indicates that 'hidden' is to be merged",
+            "type": "boolean"
+          },
+          "label": {
+            "description": "Indicates that the label is to be merged",
+            "type": "boolean"
+          },
+          "layouter": {
+            "description": "Indicates that the layouter is to be merged",
+            "type": "boolean"
+          },
+          "noPageBreak": {
+            "description": "Indicates that 'noPageBreak' is to be merged",
+            "type": "boolean"
+          },
+          "typeId": {
+            "description": "The ID of the work item type",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LayoutValuePair": {
+        "description": "A single value of two work item layouts, e.g. their layouter",
+        "properties": {
+          "left": {
+            "description": "The value of the source (left) layout, null if there is no such layout",
+            "type": "string"
+          },
+          "right": {
+            "description": "The value of the target (right) layout, null if there is no such layout",
+            "type": "string"
+          },
+          "status": {
+            "description": "How an entry of a work item layout differs between the source (left) and the target (right) document",
+            "enum": [
+              "SAME",
+              "ADDED",
+              "REMOVED",
+              "MODIFIED",
+              "MOVED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LayoutsPair": {
+        "description": "The layouts of one work item type in two documents",
+        "properties": {
+          "fieldsAtEnd": {
+            "description": "The fields shown at the end, matched by field",
+            "items": {
+              "$ref": "#/components/schemas/LayoutFieldPair"
+            },
+            "type": "array"
+          },
+          "fieldsAtEndAsTable": {
+            "$ref": "#/components/schemas/LayoutValuePair"
+          },
+          "fieldsAtStart": {
+            "description": "The fields shown at the start, matched by field",
+            "items": {
+              "$ref": "#/components/schemas/LayoutFieldPair"
+            },
+            "type": "array"
+          },
+          "hidden": {
+            "$ref": "#/components/schemas/LayoutValuePair"
+          },
+          "label": {
+            "$ref": "#/components/schemas/LayoutValuePair"
+          },
+          "layouter": {
+            "$ref": "#/components/schemas/LayoutValuePair"
+          },
+          "leftPresent": {
+            "description": "Indicates that the source (left) document has a layout for this type",
+            "type": "boolean"
+          },
+          "noPageBreak": {
+            "$ref": "#/components/schemas/LayoutValuePair"
+          },
+          "rightPresent": {
+            "description": "Indicates that the target (right) document has a layout for this type",
+            "type": "boolean"
+          },
+          "sidebarFields": {
+            "description": "The fields shown in the work item sidebar, matched by field",
+            "items": {
+              "$ref": "#/components/schemas/LayoutFieldPair"
+            },
+            "type": "array"
+          },
+          "typeId": {
+            "description": "The ID of the work item type",
+            "type": "string"
+          },
+          "typeName": {
+            "description": "The name of the work item type, its ID if the name cannot be resolved",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "LinkRole": {
         "properties": {
           "combinedId": {
@@ -3223,6 +3567,10 @@
           },
           "targetModuleHasStructuralChanges": {
             "description": "Indicates whether the target module has structural changes",
+            "type": "boolean"
+          },
+          "targetModuleNotModifiable": {
+            "description": "Indicates whether the current user may not change the target document in the way the merge needs, according to the permissions of Polarion",
             "type": "boolean"
           }
         },
@@ -3889,7 +4237,11 @@
             "type": "string"
           },
           "pairs": {
-            "$ref": "#/components/schemas/MergeWorkItemsPair"
+            "description": "List of WorkItem pairs to be considered in the merge operation",
+            "items": {
+              "$ref": "#/components/schemas/MergeWorkItemsPair"
+            },
+            "type": "array"
           },
           "rightProject": {
             "$ref": "#/components/schemas/Project"
@@ -3939,10 +4291,17 @@
           },
           "leftWorkItemIdsWithRedundancy": {
             "description": "A collection of WorkItem IDs from left project which contain more than 1 counterpart WorkItem from right project and certain link role",
-            "type": "string"
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "pairedWorkItems": {
-            "$ref": "#/components/schemas/WorkItemsPair"
+            "description": "A collection of paired WorkItems to be diffed",
+            "items": {
+              "$ref": "#/components/schemas/WorkItemsPair"
+            },
+            "type": "array"
           },
           "rightProject": {
             "$ref": "#/components/schemas/Project"

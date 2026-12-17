@@ -2,6 +2,7 @@ package ch.sbb.polarion.extension.diff_tool.settings;
 
 import ch.sbb.polarion.extension.diff_tool.rest.model.queue.Feature;
 import ch.sbb.polarion.extension.diff_tool.rest.model.settings.ExecutionQueueModel;
+import ch.sbb.polarion.extension.diff_tool.service.queue.ExecutionQueueService;
 import ch.sbb.polarion.extension.diff_tool.util.OSUtils;
 import ch.sbb.polarion.extension.generic.settings.GenericNamedSettings;
 import ch.sbb.polarion.extension.generic.settings.NamedSettings;
@@ -58,7 +59,8 @@ public class ExecutionQueueSettings extends GenericNamedSettings<ExecutionQueueM
                 feature -> 0
         ));
 
-        Map<Integer, Integer> threads = IntStream.rangeClosed(1, Feature.workerFeatures().size()).boxed().collect(Collectors.toMap(
+        // One entry per worker: the number of features is not the number of workers
+        Map<Integer, Integer> threads = IntStream.rangeClosed(1, ExecutionQueueService.WORKERS_COUNT).boxed().collect(Collectors.toMap(
                 thread -> thread,
                 thread -> 1
         ));

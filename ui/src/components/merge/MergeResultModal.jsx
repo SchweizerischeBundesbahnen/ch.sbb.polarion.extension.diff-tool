@@ -1,7 +1,7 @@
 import Modal from "@/components/Modal";
 import {useState} from "react";
 
-export default function MergeResultModal({visible, visibilityCallback, mergeDeniedWarning, sourceChangedWarning, structuralChangesWarning, mergeNotAuthorizedWarning, mergingContentNotPossible, mergeReport}) {
+export default function MergeResultModal({visible, visibilityCallback, mergeDeniedWarning, sourceChangedWarning, structuralChangesWarning, mergeNotAuthorizedWarning, targetNotModifiableWarning, mergingContentNotPossible, mergeReport}) {
 
   const [mergeLogsVisible, setMergeLogsVisible] = useState(false);
 
@@ -18,8 +18,9 @@ export default function MergeResultModal({visible, visibilityCallback, mergeDeni
           {mergeDeniedWarning && <p data-testid="merge-aborted">Merge was aborted because some structural changes were done in target document meanwhile.</p>}
           {sourceChangedWarning && <p data-testid="merge-aborted-source-changed">Merge was aborted because the source document was changed meanwhile.</p>}
           {mergeNotAuthorizedWarning && <p data-testid="merge-not-authorized">You are not authorized to execute such merge request.</p>}
+          {targetNotModifiableWarning && <p data-testid="merge-target-not-modifiable">Your permissions in Polarion do not allow you to change the target document.</p>}
           {mergingContentNotPossible && <p data-testid="merge-not-possible">We couldn't match paragraphs to or from which merge should be done. Please bring into the line documents structure before merging the content.</p>}
-          {!mergeNotAuthorizedWarning && !mergeDeniedWarning && !sourceChangedWarning && !mergingContentNotPossible && mergeReport &&
+          {!mergeNotAuthorizedWarning && !targetNotModifiableWarning && !mergeDeniedWarning && !sourceChangedWarning && !mergingContentNotPossible && mergeReport &&
               <>
                 <p data-testid="merge-completed-with-result">
                   Merge operation completed with following result:

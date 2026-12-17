@@ -235,9 +235,40 @@ mvn test -Dtest=DiffServiceTest#testDiffDocuments
   merge which ran longer than that would otherwise be expired the moment it finished, and that is the merge whose
   result took the longest to produce
 
-**DocumentLayoutSyncService** (src/main/java/ch/sbb/polarion/extension/diff_tool/service/DocumentLayoutSyncService.java):
-- Copies the work item configuration a *document* holds - the rendering layout of a work item type and the document's
+**DocumentLayoutDiffService** (src/main/java/ch/sbb/polarion/extension/diff_tool/service/DocumentLayoutDiffService.java):
+- Diffs the work item layouts of two documents for the viewer's "Layout" mode (`POST /diff/documents-layout`)
+- Pairs layouts by work item type, in the left order; a right-only type goes after the common type before it there.
+  Diffs the label, the layouter, three on/off properties (`fieldsAtEndAsTable`,
+  `hidden`, `noPageBreak`) and three field lists: `fieldsAtStart`, `fieldsAtEnd`, `sidebarWorkItemFields`
+- Polarion often stores an on/off property as a key without a value: only `true` turns it on
+- Matches the fields of a list **by field ID** (`LayoutFieldAlignment`); a field listed twice is matched by occurrence.
+  The matched fields which keep their order are the longest common subsequence, any other matched field is `MOVED`.
+  A moved field has two rows with the same `key`, which is what the merge selects. A field can move between
+  `fieldsAtStart` and `fieldsAtEnd`, never to or from the sidebar
+- A field token is `<fieldId>[:no-structure | :{role1;role2}][ as <renderType>]`, parsed by `LayoutFieldToken`.
+  Two tokens are equal if they render the same, so the link roles are compared as a set
+
+**DocumentLayoutMergeService** (src/main/java/ch/sbb/polarion/extension/diff_tool/service/DocumentLayoutMergeService.java):
+- Writes the work item configuration a *document* holds - the rendering layout of a work item type and the document's
   list of allowed types. Project configuration is never modified
+- Document copy and chapter merge use it to copy a layout and allow its type in the target document
+- The "Layout" merge (`MergeService.mergeDocumentsLayout`, `POST /merge/documents-layout`) uses it to apply selected
+  differences. A layout of the source document only is created, a layout of the target document only is deleted
+- Work items name their layout by its position in the list (`|layout=N` in the anchor, none means 0). A layout which a
+  work item uses is not deleted, as in Polarion's own dialog; headings do not count. References to later layouts move
+  up by one (`WorkItemLayoutReferences`, one pass over the page: `IStructureNode.getLayout` parses it per call)
+- The renumbered page is written with `setValue(KEY_HOMEPAGECONTENT, ...)`, as Polarion's editor does:
+  `IModule.setHomePageContent` puts a line break after every part of the page (`Module.checkPartsHaveNewLine`)
+- The merge is refused (`targetModuleNotModifiable`) unless `IModule.can().manageDocument()`, the permission
+  Polarion's Work Item Presentation dialog asks for
+- Field differences are selected by their diff `key`. `LayoutFieldsMerge` aligns the lists again with the same code, so
+  the merge applies what the diff showed. An added or moved field goes after the nearest field before it in the
+  source list which is in place in the target. With every difference selected, the target lists equal the source ones.
+  The keys come from the diff's left-against-right alignment, so a merge into the left document mirrors those rows
+  (`LayoutFieldAlignment.mirror`) rather than aligning the documents the other way round
+  Tokens are written verbatim, so the render style and link role filter go along
+- Keys refer to the diff the user saw, so the merge is refused if either document changed since then.
+  A link role the target project does not know is still written and reported as a warning
 
 **MergeService** (src/main/java/ch/sbb/polarion/extension/diff_tool/service/MergeService.java):
 - Handles all merge operations (documents, work items, fields, content)

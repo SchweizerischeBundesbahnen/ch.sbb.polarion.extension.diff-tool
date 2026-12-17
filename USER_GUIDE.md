@@ -56,8 +56,9 @@ Export the diffs of several document pairs to PDF at once, one file per pair.
 4. Check the `Target document` column. Each document is paired with the document of the same space and name in the
    target project. Click ✎ to pick another target document.
 5. Optionally choose a source and a target revision for each pair. `HEAD` is the latest revision.
-6. In `Export options`, choose what to compare and the diff configuration. To compare work items or the content
-   between them, also choose the link role. Optionally change the diff view, the paper size and the orientation.
+6. In `Export options`, choose what to compare. To compare work items or the content between them, also choose the
+   link role. Choose the diff configuration, except for `Layout`, which does not use it. Optionally change
+   the diff view, the paper size and the orientation.
 7. Click `Export diffs to PDF`.
 
 A dialog lists the pairs and shows the progress of each one:
@@ -107,6 +108,54 @@ A merge always goes from the source into the target.
 If the merge creates work items in the target, the confirmation dialog asks for the link role direction:
 - `Direct`: each created work item links to its source work item.
 - `Reverse`: each source work item links to the work item created from it.
+
+## Document layouts
+A document stores a layout for each work item type (Document ➙ Work Item Presentation).
+To compare the layouts of two documents, select `Layout` in `Compare` in the control pane.
+Layout mode also works for the documents of two collections.
+
+The layouts are paired by work item type, in the order of both documents.
+A layout of the target only is shown after the layout before it in the target.
+For each pair, the diff view shows:
+- `Layout properties`:
+  - `Label`: the name of the layout.
+  - `Content`: what the document shows of a work item, for example its title or its description.
+  - `Fields at end as table`: whether the fields at the end are shown as a table.
+  - `Hidden` and `No page breaks`: the options of the same name in Work Item Presentation.
+- `Fields at start`, `Fields at end` and `Fields in sidebar`: the fields of each list, in their order.
+
+A field row shows the field name and ID, for example `Status (status)`.
+It also shows how the field is rendered and which link roles it shows, if these are set.
+
+The fields of a list are compared by field, not by position.
+Each side numbers the fields of its own list.
+A field is:
+- Shown on both sides without a checkbox, if both layouts have it in the same order and render it the same way.
+- Changed in the target by a merge, if both layouts have it but render it differently.
+- Added to the target by a merge, if only the source has it.
+- Removed from the target by a merge, if only the target has it.
+- Moved in the target by a merge, if both layouts have it in another order.
+
+A moved field is shown at two positions: where the source has it and where the target has it.
+Each position tells where the other one is, for example `moved to position 4` and `moved from position 2`.
+Both positions share one checkbox.
+A field can also move between `Fields at start` and `Fields at end`.
+If the moved field is also rendered differently, the merge changes that too.
+
+A merge changes only the selected fields.
+An added or moved field goes after the field before it in the source list.
+With all differences selected, the lists of the target become equal to those of the source.
+
+A layout of one document only has one checkbox in its header.
+A merge creates it in the target document, or deletes it from the target document.
+A created layout also allows its work item type in the target document.
+A layout which work items of the target document use is not deleted, and the merge report warns about it.
+Polarion keeps such a layout in Work Item Presentation too.
+
+The merge changes only the target document, never the project configuration.
+It is refused if the source or the target document changed after the diff was loaded.
+It is also refused if your Polarion permissions do not let you manage the target document.
+The merge report warns about link roles which the target project does not have.
 
 ## Diff colors
 The diff view shows removed content in red and added content in green.

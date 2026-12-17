@@ -17,6 +17,7 @@ import useRemote from "@/services/useRemote";
 import Modal from "@/components/Modal";
 import DocumentsFieldsDiff from "@/components/documents/DocumentsFieldsDiff";
 import DocumentsContentDiff from "@/components/documents/DocumentsContentDiff";
+import DocumentsLayoutDiff from "@/components/documents/DocumentsLayoutDiff";
 import {DIFF_SIDES} from "@/components/diff/DiffLeaf";
 
 const REQUIRED_PARAMS = ['sourceProjectId', 'sourceCollectionId', 'targetProjectId', 'targetCollectionId'];
@@ -32,6 +33,7 @@ export default function CollectionsDiff() {
   // and ControlPane pushes 'sourceSpaceId'/'sourceDocument' once the paired documents are known.
   const compareAsWorkItems = useMemo(() => searchParams.get('compareAs') === 'Workitems', [searchParams]);
   const compareAsFields = useMemo(() => searchParams.get('compareAs') === 'Fields', [searchParams]);
+  const compareAsLayout = useMemo(() => searchParams.get('compareAs') === 'Layout', [searchParams]);
   const [loading, setLoading] = useState(true);
   const [loadingError, setLoadingError] = useState(null);
   const [collectionsData, setCollectionsData] = useState({});
@@ -167,6 +169,8 @@ export default function CollectionsDiff() {
     return <DocumentsDiff enclosingCollections={collectionsData} />;
   } else if (compareAsFields) {
     return <DocumentsFieldsDiff enclosingCollections={collectionsData} />;
+  } else if (compareAsLayout) {
+    return <DocumentsLayoutDiff enclosingCollections={collectionsData} />;
   } else {
     return <DocumentsContentDiff enclosingCollections={collectionsData} />;
   }

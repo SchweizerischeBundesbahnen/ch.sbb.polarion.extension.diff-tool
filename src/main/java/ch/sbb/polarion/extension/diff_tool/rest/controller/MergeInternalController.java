@@ -5,6 +5,7 @@ import ch.sbb.polarion.extension.diff_tool.rest.model.diff.ChapterMergeMode;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.ChapterMergeParams;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsContentMergeParams;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsFieldsMergeParams;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsLayoutMergeParams;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsMergeParams;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.MergeResult;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemsMergeParams;
@@ -165,6 +166,41 @@ public class MergeInternalController {
             throw new BadRequestException("Parameters 'leftDocument', 'rightDocument', 'mergeDirection' and 'pairs' should be provided");
         }
         return mergeService.mergeDocumentsContent(mergeParams);
+    }
+
+    @POST
+    @Path("/merge/documents-layout")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(summary = "Merge work item layouts of documents",
+            parameters = {
+                    @Parameter(
+                            description = "Parameters for merging documents layouts",
+                            required = true,
+                            schema = @Schema(implementation = DocumentsLayoutMergeParams.class)
+                    )
+            },
+            responses = {
+                    @ApiResponse(
+                            responseCode = "200",
+                            description = "Merge result",
+                            content = @Content(
+                                    mediaType = MediaType.APPLICATION_JSON,
+                                    schema = @Schema(implementation = MergeResult.class)
+                            )
+                    )
+            }
+    )
+    public MergeResult mergeDocumentsLayout(@Parameter(required = true) DocumentsLayoutMergeParams mergeParams) {
+        if (mergeParams == null || mergeParams.getLeftDocument() == null || mergeParams.getRightDocument() == null || mergeParams.getMergeDirection() == null
+                || mergeParams.getLayouts() == null || mergeParams.getLayouts().isEmpty()) {
+            throw new BadRequestException("Parameters 'leftDocument', 'rightDocument', 'mergeDirection' and 'layouts' should be provided");
+        }
+        // The selection names field list entries by their position in the diff: only both revisions tell whether it still applies
+        if (StringUtils.isBlank(mergeParams.getLeftDocument().getModuleXmlRevision()) || StringUtils.isBlank(mergeParams.getRightDocument().getModuleXmlRevision())) {
+            throw new BadRequestException("Parameter 'moduleXmlRevision' should be provided for both 'leftDocument' and 'rightDocument'");
+        }
+        return mergeService.mergeDocumentsLayout(mergeParams);
     }
 
     @POST

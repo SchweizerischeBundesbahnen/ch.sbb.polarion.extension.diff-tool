@@ -77,20 +77,20 @@ public class DocumentsChapterMergeService {
     private final PolarionService polarionService;
     private final MergeService mergeService;
     private final DocumentsContentHandler documentsContentHandler;
-    private final DocumentLayoutSyncService documentLayoutSyncService;
+    private final DocumentLayoutMergeService documentLayoutMergeService;
     private final CommentsCopier commentsCopier;
 
     public DocumentsChapterMergeService(@NotNull PolarionService polarionService, @NotNull MergeService mergeService) {
-        this(polarionService, mergeService, new DocumentsContentHandler(), new DocumentLayoutSyncService(), new CommentsCopier(polarionService));
+        this(polarionService, mergeService, new DocumentsContentHandler(), new DocumentLayoutMergeService(), new CommentsCopier(polarionService));
     }
 
     @VisibleForTesting
     DocumentsChapterMergeService(@NotNull PolarionService polarionService, @NotNull MergeService mergeService, @NotNull DocumentsContentHandler documentsContentHandler,
-                                 @NotNull DocumentLayoutSyncService documentLayoutSyncService, @NotNull CommentsCopier commentsCopier) {
+                                 @NotNull DocumentLayoutMergeService documentLayoutMergeService, @NotNull CommentsCopier commentsCopier) {
         this.polarionService = polarionService;
         this.mergeService = mergeService;
         this.documentsContentHandler = documentsContentHandler;
-        this.documentLayoutSyncService = documentLayoutSyncService;
+        this.documentLayoutMergeService = documentLayoutMergeService;
         this.commentsCopier = commentsCopier;
     }
 
@@ -494,7 +494,7 @@ public class DocumentsChapterMergeService {
                 .filter(sourceNode -> !sourceNode.heading() && sourceNode.workItem().getType() != null)
                 .map(sourceNode -> sourceNode.workItem().getType().getId())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
-        DocumentLayoutSyncService.LayoutSyncResult syncResult = documentLayoutSyncService.copyMissingLayouts(context.getSourceModule(), context.getTargetModule(), typeIds);
+        DocumentLayoutMergeService.LayoutSyncResult syncResult = documentLayoutMergeService.copyMissingLayouts(context.getSourceModule(), context.getTargetModule(), typeIds);
         context.addCopiedLayoutTypeIds(syncResult.copiedLayoutTypeIds());
         syncResult.copiedLayoutTypeIds().forEach(typeId ->
                 context.reportChapterEntry(CREATED, "layout of workitem type '%s' copied into the target document".formatted(typeId)));

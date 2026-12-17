@@ -17,6 +17,7 @@ import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsDiff;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsDiffParams;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsFieldsDiff;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsFieldsPair;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsLayoutDiff;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsPair;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.MergeMoveDirection;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.Project;
@@ -92,6 +93,7 @@ public class DiffService {
     private static final String INVALID_ROLE_ID_MESSAGE = "No link role could be found by ID '%s'";
     private static final String MISSING_ROLE_ID_MESSAGE = "Parameter 'linkRole' is required when comparing different documents";
     private final PolarionService polarionService;
+    private final DocumentLayoutDiffService documentLayoutDiffService;
 
     // We will execute diff operation twice: using direct & reverse order.
     // this allows to show better visual result in case of style changes.
@@ -113,6 +115,7 @@ public class DiffService {
 
     public DiffService(PolarionService polarionService) {
         this.polarionService = polarionService;
+        this.documentLayoutDiffService = new DocumentLayoutDiffService(polarionService);
     }
 
     public DocumentsContentDiff getDocumentsContentDiff(DocumentsDiffParams documentsDiffParams) {
@@ -658,6 +661,19 @@ public class DiffService {
                 .leftDocument(toDocument(leftDocument).authorizedForMerge(polarionService.userAuthorizedForMerge(leftDocumentIdentifier.getProjectId())))
                 .rightDocument(toDocument(rightDocument).authorizedForMerge(polarionService.userAuthorizedForMerge(rightDocumentIdentifier.getProjectId())))
                 .pairedFields(getFieldsDiff(leftDocument, rightDocument, compareEnumsById, compareOnlyMutualFields))
+                .build();
+    }
+
+    public DocumentsLayoutDiff getDocumentsLayoutDiff(@NotNull DocumentIdentifier leftDocumentIdentifier, @NotNull DocumentIdentifier rightDocumentIdentifier) {
+        IModule leftDocument = polarionService.getDocumentWithFilledRevision(leftDocumentIdentifier.getProjectId(), leftDocumentIdentifier.getSpaceId(),
+                leftDocumentIdentifier.getName(), leftDocumentIdentifier.getRevision());
+        IModule rightDocument = polarionService.getDocumentWithFilledRevision(rightDocumentIdentifier.getProjectId(), rightDocumentIdentifier.getSpaceId(),
+                rightDocumentIdentifier.getName(), rightDocumentIdentifier.getRevision());
+
+        return DocumentsLayoutDiff.builder()
+                .leftDocument(toDocument(leftDocument).authorizedForMerge(polarionService.userAuthorizedForMerge(leftDocumentIdentifier.getProjectId())))
+                .rightDocument(toDocument(rightDocument).authorizedForMerge(polarionService.userAuthorizedForMerge(rightDocumentIdentifier.getProjectId())))
+                .pairedLayouts(documentLayoutDiffService.diffLayouts(leftDocument, rightDocument))
                 .build();
     }
 

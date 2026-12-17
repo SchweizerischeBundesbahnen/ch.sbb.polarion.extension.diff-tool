@@ -10,6 +10,8 @@ import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsDiff;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsDiffParams;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsFieldsDiff;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsFieldsDiffParams;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsLayoutDiff;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentsLayoutDiffParams;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.StringsDiff;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemsPairDiff;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemsPairs;
@@ -240,6 +242,36 @@ public class DiffInternalController {
                 diffService.getDocumentsFieldsDiff(params.getLeftDocument(), params.getRightDocument(),
                         Boolean.TRUE.equals(params.getCompareEnumsById()), Boolean.TRUE.equals(params.getCompareOnlyMutualFields()))
         );
+    }
+
+    @POST
+    @Path("/diff/documents-layout")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(summary = "Gets difference between work item layouts of two live documents",
+            parameters = {
+                    @Parameter(
+                            description = "Parameters for getting the documents layout differences",
+                            required = true,
+                            schema = @Schema(implementation = DocumentsLayoutDiffParams.class)
+                    )
+            },
+            responses = {
+                    @ApiResponse(
+                            responseCode = "200",
+                            description = "Successfully retrieved the differences between work item layouts of the provided documents",
+                            content = @Content(
+                                    mediaType = MediaType.APPLICATION_JSON,
+                                    schema = @Schema(implementation = DocumentsLayoutDiff.class)
+                            )
+                    )
+            }
+    )
+    public DocumentsLayoutDiff getDocumentsLayoutDiff(@Parameter(required = true) DocumentsLayoutDiffParams params) {
+        if (params == null || params.getLeftDocument() == null || params.getRightDocument() == null) {
+            throw new BadRequestException("Parameters 'leftDocument' and 'rightDocument' should be provided");
+        }
+        return schedule(DIFF_DOCUMENTS_LAYOUT, () -> diffService.getDocumentsLayoutDiff(params.getLeftDocument(), params.getRightDocument()));
     }
 
     @POST

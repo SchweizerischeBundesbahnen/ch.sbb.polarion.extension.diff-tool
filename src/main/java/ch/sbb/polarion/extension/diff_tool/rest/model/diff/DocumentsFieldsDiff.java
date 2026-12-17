@@ -1,5 +1,6 @@
 package ch.sbb.polarion.extension.diff_tool.rest.model.diff;
 
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import lombok.Data;
@@ -17,6 +18,6 @@ public class DocumentsFieldsDiff {
     @Schema(description = "The right document in the comparison", implementation = Document.class)
     private Document rightDocument;
 
-    @Schema(description = "A collection of paired fields from provided documents", implementation = DocumentsFieldsPair.class)
+    @ArraySchema(arraySchema = @Schema(description = "A collection of paired fields from provided documents"), schema = @Schema(implementation = DocumentsFieldsPair.class))
     private Collection<DocumentsFieldsPair> pairedFields;
 }

@@ -16,7 +16,7 @@ import TargetDocumentCell, { documentKey } from './batch/TargetDocumentCell';
 import type { TargetResolution } from './batch/TargetDocumentCell';
 import TitleWithId from './batch/TitleWithId';
 import './batch/batch.css';
-import { isSameDocument, needsLinkRole } from './batch/batchExport';
+import { isSameDocument, needsConfiguration, needsLinkRole } from './batch/batchExport';
 import type { DocumentPair, DocumentRef } from './batch/batchExport';
 import useBatchDiffExport from './batch/useBatchDiffExport';
 import type { BatchDiffExport } from './batch/useBatchDiffExport';
@@ -182,7 +182,7 @@ export default function DocumentsBatchPage({ batch: givenBatch }: Readonly<Props
     if (linkRoleMissing) {
       return 'Please, select the link role which pairs the work items of different documents';
     }
-    if (!configuration) {
+    if (needsConfiguration(options.compareAs) && !configuration) {
       return 'Please, select a diff configuration';
     }
     return null;

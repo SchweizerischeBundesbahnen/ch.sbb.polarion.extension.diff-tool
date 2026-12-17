@@ -34,6 +34,7 @@ function renderDocuments(
       { method: 'POST', match: /\/diff\/documents$/, respond: documentsDiff },
       { method: 'POST', match: /\/diff\/document-workitems$/, respond: pairDiff },
       { method: 'POST', match: /\/diff\/documents-fields$/, json: fixture('documents-fields.json') ?? {} },
+      { method: 'POST', match: /\/diff\/documents-layout$/, json: fixture('documents-layout.json') ?? {} },
     ],
     <DocumentsPage />,
   );
@@ -88,6 +89,13 @@ describe('Documents viewer embedded for a PDF export', () => {
     renderDocuments(`${EMBEDDED_URL}&compareAs=Fields`);
 
     await vi.waitFor(() => expect(lastMessage()?.type).toBe('ready'), { timeout: 10000 });
+  });
+
+  it('reports a layout diff as ready', async () => {
+    renderDocuments(`${EMBEDDED_URL}&compareAs=Layout`);
+
+    await vi.waitFor(() => expect(lastMessage()?.type).toBe('ready'), { timeout: 10000 });
+    expect(lastMessage()).toMatchObject({ type: 'ready', diffsExist: true });
   });
 });
 

@@ -26,6 +26,9 @@ public class MergeResult {
     @Schema(description = "Indicates whether the merge was not authorized")
     private boolean mergeNotAuthorized;
 
+    @Schema(description = "Indicates whether the current user may not change the target document in the way the merge needs, according to the permissions of Polarion")
+    private boolean targetModuleNotModifiable;
+
     @Schema(description = "Merge report with detailed information about the merge operation", implementation = MergeReport.class)
     private MergeReport mergeReport;
 

@@ -132,7 +132,7 @@ test.describe("page of diffing Collections c", () => {
     await expect(page.locator(".control-pane .controls label[for='source-document']")).toHaveText("Source documents:");
     await expect(page.locator("#source-document")).toHaveValue("Testing/Test Specification");
 
-    await expect(page.locator(".control-pane .controls label[for='target-type']")).toHaveText("Compare as:");
+    await expect(page.locator(".control-pane .controls label[for='target-type']")).toHaveText("Compare:");
     await expect(page.locator("#target-type")).toHaveValue("Workitems");
 
     await expect(page.locator(".control-pane .controls label[for='configuration']")).toHaveText("Configuration:");

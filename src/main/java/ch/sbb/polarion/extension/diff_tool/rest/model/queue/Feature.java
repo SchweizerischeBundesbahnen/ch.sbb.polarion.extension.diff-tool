@@ -21,6 +21,7 @@ public enum Feature {
     DIFF_DOCUMENT_WORKITEMS("Diff WI", "/diff/document-workitems request: gets difference of two WorkItems contained in LiveDoc"),
     DIFF_DOCUMENTS_FIELDS("Diff docs fields", "/diff/documents-fields request: gets difference between fields of two live documents"),
     DIFF_DOCUMENTS_CONTENT("Diff docs content", "/diff/documents-content request: gets difference two live documents page content"),
+    DIFF_DOCUMENTS_LAYOUT("Diff docs layout", "/diff/documents-layout request: gets difference between work item layouts of two live documents"),
     DIFF_COLLECTIONS("Diff collections", "/diff/collections request: gets difference of two live document collections"),
     DIFF_DETACHED_WORKITEMS("Diff detached WI", "/diff/detached-workitems request: gets difference of two WorkItems not necessarily contained in a document"),
     DIFF_WORKITEMS_PAIRS("Find WI pairs", "/diff/workitems-pairs request: finds pairs to specified WorkItems, for later diff"),
