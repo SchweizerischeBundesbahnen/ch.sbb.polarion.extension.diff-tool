@@ -18,9 +18,14 @@ import java.util.regex.Pattern;
  */
 final class WorkItemLayoutReferences {
 
+    /** The group of {@link #ANCHOR} with the parameters of the anchor, eg. {@code id=EL-1|layout=2}. */
+    private static final String PARAMS_GROUP = "params";
+    /** The group of {@link #LAYOUT_PARAMETER} with the position of the layout. */
+    private static final String POSITION_GROUP = "position";
+
     private static final Pattern ANCHOR = Pattern.compile(
-            "<(?<tag>[a-zA-Z][a-zA-Z0-9]*)\\s[^>]*?id=(?<quote>[\"'])polarion_wiki macro name=module-workitem;params=(?<params>[^\"']*)\\k<quote>");
-    private static final Pattern LAYOUT_PARAMETER = Pattern.compile("(?<=^|\\|)layout=(?<index>\\d{1,9})(?=\\||$)");
+            "<(?<tag>[a-zA-Z][a-zA-Z0-9]*)\\s[^>]*?id=(?<quote>[\"'])polarion_wiki macro name=module-workitem;params=(?<" + PARAMS_GROUP + ">[^\"']*)\\k<quote>");
+    private static final Pattern LAYOUT_PARAMETER = Pattern.compile("(?<=^|\\|)layout=(?<" + POSITION_GROUP + ">\\d+)(?=\\||$)");
     private static final Pattern HEADING_TAG = Pattern.compile("[hH][1-6]");
 
     private WorkItemLayoutReferences() {
@@ -35,8 +40,7 @@ final class WorkItemLayoutReferences {
         Matcher anchor = ANCHOR.matcher(page);
         while (anchor.find()) {
             if (!HEADING_TAG.matcher(anchor.group("tag")).matches()) {
-                Matcher layout = LAYOUT_PARAMETER.matcher(anchor.group("params"));
-                used.add(layout.find() ? Integer.parseInt(layout.group("index")) : 0);
+                used.add(layoutPosition(anchor.group(PARAMS_GROUP)));
             }
         }
         return used;
@@ -50,15 +54,31 @@ final class WorkItemLayoutReferences {
         Matcher anchor = ANCHOR.matcher(page);
         StringBuilder result = new StringBuilder();
         while (anchor.find()) {
-            String params = anchor.group("params");
-            Matcher layout = LAYOUT_PARAMETER.matcher(params);
-            if (layout.find() && Integer.parseInt(layout.group("index")) > removedPosition) {
-                String shiftedParams = layout.replaceFirst("layout=" + (Integer.parseInt(layout.group("index")) - 1));
-                String shiftedAnchor = page.substring(anchor.start(), anchor.start("params")) + shiftedParams + page.substring(anchor.end("params"), anchor.end());
+            String params = anchor.group(PARAMS_GROUP);
+            int position = layoutPosition(params);
+            if (position > removedPosition) {
+                String shiftedParams = LAYOUT_PARAMETER.matcher(params).replaceFirst("layout=" + (position - 1));
+                String shiftedAnchor = page.substring(anchor.start(), anchor.start(PARAMS_GROUP)) + shiftedParams + page.substring(anchor.end(PARAMS_GROUP), anchor.end());
                 anchor.appendReplacement(result, Matcher.quoteReplacement(shiftedAnchor));
             }
         }
         anchor.appendTail(result);
         return result.toString();
+    }
+
+    /**
+     * The position of the layout which the parameters of an anchor name. Without a layout parameter it is the first
+     * layout, and so it is for a value Polarion cannot read either ({@code Module.getWorkItemLayout}).
+     */
+    private static int layoutPosition(@NotNull String params) {
+        Matcher layout = LAYOUT_PARAMETER.matcher(params);
+        if (!layout.find()) {
+            return 0;
+        }
+        try {
+            return Integer.parseInt(layout.group(POSITION_GROUP));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 }

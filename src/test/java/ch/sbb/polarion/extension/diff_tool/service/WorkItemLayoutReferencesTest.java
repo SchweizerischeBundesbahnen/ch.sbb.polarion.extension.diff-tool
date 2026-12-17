@@ -43,6 +43,14 @@ class WorkItemLayoutReferencesTest {
     }
 
     @Test
+    void testALayoutPositionPolarionCannotReadNamesTheFirstLayout() {
+        String page = workItem("params=id=EL-1|layout=99999999999");
+
+        assertEquals(Set.of(0), WorkItemLayoutReferences.usedLayouts(page));
+        assertEquals(page, WorkItemLayoutReferences.afterLayoutRemoved(page, 0));
+    }
+
+    @Test
     void testOnlyReferencesAfterTheRemovedLayoutMove() {
         String page = "<p>text</p>" + workItem("params=id=EL-1") + workItem("params=id=EL-2|layout=1")
                 + workItem("params=id=EL-3|layout=2|external=true") + "<p>layout=7</p>"

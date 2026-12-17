@@ -182,7 +182,7 @@ public class DocumentLayoutMergeService {
         List<IModule.IRenderingLayoutStruct> layouts = targetModule.getRenderingLayouts();
         int position = layouts.indexOf(targetLayout);
         Text page = targetModule.getHomePageContent();
-        String pageContent = page == null || page.getContent() == null ? "" : page.getContent();
+        String pageContent = page == null ? "" : page.getContent();
         if (WorkItemLayoutReferences.usedLayouts(pageContent).contains(position)) {
             context.reportEntry(WARNING, targetLayout.getType(), "layout is used by work items of the document, it is not deleted");
         } else if (position >= 0 && layouts.remove(targetLayout)) {
