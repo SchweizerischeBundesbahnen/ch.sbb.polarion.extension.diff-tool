@@ -1,5 +1,13 @@
 # Changelog
 
+## [9.6.2](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/compare/v9.6.1...v9.6.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* compare documents of collections in the revisions the collection… ([#937](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/issues/937)) ([8e7c674](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/8e7c674ee0f110d4d1420b51ca523c932110c5eb))
+* compare documents of collections in the revisions the collections hold ([8e7c674](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/commit/8e7c674ee0f110d4d1420b51ca523c932110c5eb))
+
 ## [9.6.1](https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.diff-tool/compare/v9.6.0...v9.6.1) (2026-12-10)
 
 
