@@ -994,7 +994,10 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DocumentField"
+                  "items": {
+                    "$ref": "#/components/schemas/DocumentField"
+                  },
+                  "type": "array"
                 }
               }
             },
