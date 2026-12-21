@@ -15,6 +15,7 @@ import useRemote from '../../services/useRemote';
 import useSettings from '../../services/useSettings';
 import FieldsTransferList from '../components/FieldsTransferList';
 import type { DiffField, DocumentField, FieldsDiffModel, WorkItemField } from '../types';
+import useSelectedConfiguration from '../useSelectedConfiguration';
 
 /** The settings feature, as `FieldsDiffSettings.FEATURE_NAME` registers it. */
 export const FIELDS_DIFF_FEATURE = 'fields-diff';
@@ -41,7 +42,7 @@ export default function FieldsDiffConfigurationsPage() {
 
   const [fields, setFields] = useState<DocumentField[]>([]);
   const [diffFields, setDiffFields] = useState<string[]>([]);
-  const [selectedConfiguration, setSelectedConfiguration] = useState<string | null>(null);
+  const { selectedConfiguration, selectConfiguration, whileSelected } = useSelectedConfiguration();
   const [editingName, setEditingName] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [revisionsShown, setRevisionsShown] = useState(false);
@@ -105,12 +106,14 @@ export default function FieldsDiffConfigurationsPage() {
     if (!selectedConfiguration) {
       return;
     }
-    try {
-      applyModel(await settings.loadContent(selectedConfiguration, scope));
-      setLoadError(null);
-    } catch (error) {
-      setLoadError((error as Error).message);
-    }
+    await whileSelected(
+      () => settings.loadContent(selectedConfiguration, scope),
+      (loaded) => {
+        applyModel(loaded);
+        setLoadError(null);
+      },
+      (error) => setLoadError(error.message),
+    );
   };
 
   const cancel = async () => {
@@ -123,25 +126,29 @@ export default function FieldsDiffConfigurationsPage() {
     if (!(await confirm('Are you sure you want to return the default value?'))) {
       return;
     }
-    try {
-      // Fills the form only; nothing is persisted until Save.
-      applyModel(await settings.loadDefaultContent());
-      toast.info('Reverted to default values. Save to apply.');
-    } catch (error) {
-      toast.error((error as Error).message);
-    }
+    // Fills the form only; nothing is persisted until Save.
+    await whileSelected(
+      () => settings.loadDefaultContent(),
+      (loaded) => {
+        applyModel(loaded);
+        toast.info('Reverted to default values. Save to apply.');
+      },
+      (error) => toast.error(error.message),
+    );
   };
 
   const revertToRevision = async (revision: Revision) => {
     if (!selectedConfiguration) {
       return;
     }
-    try {
-      applyModel(await settings.loadContent(selectedConfiguration, scope, revision.name));
-      toast.info(`Loaded revision ${revision.name}. Save to apply.`);
-    } catch (error) {
-      toast.error((error as Error).message);
-    }
+    await whileSelected(
+      () => settings.loadContent(selectedConfiguration, scope, revision.name),
+      (loaded) => {
+        applyModel(loaded);
+        toast.info(`Loaded revision ${revision.name}. Save to apply.`);
+      },
+      (error) => toast.error(error.message),
+    );
   };
 
   return (
@@ -155,7 +162,7 @@ export default function FieldsDiffConfigurationsPage() {
         cookieKey="selected-configuration-fields-diff"
         label="configuration"
         onContentLoaded={applyModel}
-        onSelectedChange={setSelectedConfiguration}
+        onSelectedChange={selectConfiguration}
         onEditingNameChange={setEditingName}
       />
 

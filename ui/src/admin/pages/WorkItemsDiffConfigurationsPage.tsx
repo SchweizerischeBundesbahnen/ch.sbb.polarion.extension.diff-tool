@@ -18,6 +18,7 @@ import useSettings from '../../services/useSettings';
 import FieldsTransferList from '../components/FieldsTransferList';
 import type { DiffField, LinkRole, WorkItemField, WorkItemStatus, WorkItemsDiffModel } from '../types';
 import { fieldId } from '../types';
+import useSelectedConfiguration from '../useSelectedConfiguration';
 
 /**
  * The form's own state. Every list is required here - applyModel normalises the wire model's optional
@@ -73,7 +74,7 @@ export default function WorkItemsDiffConfigurationsPage() {
 
   const [data, setData] = useState<ProjectData | null>(null);
   const [model, setModel] = useState<WorkItemsDiffSettings>(EMPTY);
-  const [selectedConfiguration, setSelectedConfiguration] = useState<string | null>(null);
+  const { selectedConfiguration, selectConfiguration, whileSelected } = useSelectedConfiguration();
   const [editingName, setEditingName] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [newerVersion, setNewerVersion] = useState(false);
@@ -205,12 +206,14 @@ export default function WorkItemsDiffConfigurationsPage() {
     if (!selectedConfiguration) {
       return;
     }
-    try {
-      applyModel(await settings.loadContent(selectedConfiguration, scope));
-      setLoadError(null);
-    } catch (error) {
-      setLoadError((error as Error).message);
-    }
+    await whileSelected(
+      () => settings.loadContent(selectedConfiguration, scope),
+      (loaded) => {
+        applyModel(loaded);
+        setLoadError(null);
+      },
+      (error) => setLoadError(error.message),
+    );
   };
 
   const cancel = async () => {
@@ -223,25 +226,29 @@ export default function WorkItemsDiffConfigurationsPage() {
     if (!(await confirm('Are you sure you want to return the default value?'))) {
       return;
     }
-    try {
-      // Fills the form only; nothing is persisted until Save, as before.
-      applyModel(await settings.loadDefaultContent());
-      toast.info('Reverted to default values. Save to apply.');
-    } catch (error) {
-      toast.error((error as Error).message);
-    }
+    // Fills the form only; nothing is persisted until Save, as before.
+    await whileSelected(
+      () => settings.loadDefaultContent(),
+      (loaded) => {
+        applyModel(loaded);
+        toast.info('Reverted to default values. Save to apply.');
+      },
+      (error) => toast.error(error.message),
+    );
   };
 
   const revertToRevision = async (revision: Revision) => {
     if (!selectedConfiguration) {
       return;
     }
-    try {
-      applyModel(await settings.loadContent(selectedConfiguration, scope, revision.name));
-      toast.info(`Loaded revision ${revision.name}. Save to apply.`);
-    } catch (error) {
-      toast.error((error as Error).message);
-    }
+    await whileSelected(
+      () => settings.loadContent(selectedConfiguration, scope, revision.name),
+      (loaded) => {
+        applyModel(loaded);
+        toast.info(`Loaded revision ${revision.name}. Save to apply.`);
+      },
+      (error) => toast.error(error.message),
+    );
   };
 
   // One nullish check for the whole payload instead of four.
@@ -282,7 +289,7 @@ export default function WorkItemsDiffConfigurationsPage() {
         cookieKey="selected-configuration-diff"
         label="configuration"
         onContentLoaded={applyModel}
-        onSelectedChange={setSelectedConfiguration}
+        onSelectedChange={selectConfiguration}
         onEditingNameChange={setEditingName}
       />
 

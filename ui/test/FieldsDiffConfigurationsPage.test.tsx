@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-react';
 import FieldsDiffConfigurationsPage from '../src/admin/pages/FieldsDiffConfigurationsPage';
 import { answerConfirm } from './confirmDialog';
+import { setFieldValue } from './formextHelpers';
 import { type FetchMock, type Route, installFetchMock, jsonResponse } from './mockFetch';
 
 // The whitelist of custom document fields the "Fields" comparison diffs: the project's document fields,
@@ -145,6 +146,109 @@ describe('FieldsDiffConfigurationsPage', () => {
 
     await vi.waitFor(() => expect(optionsOf('selected-fields')).toEqual(['Scope [scope]']));
     expect(putBody(fetchMock)).toBeUndefined();
+  });
+
+  it('drops a Cancel reload which arrives after another configuration was selected', async () => {
+    const fetchMock = installFetchMock(
+      routes([
+        {
+          method: 'GET',
+          match: /\/settings\/fields-diff\/names\?/,
+          json: [
+            { name: 'Default', scope: 'project/elibrary/' },
+            { name: 'Specs', scope: 'project/elibrary/' },
+          ],
+        },
+        { method: 'GET', match: /\/names\/Specs\/content/, json: { diffFields: ['approver'] } },
+      ]),
+    );
+    // Holds back the next load of Default, the one Cancel makes, until the test releases it
+    const respond = fetchMock.getMockImplementation()!;
+    let holdNextDefaultLoad = false;
+    let releaseDefaultLoad = () => {};
+    fetchMock.mockImplementation(async (input, init) => {
+      if (holdNextDefaultLoad && /\/names\/Default\/content/.test(String(input)) && init?.method !== 'PUT') {
+        holdNextDefaultLoad = false;
+        await new Promise<void>((resolve) => {
+          releaseDefaultLoad = resolve;
+        });
+      }
+      return respond(input, init);
+    });
+    await renderPage(fetchMock);
+
+    holdNextDefaultLoad = true;
+    toolbarButton(1).click();
+    await answerConfirm('OK');
+    await vi.waitFor(() => expect(holdNextDefaultLoad).toBe(false));
+
+    const configurationSelect = Array.from(document.querySelectorAll('select')).find((select) =>
+      Array.from(select.options).some((option) => option.value === 'Specs'),
+    )!;
+    setFieldValue(configurationSelect, 'Specs');
+    const specsFields = ['Approver [approver - Specification, Report]'];
+    await vi.waitFor(() => expect(optionsOf('selected-fields')).toEqual(specsFields));
+
+    releaseDefaultLoad();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(optionsOf('selected-fields')).toEqual(specsFields);
+
+    toolbarButton(0).click();
+    await vi.waitFor(() => {
+      const put = putBody(fetchMock);
+      expect(put!.url).toContain('/settings/fields-diff/names/Specs/content');
+      expect(put!.body).toEqual({ diffFields: ['approver'] });
+    });
+  });
+
+  it('surfaces a failure while re-reading on Cancel', async () => {
+    await renderPage();
+    // Re-point content reads at a failure only now, so the initial load succeeded.
+    installFetchMock(
+      routes([
+        {
+          method: 'GET',
+          match: /\/names\/Default\/content/,
+          respond: () => jsonResponse({ errorMessage: 'vanished' }, 404),
+        },
+      ]),
+    );
+
+    toolbarButton(1).click();
+    await answerConfirm('OK');
+
+    await vi.waitFor(() => expect(document.querySelector('.alert-error')!.textContent).toContain('vanished'));
+  });
+
+  it('reports a failure while loading the default values', async () => {
+    const fetchMock = installFetchMock(
+      routes([
+        {
+          method: 'GET',
+          match: /\/default-content$/,
+          respond: () => jsonResponse({ errorMessage: 'no defaults' }, 500),
+        },
+      ]),
+    );
+    await renderPage(fetchMock);
+
+    toolbarButton(2).click();
+    await answerConfirm('OK');
+
+    await vi.waitFor(() => expect(document.body.textContent).toContain('no defaults'));
+  });
+
+  it('reports a failure while loading a revision', async () => {
+    const fetchMock = installFetchMock(
+      routes([{ method: 'GET', match: /revision=3388/, respond: () => jsonResponse({ errorMessage: 'gone' }, 404) }]),
+    );
+    await renderPage(fetchMock);
+    toolbarButton(3).click();
+    await vi.waitFor(() => expect(document.querySelector('.revert-to-revision-button')).not.toBeNull());
+
+    document.querySelector<HTMLButtonElement>('.revert-to-revision-button')!.click();
+
+    await vi.waitFor(() => expect(document.body.textContent).toContain('gone'));
   });
 
   it('toggles the revisions table', async () => {
