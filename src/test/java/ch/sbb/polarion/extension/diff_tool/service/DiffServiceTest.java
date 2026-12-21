@@ -19,6 +19,7 @@ import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemsPair;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemsPairDiffParams;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemsPairs;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemsPairsParams;
+import ch.sbb.polarion.extension.diff_tool.rest.model.settings.FieldsDiffModel;
 import ch.sbb.polarion.extension.diff_tool.service.handler.DiffContext;
 import ch.sbb.polarion.extension.diff_tool.service.handler.impl.ImageHandler;
 import ch.sbb.polarion.extension.diff_tool.util.DiffToolUtils;
@@ -77,7 +78,7 @@ class DiffServiceTest {
 
     @BeforeEach
     void init() {
-        TestUtils.mockDiffSettings();
+        TestUtils.mockWorkItemsDiffSettings();
         diffService = new DiffService(polarionService);
     }
 
@@ -504,11 +505,43 @@ class DiffServiceTest {
 
         when(polarionService.getFieldValue(any(), anyString(), any())).thenAnswer((Answer<String>) i -> (String) i.getArguments()[1]);
 
-        Collection<DocumentsFieldsPair> result = diffService.getFieldsDiff(left, right, false, true);
+        FieldsDiffModel model = FieldsDiffModel.builder().diffFields(List.of("C1", "C2", "C3", "L1", "L2", "L3", "R1", "R2", "R3")).build();
+        Collection<DocumentsFieldsPair> result = diffService.getFieldsDiff(left, right, model, false, true);
         assertEquals(3, result.size());
 
-        result = diffService.getFieldsDiff(left, right, false, false);
+        result = diffService.getFieldsDiff(left, right, model, false, false);
         assertEquals(9, result.size());
+    }
+
+    @Test
+    void testGetFieldsDiffComparesOnlyConfiguredFields() {
+        IModule left = mock(IModule.class);
+        IModule right = mock(IModule.class);
+
+        when(left.getCustomFieldsList()).thenReturn(List.of("C1", "C2", "L1"));
+        when(right.getCustomFieldsList()).thenReturn(List.of("C1", "C2", "R1"));
+
+        when(left.getFieldLabel(anyString())).thenAnswer((Answer<String>) i -> (String) i.getArguments()[0]);
+        when(right.getFieldLabel(anyString())).thenAnswer((Answer<String>) i -> (String) i.getArguments()[0]);
+
+        ICustomField rightCustomField = mock(ICustomField.class);
+        when(right.getCustomFieldPrototype(anyString())).thenReturn(rightCustomField);
+        ICustomField leftCustomField = mock(ICustomField.class);
+        when(left.getCustomFieldPrototype(anyString())).thenReturn(leftCustomField);
+
+        when(left.getProjectId()).thenReturn("projectId");
+        when(polarionService.getFieldValue(any(), anyString(), any())).thenAnswer((Answer<String>) i -> (String) i.getArguments()[1]);
+
+        FieldsDiffModel model = FieldsDiffModel.builder().diffFields(List.of("R1", "C2", "unknown")).build();
+
+        Collection<DocumentsFieldsPair> mutual = diffService.getFieldsDiff(left, right, model, false, true);
+        assertEquals(List.of("C2"), mutual.stream().map(pair -> pair.getLeftField().getId()).toList());
+
+        Collection<DocumentsFieldsPair> all = diffService.getFieldsDiff(left, right, model, false, false);
+        assertEquals(List.of("C2", "R1"), all.stream().map(pair -> pair.getLeftField().getId()).toList());
+
+        FieldsDiffModel emptyModel = new FieldsDiffModel();
+        assertTrue(diffService.getFieldsDiff(left, right, emptyModel, false, false).isEmpty());
     }
 
     @Test
@@ -1065,10 +1098,10 @@ class DiffServiceTest {
         jakarta.servlet.http.HttpServletRequest httpRequest = mock(jakarta.servlet.http.HttpServletRequest.class);
         when(attrs.getRequest()).thenReturn(httpRequest);
         org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(attrs);
-        try (org.mockito.MockedStatic<ch.sbb.polarion.extension.diff_tool.util.DiffModelCachedResource> mockedDiffModel =
-                     mockStatic(ch.sbb.polarion.extension.diff_tool.util.DiffModelCachedResource.class)) {
-            mockedDiffModel.when(() -> ch.sbb.polarion.extension.diff_tool.util.DiffModelCachedResource.get(any(), any(), any()))
-                    .thenReturn(ch.sbb.polarion.extension.diff_tool.rest.model.settings.DiffModel.builder().build());
+        try (org.mockito.MockedStatic<ch.sbb.polarion.extension.diff_tool.util.WorkItemsDiffModelCachedResource> mockedWorkItemsDiffModel =
+                     mockStatic(ch.sbb.polarion.extension.diff_tool.util.WorkItemsDiffModelCachedResource.class)) {
+            mockedWorkItemsDiffModel.when(() -> ch.sbb.polarion.extension.diff_tool.util.WorkItemsDiffModelCachedResource.get(any(), any(), any()))
+                    .thenReturn(ch.sbb.polarion.extension.diff_tool.rest.model.settings.WorkItemsDiffModel.builder().build());
             assertNotNull(diffService.getDocumentsDiff(new DocumentsDiffParams(leftDocumentIdentifier, rightDocumentIdentifier, false, null, null, null, null)));
             assertNotNull(diffService.getDocumentsDiff(new DocumentsDiffParams(leftDocumentIdentifier, rightDocumentIdentifier, false, "", null, null, null)));
         } finally {
@@ -1102,10 +1135,10 @@ class DiffServiceTest {
         jakarta.servlet.http.HttpServletRequest httpRequest = mock(jakarta.servlet.http.HttpServletRequest.class);
         when(attrs.getRequest()).thenReturn(httpRequest);
         org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(attrs);
-        try (org.mockito.MockedStatic<ch.sbb.polarion.extension.diff_tool.util.DiffModelCachedResource> mockedDiffModel =
-                     mockStatic(ch.sbb.polarion.extension.diff_tool.util.DiffModelCachedResource.class)) {
-            mockedDiffModel.when(() -> ch.sbb.polarion.extension.diff_tool.util.DiffModelCachedResource.get(any(), any(), any()))
-                    .thenReturn(ch.sbb.polarion.extension.diff_tool.rest.model.settings.DiffModel.builder().build());
+        try (org.mockito.MockedStatic<ch.sbb.polarion.extension.diff_tool.util.WorkItemsDiffModelCachedResource> mockedWorkItemsDiffModel =
+                     mockStatic(ch.sbb.polarion.extension.diff_tool.util.WorkItemsDiffModelCachedResource.class)) {
+            mockedWorkItemsDiffModel.when(() -> ch.sbb.polarion.extension.diff_tool.util.WorkItemsDiffModelCachedResource.get(any(), any(), any()))
+                    .thenReturn(ch.sbb.polarion.extension.diff_tool.rest.model.settings.WorkItemsDiffModel.builder().build());
 
             DocumentsDiff result = diffService.getDocumentsDiff(new DocumentsDiffParams(left, right, true, null, null, null, null));
 
@@ -1153,10 +1186,10 @@ class DiffServiceTest {
         jakarta.servlet.http.HttpServletRequest httpRequest = mock(jakarta.servlet.http.HttpServletRequest.class);
         when(attrs.getRequest()).thenReturn(httpRequest);
         org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(attrs);
-        try (org.mockito.MockedStatic<ch.sbb.polarion.extension.diff_tool.util.DiffModelCachedResource> mockedDiffModel =
-                     mockStatic(ch.sbb.polarion.extension.diff_tool.util.DiffModelCachedResource.class)) {
-            mockedDiffModel.when(() -> ch.sbb.polarion.extension.diff_tool.util.DiffModelCachedResource.get(any(), any(), any()))
-                    .thenReturn(ch.sbb.polarion.extension.diff_tool.rest.model.settings.DiffModel.builder().build());
+        try (org.mockito.MockedStatic<ch.sbb.polarion.extension.diff_tool.util.WorkItemsDiffModelCachedResource> mockedWorkItemsDiffModel =
+                     mockStatic(ch.sbb.polarion.extension.diff_tool.util.WorkItemsDiffModelCachedResource.class)) {
+            mockedWorkItemsDiffModel.when(() -> ch.sbb.polarion.extension.diff_tool.util.WorkItemsDiffModelCachedResource.get(any(), any(), any()))
+                    .thenReturn(ch.sbb.polarion.extension.diff_tool.rest.model.settings.WorkItemsDiffModel.builder().build());
 
             DocumentsDiffParams params = new DocumentsDiffParams(left, right, false, null, null, null, false);
             DocumentsDiff result = diffService.getDocumentsDiff(params);
@@ -1203,10 +1236,10 @@ class DiffServiceTest {
         jakarta.servlet.http.HttpServletRequest httpRequest = mock(jakarta.servlet.http.HttpServletRequest.class);
         when(attrs.getRequest()).thenReturn(httpRequest);
         org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(attrs);
-        try (org.mockito.MockedStatic<ch.sbb.polarion.extension.diff_tool.util.DiffModelCachedResource> mockedDiffModel =
-                     mockStatic(ch.sbb.polarion.extension.diff_tool.util.DiffModelCachedResource.class)) {
-            mockedDiffModel.when(() -> ch.sbb.polarion.extension.diff_tool.util.DiffModelCachedResource.get(any(), any(), any()))
-                    .thenReturn(ch.sbb.polarion.extension.diff_tool.rest.model.settings.DiffModel.builder().build());
+        try (org.mockito.MockedStatic<ch.sbb.polarion.extension.diff_tool.util.WorkItemsDiffModelCachedResource> mockedWorkItemsDiffModel =
+                     mockStatic(ch.sbb.polarion.extension.diff_tool.util.WorkItemsDiffModelCachedResource.class)) {
+            mockedWorkItemsDiffModel.when(() -> ch.sbb.polarion.extension.diff_tool.util.WorkItemsDiffModelCachedResource.get(any(), any(), any()))
+                    .thenReturn(ch.sbb.polarion.extension.diff_tool.rest.model.settings.WorkItemsDiffModel.builder().build());
 
             // syncStructure omitted (6-arg constructor) ⇒ defaults to true ⇒ structural (added) pair retained
             DocumentsDiffParams params = new DocumentsDiffParams(left, right, false, null, null, null, null);
@@ -1551,7 +1584,10 @@ class DiffServiceTest {
         DocumentIdentifier rightDocIdentifier = DocumentIdentifier.builder()
                 .projectId("project1").spaceId("space1").name("right").revision("rev1").build();
 
-        DocumentsFieldsDiff result = diffService.getDocumentsFieldsDiff(leftDocIdentifier, rightDocIdentifier, false, true);
+        FieldsDiffModel model = FieldsDiffModel.builder().diffFields(List.of("field1", "field2")).build();
+        when(polarionService.getFieldsDiffModel("project1", "Specs")).thenReturn(model);
+
+        DocumentsFieldsDiff result = diffService.getDocumentsFieldsDiff(leftDocIdentifier, rightDocIdentifier, "Specs", false, true);
 
         assertNotNull(result);
         assertNotNull(result.getLeftDocument());
@@ -1596,12 +1632,15 @@ class DiffServiceTest {
         DocumentIdentifier rightDocIdentifier = DocumentIdentifier.builder()
                 .projectId("project1").spaceId("space1").name("right").build();
 
+        FieldsDiffModel model = FieldsDiffModel.builder().diffFields(List.of("field1", "field2", "field3")).build();
+        when(polarionService.getFieldsDiffModel("project1", "Default")).thenReturn(model);
+
         // Test with compareOnlyMutualFields = true (should only return field2)
-        DocumentsFieldsDiff result = diffService.getDocumentsFieldsDiff(leftDocIdentifier, rightDocIdentifier, false, true);
+        DocumentsFieldsDiff result = diffService.getDocumentsFieldsDiff(leftDocIdentifier, rightDocIdentifier, "Default", false, true);
         assertEquals(1, result.getPairedFields().size());
 
         // Test with compareOnlyMutualFields = false (should return all 3 fields)
-        result = diffService.getDocumentsFieldsDiff(leftDocIdentifier, rightDocIdentifier, false, false);
+        result = diffService.getDocumentsFieldsDiff(leftDocIdentifier, rightDocIdentifier, "Default", false, false);
         assertEquals(3, result.getPairedFields().size());
     }
 

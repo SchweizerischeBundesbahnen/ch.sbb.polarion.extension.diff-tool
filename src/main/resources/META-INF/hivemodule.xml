@@ -33,11 +33,20 @@
                   projectGroupScope="false"
                   repositoryScope="true"/>
 
-        <extender id="diff-configurations"
-                  name="Diff Configurations"
+        <extender id="workitems-diff-configurations"
+                  name="WorkItems Diff Configurations"
                   parentNodeId="diff-tool"
                   iconUrl="/polarion/diff-tool-app/ui/images/menu/16x16/settings.svg"
-                  pageUrl="/polarion/diff-tool-app/ui/app/index.html?feature=diff-configurations&amp;embedded=true&amp;scope=$scope$"
+                  pageUrl="/polarion/diff-tool-app/ui/app/index.html?feature=workitems-diff-configurations&amp;embedded=true&amp;scope=$scope$"
+                  projectScope="true"
+                  projectGroupScope="false"
+                  repositoryScope="false"/>
+
+        <extender id="fields-diff-configurations"
+                  name="Fields Diff Configurations"
+                  parentNodeId="diff-tool"
+                  iconUrl="/polarion/diff-tool-app/ui/images/menu/16x16/settings.svg"
+                  pageUrl="/polarion/diff-tool-app/ui/app/index.html?feature=fields-diff-configurations&amp;embedded=true&amp;scope=$scope$"
                   projectScope="true"
                   projectGroupScope="false"
                   repositoryScope="false"/>

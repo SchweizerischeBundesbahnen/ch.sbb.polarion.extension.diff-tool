@@ -295,15 +295,24 @@ mvn test -Dtest=DiffServiceTest#testDiffDocuments
 ### Settings Management
 
 **NamedSettings Pattern** (from ch.sbb.polarion.extension.generic framework):
-- DiffSettings, AuthorizationSettings, ExecutionQueueSettings extend GenericNamedSettings
+- WorkItemsDiffSettings, FieldsDiffSettings, AuthorizationSettings, ExecutionQueueSettings extend GenericNamedSettings
 - Stored per-scope (global/project/space) in Polarion
 - Registered in DiffToolRestApplication constructor via NamedSettingsRegistry
 
-**DiffSettings**:
-- Defines DiffModel with:
+**WorkItemsDiffSettings**:
+- Defines WorkItemsDiffModel with:
   - `diffFields`: which work item fields to compare/merge
   - `hyperlinkRoles`, `linkedWorkItemRoles`: which links to preserve during merge
   - `statusesToIgnore`: work items with these statuses excluded from diff
+
+**FieldsDiffSettings** (feature `fields-diff`):
+- Defines FieldsDiffModel with `diffFields`: the IDs of the custom document fields the "Fields" mode diffs
+- A strict whitelist: a field not listed is neither diffed nor merged. The default lists no field
+- Read in the scope of the left document's project (`PolarionService.getFieldsDiffModel`), like WorkItemsDiffSettings
+- The viewer carries the configuration name as the `fieldsConfig` URL parameter, separate from `config`.
+  `POST /diff/documents-fields` and `POST /merge/documents-fields` take it as `configName`; the merge skips
+  unlisted fields with a warning
+- `GET /projects/{id}/document-fields` lists the custom fields of all document types for the admin page
 
 **AuthorizationSettings**:
 - Controls which Polarion roles can perform merge operations per project
@@ -328,9 +337,9 @@ mvn test -Dtest=DiffServiceTest#testDiffDocuments
 - Extracts/removes/appends Polarion comments in rich text fields
 - Used when preserveComments=true to maintain target comments during merge
 
-**DiffModelCachedResource** (src/main/java/ch/sbb/polarion/extension/diff_tool/util/DiffModelCachedResource.java):
-- Caches DiffModel configuration per project/config name
-- DiffModel defines which fields to diff/merge, link roles, statuses to ignore
+**WorkItemsDiffModelCachedResource** (src/main/java/ch/sbb/polarion/extension/diff_tool/util/WorkItemsDiffModelCachedResource.java):
+- Caches WorkItemsDiffModel configuration per project/config name
+- WorkItemsDiffModel defines which fields to diff/merge, link roles, statuses to ignore
 
 **OutlineNumberComparator** (src/main/java/ch/sbb/polarion/extension/diff_tool/util/OutlineNumberComparator.java):
 - Custom comparator for document outline numbers (e.g., "1.2.3-1" < "1.2.3-10")
@@ -368,7 +377,7 @@ When merging rich text fields containing work item links:
 ### Performance Considerations
 
 - **Parallel Processing**: Work item pairing uses thread pool (default 2 threads)
-- **Caching**: DocumentWorkItemsCache and DiffModelCachedResource reduce repeated API calls
+- **Caching**: DocumentWorkItemsCache and WorkItemsDiffModelCachedResource reduce repeated API calls
 - **Queue Management**: ExecutionQueueService prevents server overload during heavy operations
 - **Configurable Chunk Size**: `ch.sbb.polarion.extension.diff-tool.chunk.size` property controls parallel REST requests (default: 2)
 - **Chapter Merge Timeouts**: `chapter.merge.timeout` (60 min) limits one merge, `chapter.merge.result.timeout` (30 min) how long its result is kept - both in `DiffToolExtensionConfiguration`

@@ -30,7 +30,7 @@ class ReverseStylesHandlerTest {
 
     @BeforeEach
     void init() {
-        TestUtils.mockDiffSettings();
+        TestUtils.mockWorkItemsDiffSettings();
         handler = new ReverseStylesHandler();
     }
 

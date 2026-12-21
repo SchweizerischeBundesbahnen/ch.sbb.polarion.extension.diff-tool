@@ -3,14 +3,17 @@ package ch.sbb.polarion.extension.diff_tool.service;
 import ch.sbb.polarion.extension.diff_tool.rest.model.DocumentIdentifier;
 import ch.sbb.polarion.extension.diff_tool.rest.model.WorkItemAttachmentIdentifier;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DiffField;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentField;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentRevision;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemField;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemStatus;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemsPair;
 import ch.sbb.polarion.extension.diff_tool.rest.model.settings.AuthorizationModel;
+import ch.sbb.polarion.extension.diff_tool.rest.model.settings.FieldsDiffModel;
 import ch.sbb.polarion.extension.diff_tool.rest.model.settings.LinkRole;
 import ch.sbb.polarion.extension.diff_tool.service.handler.impl.LinksHandler;
 import ch.sbb.polarion.extension.diff_tool.settings.AuthorizationSettings;
+import ch.sbb.polarion.extension.diff_tool.settings.FieldsDiffSettings;
 import ch.sbb.polarion.extension.diff_tool.util.DocumentWorkItemsCache;
 import ch.sbb.polarion.extension.diff_tool.util.RequestContextUtil;
 import ch.sbb.polarion.extension.generic.settings.NamedSettings;
@@ -74,8 +77,10 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -681,6 +686,39 @@ public class PolarionService extends ch.sbb.polarion.extension.generic.service.P
         }
 
         return fields;
+    }
+
+    /**
+     * Lists the custom fields which documents of the given project can have: the fields of all document types,
+     * then those of each type. A field defined for several types is listed once, with the names of those types.
+     */
+    public @NotNull List<DocumentField> getAllDocumentFields(@NotNull String projectId) {
+        ITrackerProject trackerProject = getTrackerProject(projectId);
+        IContextId contextId = trackerProject.getContextId();
+        ICustomFieldsService customFieldsService = trackerService.getDataService().getCustomFieldsService();
+
+        Map<String, DocumentField> fields = new LinkedHashMap<>();
+        for (ICustomField customField : customFieldsService.getCustomFields(IModule.PROTO, contextId, null)) {
+            fields.putIfAbsent(customField.getId(), DocumentField.builder().key(customField.getId()).name(customField.getName()).build());
+        }
+        Set<String> forAllTypes = new HashSet<>(fields.keySet());
+        for (ITypeOpt documentType : trackerProject.getModuleTypeEnum().getAllOptions()) {
+            for (ICustomField customField : customFieldsService.getCustomFields(IModule.PROTO, contextId, documentType.getId())) {
+                if (!forAllTypes.contains(customField.getId())) {
+                    fields.computeIfAbsent(customField.getId(), id -> DocumentField.builder().key(id).name(customField.getName()).build())
+                            .getDocumentTypes().add(documentType.getName());
+                }
+            }
+        }
+        return fields.values().stream().sorted(Comparator.comparing(DocumentField::getName).thenComparing(DocumentField::getKey)).toList();
+    }
+
+    /**
+     * Reads the named fields diff configuration in the scope of the given project.
+     */
+    public @NotNull FieldsDiffModel getFieldsDiffModel(@NotNull String projectId, @NotNull String configName) {
+        FieldsDiffSettings settings = (FieldsDiffSettings) NamedSettingsRegistry.INSTANCE.getByFeatureName(FieldsDiffSettings.FEATURE_NAME);
+        return settings.read(ScopeUtils.getScopeFromProject(projectId), SettingId.fromName(configName), null);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})

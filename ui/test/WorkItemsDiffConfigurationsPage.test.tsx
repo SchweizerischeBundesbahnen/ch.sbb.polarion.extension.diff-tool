@@ -2,7 +2,7 @@ import { Toaster } from '@sbb-polarion/react-sbb-polarion';
 import { pageViolations } from '@sbb-polarion/react-sbb-polarion/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-react';
-import DiffConfigurationsPage from '../src/admin/pages/DiffConfigurationsPage';
+import WorkItemsDiffConfigurationsPage from '../src/admin/pages/WorkItemsDiffConfigurationsPage';
 import { answerConfirm } from './confirmDialog';
 import { type FetchMock, type Route, installFetchMock, jsonResponse } from './mockFetch';
 
@@ -55,7 +55,7 @@ function routes(overrides: Route[] = []): Route[] {
 function Page() {
   return (
     <>
-      <DiffConfigurationsPage />
+      <WorkItemsDiffConfigurationsPage />
       <Toaster />
     </>
   );
@@ -74,7 +74,7 @@ const toolbarButton = (index: number) =>
   Array.from(document.querySelectorAll<HTMLButtonElement>('.actions-pane button'))[index];
 
 beforeEach(() => {
-  window.history.replaceState({}, '', '?feature=diff-configurations&embedded=true&scope=project/elibrary/');
+  window.history.replaceState({}, '', '?feature=workitems-diff-configurations&embedded=true&scope=project/elibrary/');
 });
 
 afterEach(() => {
@@ -85,7 +85,7 @@ afterEach(() => {
   document.cookie = 'selected-configuration-diff=; path=/; max-age=0';
 });
 
-describe('DiffConfigurationsPage', () => {
+describe('WorkItemsDiffConfigurationsPage', () => {
   it('loads the project lists for the scope project and shows the stored selection', async () => {
     const fetchMock = await renderPage();
 
@@ -366,7 +366,7 @@ describe('DiffConfigurationsPage', () => {
   });
 
   it('refuses to work outside a project scope instead of requesting nonsense URLs', async () => {
-    window.history.replaceState({}, '', '?feature=diff-configurations&embedded=true');
+    window.history.replaceState({}, '', '?feature=workitems-diff-configurations&embedded=true');
     const fetchMock = installFetchMock(routes());
     render(<Page />);
 
@@ -387,7 +387,7 @@ describe('DiffConfigurationsPage', () => {
   });
 });
 
-describe('DiffConfigurationsPage, accessibility', () => {
+describe('WorkItemsDiffConfigurationsPage, accessibility', () => {
   it('has no WCAG A/AA violations as loaded', async () => {
     await renderPage();
     expect(await pageViolations()).toEqual([]);

@@ -21,6 +21,7 @@ export const PANEL_PROPS: PanelProps = {
     { id: 'branched_from', name: 'branched from / branched to' },
   ],
   configurations: ['Default', 'Strict'],
+  fieldsConfigurations: ['Default', 'Specs'],
   handleReferencesTypes: [
     { id: 'DEFAULT', title: 'Remove when no counterpart found', description: 'Removes it.' },
     { id: 'KEEP', title: 'Keep when no counterpart found', description: 'Keeps it.' },

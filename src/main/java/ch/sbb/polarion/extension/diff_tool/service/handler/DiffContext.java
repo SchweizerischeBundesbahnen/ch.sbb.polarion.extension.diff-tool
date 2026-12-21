@@ -2,9 +2,9 @@ package ch.sbb.polarion.extension.diff_tool.service.handler;
 
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItem;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemsPairDiffParams;
-import ch.sbb.polarion.extension.diff_tool.rest.model.settings.DiffModel;
+import ch.sbb.polarion.extension.diff_tool.rest.model.settings.WorkItemsDiffModel;
 import ch.sbb.polarion.extension.diff_tool.service.PolarionService;
-import ch.sbb.polarion.extension.diff_tool.util.DiffModelCachedResource;
+import ch.sbb.polarion.extension.diff_tool.util.WorkItemsDiffModelCachedResource;
 import com.polarion.alm.tracker.model.IModule;
 import lombok.Getter;
 import lombok.Setter;
@@ -30,7 +30,7 @@ public class DiffContext {
     private boolean pairedWorkItemsDiffer;
     private final String leftProjectId;
     @Setter
-    private DiffModel diffModel;
+    private WorkItemsDiffModel workItemsDiffModel;
 
     @Accessors(fluent = true)
     @Getter
@@ -72,7 +72,7 @@ public class DiffContext {
         this.pairedWorkItemsDiffer = workItemsPairDiffParams.isPairedWorkItemsDiffer();
 
         leftProjectId = workItemsPairDiffParams.getLeftProjectId();
-        diffModel = DiffModelCachedResource.get(workItemsPairDiffParams.getLeftProjectId(), workItemsPairDiffParams.getConfigName(), workItemsPairDiffParams.getConfigCacheBucketId());
+        workItemsDiffModel = WorkItemsDiffModelCachedResource.get(workItemsPairDiffParams.getLeftProjectId(), workItemsPairDiffParams.getConfigName(), workItemsPairDiffParams.getConfigCacheBucketId());
     }
 
     public void addIssue(String issue) {

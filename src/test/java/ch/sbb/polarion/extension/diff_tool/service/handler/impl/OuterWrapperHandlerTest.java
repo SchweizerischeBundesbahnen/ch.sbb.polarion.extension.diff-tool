@@ -31,7 +31,7 @@ class OuterWrapperHandlerTest {
 
     @BeforeEach
     void init() {
-        TestUtils.mockDiffSettings();
+        TestUtils.mockWorkItemsDiffSettings();
         handler = new OuterWrapperHandler();
     }
 

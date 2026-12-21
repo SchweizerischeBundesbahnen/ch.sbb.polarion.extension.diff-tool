@@ -109,7 +109,7 @@ test.describe("page of diffing documents' WorkItems", () => {
     await expect(page.locator(".control-pane .controls label[for='target-type']")).toHaveText("Compare:");
     await expect(page.locator("#target-type")).toHaveValue("Workitems");
 
-    await expect(page.locator(".control-pane .controls label[for='configuration']")).toHaveText("Configuration:");
+    await expect(page.locator(".control-pane .controls label[for='configuration']")).toHaveText("WorkItems configuration:");
     await expect(page.locator("#configuration")).toHaveValue("Default");
 
     await expect(page.locator(".control-pane .controls label[for='outline-numbers']")).toHaveText("Show difference in outline numbers");

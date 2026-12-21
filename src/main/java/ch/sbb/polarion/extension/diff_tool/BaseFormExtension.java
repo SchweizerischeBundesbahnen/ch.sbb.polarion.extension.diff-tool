@@ -2,7 +2,8 @@ package ch.sbb.polarion.extension.diff_tool;
 
 import ch.sbb.polarion.extension.diff_tool.rest.model.HandleReferencesType;
 import ch.sbb.polarion.extension.diff_tool.service.PolarionService;
-import ch.sbb.polarion.extension.diff_tool.settings.DiffSettings;
+import ch.sbb.polarion.extension.diff_tool.settings.WorkItemsDiffSettings;
+import ch.sbb.polarion.extension.diff_tool.settings.FieldsDiffSettings;
 import ch.sbb.polarion.extension.generic.settings.NamedSettings;
 import ch.sbb.polarion.extension.generic.settings.NamedSettingsRegistry;
 import ch.sbb.polarion.extension.generic.settings.SettingName;
@@ -81,6 +82,7 @@ public class BaseFormExtension implements IFormExtension {
             List<IdName> projects,
             List<IdName> linkRoles,
             List<String> configurations,
+            List<String> fieldsConfigurations,
             List<HandleReferencesOption> handleReferencesTypes) {
     }
 
@@ -121,7 +123,8 @@ public class BaseFormExtension implements IFormExtension {
                 Objects.requireNonNullElse(module.getRevision(), ""),
                 projects,
                 linkRoles.stream().map(BaseFormExtension::toIdName).toList(),
-                configurationNames(module.getProjectId()),
+                configurationNames(WorkItemsDiffSettings.FEATURE_NAME, module.getProjectId()),
+                configurationNames(FieldsDiffSettings.FEATURE_NAME, module.getProjectId()),
                 handleReferencesOptions());
     }
 
@@ -181,20 +184,20 @@ public class BaseFormExtension implements IFormExtension {
     }
 
     /**
-     * Diff configuration names in the document's project scope, or the single default name when the scope
-     * defines none. Never empty, so the panel can preselect the first entry.
+     * Configuration names of the given settings feature in the document's project scope, or the single default
+     * name when the scope defines none. Never empty, so the panel can preselect the first entry.
      */
-    private @NotNull List<String> configurationNames(@NotNull String projectId) {
-        Collection<SettingName> settingNames = getSettingNames(ScopeUtils.getScopeFromProject(projectId));
+    private @NotNull List<String> configurationNames(@NotNull String featureName, @NotNull String projectId) {
+        Collection<SettingName> settingNames = getSettingNames(featureName, ScopeUtils.getScopeFromProject(projectId));
         return settingNames.isEmpty()
                 ? List.of(NamedSettings.DEFAULT_NAME)
                 : settingNames.stream().map(SettingName::getName).toList();
     }
 
     @SuppressWarnings("unchecked")
-    private @NotNull Collection<SettingName> getSettingNames(@NotNull String scope) {
+    private @NotNull Collection<SettingName> getSettingNames(@NotNull String featureName, @NotNull String scope) {
         try {
-            return NamedSettingsRegistry.INSTANCE.getByFeatureName(DiffSettings.FEATURE_NAME).readNames(scope);
+            return NamedSettingsRegistry.INSTANCE.getByFeatureName(featureName).readNames(scope);
         } catch (IllegalStateException ex) {
             if ("There is already a transaction.".equals(ex.getMessage())) {
                 return Collections.emptyList();

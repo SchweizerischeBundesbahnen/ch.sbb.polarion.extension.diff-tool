@@ -1,7 +1,7 @@
 package ch.sbb.polarion.extension.diff_tool.settings;
 
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DiffField;
-import ch.sbb.polarion.extension.diff_tool.rest.model.settings.DiffModel;
+import ch.sbb.polarion.extension.diff_tool.rest.model.settings.WorkItemsDiffModel;
 import ch.sbb.polarion.extension.generic.context.CurrentContextConfig;
 import ch.sbb.polarion.extension.generic.context.CurrentContextExtension;
 import ch.sbb.polarion.extension.generic.settings.GenericNamedSettings;
@@ -22,7 +22,7 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith({MockitoExtension.class, CurrentContextExtension.class})
 @CurrentContextConfig("diff-tool")
-class DiffSettingsTest {
+class WorkItemsDiffSettingsTest {
 
     @Test
     void testDefaultSettings() {
@@ -30,7 +30,7 @@ class DiffSettingsTest {
             SettingsService mockedSettingsService = mock(SettingsService.class);
             mockScopeUtils.when(() -> ScopeUtils.getFileContent(any())).thenCallRealMethod();
 
-            final DiffModel defaultValues = new DiffSettings(mockedSettingsService).defaultValues();
+            final WorkItemsDiffModel defaultValues = new WorkItemsDiffSettings(mockedSettingsService).defaultValues();
             assertNotNull(defaultValues);
             assertNotNull(defaultValues.getDiffFields());
             assertEquals(3, defaultValues.getDiffFields().size());
@@ -43,7 +43,7 @@ class DiffSettingsTest {
             SettingsService mockedSettingsService = mock(SettingsService.class);
             mockScopeUtils.when(() -> ScopeUtils.getFileContent(any())).thenCallRealMethod();
 
-            GenericNamedSettings<DiffModel> exporterSettings = new DiffSettings(mockedSettingsService);
+            GenericNamedSettings<WorkItemsDiffModel> exporterSettings = new WorkItemsDiffSettings(mockedSettingsService);
 
             String projectName = "test_project";
 
@@ -65,7 +65,7 @@ class DiffSettingsTest {
             List<String> hyperlinkRoles = List.of("role1", "role2");
             List<String> statusToIgnore = List.of("status1", "status2");
 
-            DiffModel customProjectModel = DiffModel.builder()
+            WorkItemsDiffModel customProjectModel = WorkItemsDiffModel.builder()
                     .diffFields(diffFields)
                     .hyperlinkRoles(hyperlinkRoles)
                     .statusesToIgnore(statusToIgnore)
@@ -76,7 +76,7 @@ class DiffSettingsTest {
             when(mockedSettingsService.getLastRevision(mockProjectLocation)).thenReturn("345");
             when(mockedSettingsService.getPersistedSettingFileNames(mockProjectLocation)).thenReturn(List.of("Any setting name"));
 
-            DiffModel loadedModel = exporterSettings.load(projectName, SettingId.fromName("Any setting name"));
+            WorkItemsDiffModel loadedModel = exporterSettings.load(projectName, SettingId.fromName("Any setting name"));
             assertEquals("custom", loadedModel.getBundleTimestamp());
 
             assertNotNull(loadedModel);
@@ -100,7 +100,7 @@ class DiffSettingsTest {
             SettingsService mockedSettingsService = mock(SettingsService.class);
             mockScopeUtils.when(() -> ScopeUtils.getFileContent(any())).thenCallRealMethod();
 
-            GenericNamedSettings<DiffModel> settings = new DiffSettings(mockedSettingsService);
+            GenericNamedSettings<WorkItemsDiffModel> settings = new WorkItemsDiffSettings(mockedSettingsService);
 
             String projectName = "test_project";
             String settingOne = "setting_one";
@@ -132,7 +132,7 @@ class DiffSettingsTest {
             List<String> hyperlinkRolesOne = List.of("role1", "role2");
             List<String> statusToIgnoreOne = List.of("status1", "status2");
 
-            DiffModel settingOneModel = DiffModel.builder()
+            WorkItemsDiffModel settingOneModel = WorkItemsDiffModel.builder()
                     .diffFields(diffFieldsOne)
                     .hyperlinkRoles(hyperlinkRolesOne)
                     .statusesToIgnore(statusToIgnoreOne)
@@ -144,7 +144,7 @@ class DiffSettingsTest {
             List<String> hyperlinkRolesTwo = List.of("role1");
             List<String> statusToIgnoreTwo = List.of("status1");
 
-            DiffModel settingTwoModel = DiffModel.builder()
+            WorkItemsDiffModel settingTwoModel = WorkItemsDiffModel.builder()
                     .diffFields(diffFieldsTwo)
                     .hyperlinkRoles(hyperlinkRolesTwo)
                     .statusesToIgnore(statusToIgnoreTwo)
@@ -153,7 +153,7 @@ class DiffSettingsTest {
             when(mockedSettingsService.read(eq(settingTwoLocation), any())).thenReturn(settingTwoModel.serialize());
 
 
-            DiffModel loadedOneModel = settings.load(projectName, SettingId.fromName(settingOne));
+            WorkItemsDiffModel loadedOneModel = settings.load(projectName, SettingId.fromName(settingOne));
             assertNotNull(loadedOneModel);
             assertEquals("setting_one", loadedOneModel.getBundleTimestamp());
             assertEquals(2, loadedOneModel.getDiffFields().size());
@@ -161,7 +161,7 @@ class DiffSettingsTest {
             assertTrue(loadedOneModel.getHyperlinkRoles().contains("role2"));
             assertEquals(List.of("status1", "status2"), loadedOneModel.getStatusesToIgnore());
 
-            DiffModel loadedTwoModel = settings.load(projectName, SettingId.fromName(settingTwo));
+            WorkItemsDiffModel loadedTwoModel = settings.load(projectName, SettingId.fromName(settingTwo));
             assertNotNull(loadedTwoModel);
             assertEquals("setting_two", loadedTwoModel.getBundleTimestamp());
             assertEquals(1, loadedTwoModel.getDiffFields().size());

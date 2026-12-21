@@ -2,15 +2,18 @@ package ch.sbb.polarion.extension.diff_tool.service;
 
 import ch.sbb.polarion.extension.diff_tool.rest.model.WorkItemAttachmentIdentifier;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DiffField;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentField;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemField;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemStatus;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemsPair;
 import ch.sbb.polarion.extension.diff_tool.rest.model.settings.AuthorizationModel;
-import ch.sbb.polarion.extension.diff_tool.rest.model.settings.DiffModel;
+import ch.sbb.polarion.extension.diff_tool.rest.model.settings.WorkItemsDiffModel;
+import ch.sbb.polarion.extension.diff_tool.rest.model.settings.FieldsDiffModel;
 import ch.sbb.polarion.extension.diff_tool.rest.model.settings.LinkRole;
 import ch.sbb.polarion.extension.diff_tool.service.cleaners.NonListFieldCleaner;
 import ch.sbb.polarion.extension.diff_tool.settings.AuthorizationSettings;
-import ch.sbb.polarion.extension.diff_tool.util.DiffModelCachedResource;
+import ch.sbb.polarion.extension.diff_tool.settings.FieldsDiffSettings;
+import ch.sbb.polarion.extension.diff_tool.util.WorkItemsDiffModelCachedResource;
 import ch.sbb.polarion.extension.generic.exception.ObjectNotFoundException;
 import ch.sbb.polarion.extension.generic.settings.NamedSettings;
 import ch.sbb.polarion.extension.generic.settings.NamedSettingsRegistry;
@@ -100,15 +103,15 @@ class PolarionServiceTest {
 
     private MockedStatic<TransactionalExecutor> transactionalExecutorMockedStatic;
 
-    private MockedStatic<DiffModelCachedResource> mockModelCache;
+    private MockedStatic<WorkItemsDiffModelCachedResource> mockModelCache;
 
     @BeforeEach
     void init() {
         polarionService = new PolarionService(trackerService, projectService, securityService, null, null);
 
-        mockModelCache = mockStatic(DiffModelCachedResource.class);
-        DiffModel cachedModel = mock(DiffModel.class);
-        mockModelCache.when(() -> DiffModelCachedResource.get(anyString(), anyString(), nullable(String.class))).thenReturn(cachedModel);
+        mockModelCache = mockStatic(WorkItemsDiffModelCachedResource.class);
+        WorkItemsDiffModel cachedModel = mock(WorkItemsDiffModel.class);
+        mockModelCache.when(() -> WorkItemsDiffModelCachedResource.get(anyString(), anyString(), nullable(String.class))).thenReturn(cachedModel);
 
         transactionalExecutorMockedStatic = Mockito.mockStatic(TransactionalExecutor.class);
         internalWriteTransactionMock = mock(InternalWriteTransaction.class);
@@ -849,6 +852,68 @@ class PolarionServiceTest {
         assertEquals("Field 2", field2.getName());
         assertFalse(field2.isRequired());
         assertTrue(field2.isReadOnly());
+    }
+
+    @Test
+    void testGetFieldsDiffModel() {
+        try (MockedStatic<ScopeUtils> scopeUtils = mockStatic(ScopeUtils.class)) {
+            scopeUtils.when(() -> ScopeUtils.getScopeFromProject(PROJECT_ID)).thenReturn("project/projectId/");
+            FieldsDiffSettings settingsMock = mock(FieldsDiffSettings.class);
+            when(settingsMock.getFeatureName()).thenReturn(FieldsDiffSettings.FEATURE_NAME);
+            FieldsDiffModel model = FieldsDiffModel.builder().diffFields(List.of("approver")).build();
+            when(settingsMock.read("project/projectId/", SettingId.fromName("Specs"), null)).thenReturn(model);
+            NamedSettingsRegistry.INSTANCE.register(List.of(settingsMock));
+
+            assertSame(model, polarionService.getFieldsDiffModel(PROJECT_ID, "Specs"));
+        } finally {
+            NamedSettingsRegistry.INSTANCE.clear();
+        }
+    }
+
+    @Test
+    void testGetAllDocumentFields() {
+        IProject project = mock(IProject.class);
+        when(projectService.getProject(anyString())).thenReturn(project);
+
+        ITrackerProject trackerProject = mock(ITrackerProject.class, RETURNS_DEEP_STUBS);
+        when(trackerService.getTrackerProject((IProject) any())).thenReturn(trackerProject);
+        IContextId contextId = mock(IContextId.class);
+        when(trackerProject.getContextId()).thenReturn(contextId);
+
+        ITypeOpt specification = mock(ITypeOpt.class);
+        when(specification.getId()).thenReturn("specification");
+        when(specification.getName()).thenReturn("Specification");
+        ITypeOpt report = mock(ITypeOpt.class);
+        when(report.getId()).thenReturn("report");
+        when(report.getName()).thenReturn("Report");
+        when(trackerProject.getModuleTypeEnum().getAllOptions()).thenReturn(List.of(specification, report));
+
+        IDataService dataService = mock(IDataService.class);
+        when(trackerService.getDataService()).thenReturn(dataService);
+        ICustomFieldsService customFieldsService = mock(ICustomFieldsService.class);
+        when(dataService.getCustomFieldsService()).thenReturn(customFieldsService);
+
+        ICustomField common = customField("common", "Common");
+        ICustomField approver = customField("approver", "Approver");
+        ICustomField scope = customField("scope", "Scope");
+        when(customFieldsService.getCustomFields(IModule.PROTO, contextId, null)).thenReturn(List.of(common));
+        when(customFieldsService.getCustomFields(IModule.PROTO, contextId, "specification")).thenReturn(List.of(common, scope, approver));
+        when(customFieldsService.getCustomFields(IModule.PROTO, contextId, "report")).thenReturn(List.of(approver));
+
+        List<DocumentField> fields = polarionService.getAllDocumentFields(PROJECT_ID);
+
+        assertEquals(List.of(
+                DocumentField.builder().key("approver").name("Approver").documentTypes(List.of("Specification", "Report")).build(),
+                DocumentField.builder().key("common").name("Common").documentTypes(List.of()).build(),
+                DocumentField.builder().key("scope").name("Scope").documentTypes(List.of("Specification")).build()
+        ), fields);
+    }
+
+    private static ICustomField customField(String id, String name) {
+        ICustomField customField = mock(ICustomField.class);
+        when(customField.getId()).thenReturn(id);
+        lenient().when(customField.getName()).thenReturn(name);
+        return customField;
     }
 
     @Test

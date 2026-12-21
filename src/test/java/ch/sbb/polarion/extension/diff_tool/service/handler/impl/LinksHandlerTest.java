@@ -31,7 +31,7 @@ class LinksHandlerTest {
 
     @BeforeEach
     void init() {
-        TestUtils.mockDiffSettings();
+        TestUtils.mockWorkItemsDiffSettings();
     }
 
     @AfterEach

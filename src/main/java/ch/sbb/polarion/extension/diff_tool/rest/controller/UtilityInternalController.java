@@ -5,6 +5,7 @@ import ch.sbb.polarion.extension.diff_tool.rest.model.DocumentDuplicateParams;
 import ch.sbb.polarion.extension.diff_tool.rest.model.DocumentIdentifier;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.CommunicationSettings;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.Document;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentField;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentRevision;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.LinkRoleOption;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.Space;
@@ -164,6 +165,28 @@ public class UtilityInternalController {
             throw new BadRequestException(MISSING_PROJECT_ID_MESSAGE);
         }
         return polarionService.getAllWorkItemFields(projectId);
+    }
+
+    @GET
+    @Path("/projects/{projectId}/document-fields")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(summary = "Gets list of all custom fields configured for documents of all types in specified project",
+            responses = {
+                    @ApiResponse(
+                            responseCode = "200",
+                            description = "List of all custom document fields for the specified project",
+                            content = @Content(
+                                    mediaType = MediaType.APPLICATION_JSON,
+                                    schema = @Schema(implementation = DocumentField.class)
+                            )
+                    )
+            }
+    )
+    public Collection<DocumentField> getAllDocumentFields(@PathParam("projectId") String projectId) {
+        if (StringUtils.isBlank(projectId)) {
+            throw new BadRequestException(MISSING_PROJECT_ID_MESSAGE);
+        }
+        return polarionService.getAllDocumentFields(projectId);
     }
 
     @GET

@@ -57,7 +57,8 @@ Export the diffs of several document pairs to PDF at once, one file per pair.
    target project. Click ✎ to pick another target document.
 5. Optionally choose a source and a target revision for each pair. `HEAD` is the latest revision.
 6. In `Export options`, choose what to compare. To compare work items or the content between them, also choose the
-   link role. Choose the diff configuration, except for `Layout`, which does not use it. Optionally change
+   link role. Choose the diff configuration for `Workitems` and `Content`. For `Fields`, choose the fields
+   configuration instead. `Layout` uses neither. Optionally change
    the diff view, the paper size and the orientation.
 7. Click `Export diffs to PDF`.
 
@@ -108,6 +109,16 @@ A merge always goes from the source into the target.
 If the merge creates work items in the target, the confirmation dialog asks for the link role direction:
 - `Direct`: each created work item links to its source work item.
 - `Reverse`: each source work item links to the work item created from it.
+
+### Document fields
+The `Fields` comparison compares the custom fields of the two documents.
+
+- Only the fields listed in the chosen fields diff configuration are compared and merged.
+- A configuration with no field listed compares nothing. The `Default` configuration lists no field until an
+  administrator saves one.
+- Choose the configuration in the `Fields configuration` field of the Documents Comparison form.
+- Change it later in the configuration pane of the diff view.
+- The configuration is read from the project of the left document.
 
 ## Document layouts
 A document stores a layout for each work item type (Document ➙ Work Item Presentation).

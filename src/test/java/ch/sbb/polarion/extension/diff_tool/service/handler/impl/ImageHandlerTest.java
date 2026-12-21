@@ -2,10 +2,10 @@ package ch.sbb.polarion.extension.diff_tool.service.handler.impl;
 
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItem;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemsPairDiffParams;
-import ch.sbb.polarion.extension.diff_tool.rest.model.settings.DiffModel;
+import ch.sbb.polarion.extension.diff_tool.rest.model.settings.WorkItemsDiffModel;
 import ch.sbb.polarion.extension.diff_tool.service.PolarionService;
 import ch.sbb.polarion.extension.diff_tool.service.handler.DiffContext;
-import ch.sbb.polarion.extension.diff_tool.util.DiffModelCachedResource;
+import ch.sbb.polarion.extension.diff_tool.util.WorkItemsDiffModelCachedResource;
 import com.polarion.alm.tracker.model.IModule;
 import org.apache.commons.lang3.tuple.Pair;
 import org.junit.jupiter.api.Test;
@@ -64,8 +64,8 @@ class ImageHandlerTest {
     @Test
     void testPreProcessForEmptyWorkItems() {
         Pair<String, String> htmlPair = Pair.of("left", "right");
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockStatic(DiffModelCachedResource.class)) {
-            mockDiffModelCachedResource.when(() -> DiffModelCachedResource.get(any(), any(), any())).thenReturn(DiffModel.builder().build());
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockStatic(WorkItemsDiffModelCachedResource.class)) {
+            mockWorkItemsDiffModelCachedResource.when(() -> WorkItemsDiffModelCachedResource.get(any(), any(), any())).thenReturn(WorkItemsDiffModel.builder().build());
             DiffContext context = new DiffContext(null, null, "test", WorkItemsPairDiffParams.builder().pairedWorkItemsDiffer(true).build(), mock(PolarionService.class));
             assertEquals(htmlPair, new ImageHandler().preProcess(htmlPair, context));
         }

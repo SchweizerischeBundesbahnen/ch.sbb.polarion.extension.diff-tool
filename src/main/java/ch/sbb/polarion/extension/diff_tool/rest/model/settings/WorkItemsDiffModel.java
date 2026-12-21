@@ -23,7 +23,7 @@ import java.util.List;
 @ToString
 @EqualsAndHashCode(callSuper = false)
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class DiffModel extends SettingsModel {
+public class WorkItemsDiffModel extends SettingsModel {
     private static final String DIFF_FIELDS = "DIFF FIELDS";
     private static final String STATUSES_TO_IGNORE = "STATUSES TO IGNORE";
     private static final String HYPERLINK_ROLES = "HYPERLINK ROLES";

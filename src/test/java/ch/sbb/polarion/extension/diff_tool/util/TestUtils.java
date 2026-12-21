@@ -1,7 +1,7 @@
 package ch.sbb.polarion.extension.diff_tool.util;
 
 import ch.sbb.polarion.extension.diff_tool.service.PolarionService;
-import ch.sbb.polarion.extension.diff_tool.settings.DiffSettings;
+import ch.sbb.polarion.extension.diff_tool.settings.WorkItemsDiffSettings;
 import ch.sbb.polarion.extension.generic.settings.NamedSettingsRegistry;
 import com.polarion.alm.projects.IProjectService;
 import com.polarion.alm.tracker.ITrackerService;
@@ -54,10 +54,10 @@ public class TestUtils {
         return input.replaceAll("\\r\\n|\\r|\\n", "");
     }
 
-    public void mockDiffSettings() {
+    public void mockWorkItemsDiffSettings() {
         clearSettings();
-        DiffSettings settingsMock = mock(DiffSettings.class);
-        lenient().when(settingsMock.getFeatureName()).thenReturn(DiffSettings.FEATURE_NAME);
+        WorkItemsDiffSettings settingsMock = mock(WorkItemsDiffSettings.class);
+        lenient().when(settingsMock.getFeatureName()).thenReturn(WorkItemsDiffSettings.FEATURE_NAME);
         NamedSettingsRegistry.INSTANCE.register(List.of(settingsMock));
     }
 

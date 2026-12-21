@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
  * One selectable link role of a project, with both directions of its name.
  * <p>
  * Unlike {@link ch.sbb.polarion.extension.diff_tool.rest.model.settings.LinkRole}, which lists a role once per
- * WorkItem type for the Diff Configurations page, this is the plain per-project list the pickers offer.
+ * WorkItem type for the WorkItems Diff Configurations page, this is the plain per-project list the pickers offer.
  */
 @Data
 @Builder

@@ -32,7 +32,7 @@ class EnumReplaceHandlerTest {
 
     @BeforeEach
     void init() {
-        TestUtils.mockDiffSettings();
+        TestUtils.mockWorkItemsDiffSettings();
         handler = new EnumReplaceHandler();
     }
 

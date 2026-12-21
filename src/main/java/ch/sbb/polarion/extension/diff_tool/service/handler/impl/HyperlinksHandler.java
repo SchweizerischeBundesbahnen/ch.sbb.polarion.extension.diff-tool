@@ -49,7 +49,7 @@ public class HyperlinksHandler implements DiffLifecycleHandler {
         }
 
         List<String> resultRows = new ArrayList<>();
-        List<String> rolesToMerge = Optional.of(context.getDiffModel().getHyperlinkRoles())
+        List<String> rolesToMerge = Optional.of(context.getWorkItemsDiffModel().getHyperlinkRoles())
                 .filter(settingsRoles -> !settingsRoles.isEmpty())
                 .orElseGet(() -> context.getPolarionService().getHyperlinkRoles(context.getLeftProjectId()).stream().map(LinkRole::getCombinedId).toList())
                 .stream().filter(combinedId -> combinedId.startsWith(wiTypeId + "#"))

@@ -5,7 +5,7 @@ import App from '../src/App';
 import { installFetchMock } from './mockFetch';
 import { settleBeforeCapture, settleLayout } from './visualHelpers';
 
-// Docker-only snapshot of the Diff Configurations page: the configurations pane, the Available/Selected
+// Docker-only snapshot of the WorkItems Diff Configurations page: the configurations pane, the Available/Selected
 // dual listbox, and the multiselects upgraded to the shared Polarion dropdown (chips + search) - the one
 // control here that is not plain markup.
 
@@ -69,7 +69,7 @@ function routes() {
 
 async function renderPage() {
   installFetchMock(routes());
-  window.history.replaceState({}, '', '?feature=diff-configurations&embedded=true&scope=project/elibrary/');
+  window.history.replaceState({}, '', '?feature=workitems-diff-configurations&embedded=true&scope=project/elibrary/');
   render(<App />);
 
   await vi.waitFor(() => expect(document.querySelectorAll('#selected-fields option').length).toBe(3));
@@ -87,11 +87,11 @@ async function snapshot(name: string) {
 
 const list = (id: string) => document.querySelector<HTMLSelectElement>(`#${id}`)!;
 
-describe.skipIf(!__PIXEL_REFERENCES__)('Diff Configurations page visual', () => {
+describe.skipIf(!__PIXEL_REFERENCES__)('WorkItems Diff Configurations page visual', () => {
   it('loaded (configurations pane, transfer list, role multiselects)', async () => {
     await renderPage();
 
-    await snapshot('diff-configurations-loaded');
+    await snapshot('workitems-diff-configurations-loaded');
   });
 
   it('highlighted rows in the focused and the unfocused list', async () => {
@@ -110,6 +110,6 @@ describe.skipIf(!__PIXEL_REFERENCES__)('Diff Configurations page visual', () => 
     list('available-fields').focus();
     await vi.waitFor(() => expect(document.activeElement).toBe(list('available-fields')));
 
-    await snapshot('diff-configurations-highlighted');
+    await snapshot('workitems-diff-configurations-highlighted');
   });
 });

@@ -44,13 +44,15 @@ export function pairDiff(_url: string, init?: RequestInit): Response {
 }
 
 /**
- * The calls every viewer makes on the way up. The settings route matches any scope on purpose: the
- * collections viewer asks for the target project's configurations as well as the source project's.
+ * The calls every viewer makes on the way up. The settings routes match any scope on purpose: the
+ * collections viewer asks for the target project's configurations as well as the source project's. The
+ * documents fields diff configurations are asked for in the Fields mode only.
  */
 const SHARED_ROUTES: Route[] = [
   { method: 'GET', match: /\/extension\/info$/, json: fixture('version-info.json') ?? {} },
   { method: 'GET', match: /\/communication\/settings/, json: fixture('communication-settings.json') ?? {} },
   { method: 'GET', match: /\/settings\/diff\/names/, json: fixture('configs.json') ?? [] },
+  { method: 'GET', match: /\/settings\/fields-diff\/names/, json: fixture('configs.json') ?? [] },
 ];
 
 /** The viewport every capture is measured from, so the measurement cannot inherit the last one. */

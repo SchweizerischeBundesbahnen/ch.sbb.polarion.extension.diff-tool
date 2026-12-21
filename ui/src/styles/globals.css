@@ -8,7 +8,8 @@
   --foreground-rgb: 56, 56, 56;
   --background-rgb: 255, 255, 255;
   --control-pane-collapsed-width: 40px;
-  --control-pane-expanded-width: 300px;
+  /* Wide enough for the longest label, 'WorkItems configuration:', on one line */
+  --control-pane-expanded-width: 440px;
 
   --pdf-elem-max-width: 30mm;
 }
@@ -316,7 +317,7 @@ a:hover {
 .control-pane {
   position: fixed;
   top: 0;
-  left: -260px;
+  left: calc(var(--control-pane-collapsed-width) - var(--control-pane-expanded-width));
   height: 100vh;
   width: var(--control-pane-expanded-width);
   background-color: #23233c;
@@ -472,7 +473,9 @@ a:hover {
 
 .path {
   display: flex;
+  flex-wrap: wrap;
   column-gap: 2rem;
+  row-gap: 0.4rem;
 }
 
 .path .path-label {
@@ -552,6 +555,19 @@ a:hover {
 .comparison-line.last {
   grid-row: 3;
   grid-column: 1 / -1;
+}
+
+/* Side by side, the lines before the document (ComparisonHeader.jsx). A line which does not fit wraps under
+   the others, so it never runs into the other side. */
+.comparison-lines {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 2rem;
+  row-gap: 0.4rem;
+  min-width: 0;
 }
 
 /* Fixed width, so the lines after it start at the same x for "Source" and "Target". */
@@ -1269,6 +1285,10 @@ a.wi-tag.moved:hover {
   .diff-view-side-by-side .comparison-label {
     display: block;
     margin-bottom: 0.4rem;
+  }
+
+  .diff-view-side-by-side .comparison-lines {
+    display: block;
   }
 
   .diff-view-side-by-side .comparison-line {

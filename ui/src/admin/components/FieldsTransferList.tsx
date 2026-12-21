@@ -8,9 +8,12 @@ interface FieldsTransferListProps {
   onChange: (selected: DiffField[]) => void;
 }
 
-/** `Name [key]`, or `Name [key - Type]` for a type-specific field. Matches the legacy option label. */
+/**
+ * `Name [key]`, or `Name [key - Type]` for a type-specific field. Matches the legacy option label.
+ * The type name decides, so a caller can name types without giving a type ID (document fields do).
+ */
 function label(field: WorkItemField): string {
-  return `${field.name} [${field.key}${field.wiTypeId ? ` - ${field.wiTypeName}` : ''}]`;
+  return `${field.name} [${field.key}${field.wiTypeName ? ` - ${field.wiTypeName}` : ''}]`;
 }
 
 function byName(left: WorkItemField, right: WorkItemField): number {

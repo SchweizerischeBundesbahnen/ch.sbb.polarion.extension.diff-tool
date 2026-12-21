@@ -31,6 +31,7 @@ const DOCUMENT_SELECT = 'document-selector';
 const REVISION_SELECT = 'revision-selector';
 const LINK_ROLE_SELECT = 'comparison-link-role-selector';
 const CONFIG_SELECT = 'comparison-config-selector';
+const FIELDS_CONFIG_SELECT = 'comparison-fields-config-selector';
 
 const encode = (segment: string) => encodeURIComponent(segment);
 
@@ -70,6 +71,12 @@ export default function DiffToolPanel({ props }: { props: PanelProps }) {
   // panel could open with none chosen and build a `&config=` URL with an empty value.)
   const [config, setConfig] = useState(
     () => rememberedIfOffered(CONFIG_SELECT, props.configurations) || (props.configurations[0] ?? ''),
+  );
+
+  // Same rule as `config`: the remembered choice, otherwise the first configuration.
+  const [fieldsConfig, setFieldsConfig] = useState(
+    () =>
+      rememberedIfOffered(FIELDS_CONFIG_SELECT, props.fieldsConfigurations) || (props.fieldsConfigurations[0] ?? ''),
   );
 
   const [useFilter, setUseFilter] = useState(false);
@@ -113,6 +120,7 @@ export default function DiffToolPanel({ props }: { props: PanelProps }) {
   const chooseRevision = useRemembering(REVISION_SELECT, setListRevision);
   const chooseLinkRole = useRemembering(LINK_ROLE_SELECT, setLinkRole);
   const chooseConfig = useRemembering(CONFIG_SELECT, setConfig);
+  const chooseFieldsConfig = useRemembering(FIELDS_CONFIG_SELECT, setFieldsConfig);
 
   // Selecting a project invalidates the space below it, and a space invalidates the document, exactly as
   // the legacy projectChanged()/spaceChanged() cleared the selects further down.
@@ -164,6 +172,7 @@ export default function DiffToolPanel({ props }: { props: PanelProps }) {
       // itself needs no pairing at all, so in both cases the chosen link role is irrelevant.
       linkRole: compareWithSame || compareAsBranched ? '' : linkRole,
       config: config,
+      fieldsConfig: fieldsConfig,
       branched: compareAsBranched,
       filter: useFilter ? { value: filterValue, type: filterType } : undefined,
     });
@@ -176,7 +185,8 @@ export default function DiffToolPanel({ props }: { props: PanelProps }) {
       <p>
         Please select <strong>target</strong> document and its revision below preliminary selecting its project and
         space, to compare current document in selected revision with it. Additionally select which link role should be
-        taken into account when determining counterpart work items as well as diffing configuration.
+        taken into account when determining counterpart work items, the diffing configuration, and the configuration of
+        document fields to compare.
       </p>
 
       {/* How the two documents are paired. The two checkboxes are mutually exclusive: each hides the
@@ -325,13 +335,24 @@ export default function DiffToolPanel({ props }: { props: PanelProps }) {
             />
           </FieldCell>
         </FieldRow>
-        <FieldRow label="Configuration:" labelFor={CONFIG_SELECT}>
+        <FieldRow label="WorkItems configuration:" labelFor={CONFIG_SELECT}>
           <FieldCell>
             <SearchableSelect
               id={CONFIG_SELECT}
               value={config}
               onChange={chooseConfig}
               options={props.configurations.map((name) => ({ id: name, name: name }))}
+              placeholder="Select Configuration..."
+            />
+          </FieldCell>
+        </FieldRow>
+        <FieldRow label="Fields configuration:" labelFor={FIELDS_CONFIG_SELECT}>
+          <FieldCell>
+            <SearchableSelect
+              id={FIELDS_CONFIG_SELECT}
+              value={fieldsConfig}
+              onChange={chooseFieldsConfig}
+              options={props.fieldsConfigurations.map((name) => ({ id: name, name: name }))}
               placeholder="Select Configuration..."
             />
           </FieldCell>

@@ -4,6 +4,7 @@ import {
   documentLabel,
   isSameDocument,
   needsConfiguration,
+  needsFieldsConfiguration,
   needsLinkRole,
   pdfFileName,
   uniqueFileNames,
@@ -18,7 +19,12 @@ const PAIR: DocumentPair = {
   targetRevision: '',
 };
 
-const SETTINGS: BatchSettings = { ...DEFAULT_EXPORT_OPTIONS, linkRole: 'relates_to', config: 'Default' };
+const SETTINGS: BatchSettings = {
+  ...DEFAULT_EXPORT_OPTIONS,
+  linkRole: 'relates_to',
+  config: 'Default',
+  fieldsConfig: 'Specs',
+};
 
 afterEach(() => localStorage.clear());
 
@@ -35,6 +41,7 @@ describe('viewerUrl', () => {
     expect(params.get('targetDocument')).toBe('Catalog Design');
     expect(params.get('linkRole')).toBe('relates_to');
     expect(params.get('config')).toBe('Default');
+    expect(params.get('fieldsConfig')).toBe('Specs');
     expect(params.get('compareAs')).toBe('Workitems');
     expect(params.get('embed')).toBe('pdf-export');
     expect(params.get('hideChaptersIfNoDifference')).toBe('true');
@@ -64,11 +71,18 @@ describe('the options a comparison needs', () => {
     expect(needsLinkRole('Layout')).toBe(false);
   });
 
-  it('needs a diff configuration, except for the layouts', () => {
+  it('needs a diff configuration, except for the layouts and the fields', () => {
     expect(needsConfiguration('Workitems')).toBe(true);
     expect(needsConfiguration('Content')).toBe(true);
-    expect(needsConfiguration('Fields')).toBe(true);
+    expect(needsConfiguration('Fields')).toBe(false);
     expect(needsConfiguration('Layout')).toBe(false);
+  });
+
+  it('needs a fields configuration for the fields only', () => {
+    expect(needsFieldsConfiguration('Fields')).toBe(true);
+    expect(needsFieldsConfiguration('Workitems')).toBe(false);
+    expect(needsFieldsConfiguration('Content')).toBe(false);
+    expect(needsFieldsConfiguration('Layout')).toBe(false);
   });
 
   it('opens the viewer in Layout mode', () => {

@@ -35,12 +35,19 @@ export type DiffView = 'side-by-side' | 'unified';
  */
 export const needsLinkRole = (compareAs: CompareAs): boolean => compareAs === 'Workitems' || compareAs === 'Content';
 
-/** Whether a comparison reads the diff configuration. The layout comparison compares no work item fields. */
-export const needsConfiguration = (compareAs: CompareAs): boolean => compareAs !== 'Layout';
+/**
+ * Whether a comparison reads the diff configuration. The layout comparison compares no work item fields, and the
+ * fields comparison reads the documents fields diff configuration instead.
+ */
+export const needsConfiguration = (compareAs: CompareAs): boolean => compareAs !== 'Layout' && compareAs !== 'Fields';
+
+/** Whether a comparison reads the documents fields diff configuration, which lists the document fields to compare. */
+export const needsFieldsConfiguration = (compareAs: CompareAs): boolean => compareAs === 'Fields';
 
 export interface BatchSettings {
   linkRole: string;
   config: string;
+  fieldsConfig: string;
   compareAs: CompareAs;
   diffView: DiffView;
   pdf: PdfOptions;
@@ -73,6 +80,7 @@ export function viewerUrl(pair: DocumentPair, settings: BatchSettings, now: numb
       targetRevision: pair.targetRevision,
       linkRole: settings.linkRole,
       config: settings.config,
+      fieldsConfig: settings.fieldsConfig,
       branched: false,
     },
     now,
