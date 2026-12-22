@@ -9,6 +9,7 @@ import ch.sbb.polarion.extension.diff_tool.rest.model.settings.WorkItemsDiffMode
 import ch.sbb.polarion.extension.diff_tool.service.cleaners.ListFieldCleaner;
 import ch.sbb.polarion.extension.diff_tool.service.cleaners.NonListFieldCleaner;
 import ch.sbb.polarion.extension.diff_tool.util.WorkItemsDiffModelCachedResource;
+import ch.sbb.polarion.extension.generic.exception.ObjectNotFoundException;
 import com.polarion.alm.projects.IProjectService;
 import com.polarion.alm.projects.model.IProject;
 import com.polarion.alm.projects.model.IUser;
@@ -216,6 +217,41 @@ class DocumentCopyServiceTest {
         result = copyService.createDocumentDuplicate("srcProj", "srcSpace", "srcDocName", "123", duplicateParams);
         assertEquals("targetProjectId", result.getProjectId());
         assertNull(result.getModuleXmlRevision());
+    }
+
+    @Test
+    void testAMissingTargetProjectIsNotFoundAndNoSpaceIsCreated() {
+        IProject targetProject = mock(IProject.class);
+        when(targetProject.isUnresolvable()).thenReturn(true);
+        when(projectService.getProject("missingProject")).thenReturn(targetProject);
+
+        BaseDocumentIdentifier targetDocumentIdentifier = new BaseDocumentIdentifier("missingProject", "targetSpaceId", "targetModuleName");
+        DocumentDuplicateParams duplicateParams = new DocumentDuplicateParams(targetDocumentIdentifier, "targetTitle", null, "configName", HandleReferencesType.DEFAULT, false);
+
+        ObjectNotFoundException exception = assertThrows(ObjectNotFoundException.class, () ->
+                copyService.createDocumentDuplicate("srcProj", "srcSpace", "srcDocName", null, duplicateParams));
+        assertEquals("Project 'missingProject' not found", exception.getMessage());
+        verify(trackerService.getFolderManager(), never()).createFolder(nullable(String.class), nullable(String.class), nullable(String.class));
+    }
+
+    @Test
+    void testAMissingSourceDocumentIsNotFoundAndNoSpaceIsCreated() {
+        IProject sourceProject = mock(IProject.class);
+        IProject targetProject = mock(IProject.class);
+        when(projectService.getProject("srcProj")).thenReturn(sourceProject);
+        when(projectService.getProject("targetProjectId")).thenReturn(targetProject);
+
+        IModule missingModule = mock(IModule.class);
+        when(missingModule.isUnresolvable()).thenReturn(true);
+        when(trackerService.getModuleManager().getModule(any(IProject.class), any())).thenReturn(missingModule);
+
+        BaseDocumentIdentifier targetDocumentIdentifier = new BaseDocumentIdentifier("targetProjectId", "targetSpaceId", "targetModuleName");
+        DocumentDuplicateParams duplicateParams = new DocumentDuplicateParams(targetDocumentIdentifier, "targetTitle", null, "configName", HandleReferencesType.DEFAULT, false);
+
+        ObjectNotFoundException exception = assertThrows(ObjectNotFoundException.class, () ->
+                copyService.createDocumentDuplicate("srcProj", "srcSpace", "srcDocName", null, duplicateParams));
+        assertEquals("Document 'srcDocName' not found in space 'srcSpace' of project 'srcProj'", exception.getMessage());
+        verify(trackerService.getFolderManager(), never()).createFolder(nullable(String.class), nullable(String.class), nullable(String.class));
     }
 
     @Test
