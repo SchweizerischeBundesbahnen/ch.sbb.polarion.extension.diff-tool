@@ -59,6 +59,8 @@ public class DocumentCopyService {
      */
     public DocumentIdentifier createDocumentDuplicate(@NotNull String sourceProjectId, @NotNull String sourceSpaceId, @NotNull String sourceDocumentName,
                                                       @Nullable String revision, @NotNull DocumentDuplicateParams documentDuplicateParams) {
+        // Looked up first: the check below takes any ObjectNotFoundException for a missing target document
+        IProject targetProject = polarionService.getProject(documentDuplicateParams.getTargetDocumentIdentifier().getProjectId());
         try {
             if (polarionService.getModule(new DocumentIdentifier(documentDuplicateParams.getTargetDocumentIdentifier())) != null) {
                 throw new IllegalStateException(String.format("Document '%s' already exists in project '%s' and space '%s'",
@@ -75,6 +77,9 @@ public class DocumentCopyService {
             throw new IllegalArgumentException("Target 'documentName' should be provided");
         }
 
+        // Read before the target space is created, so a missing source document leaves nothing behind
+        IModule sourceModule = polarionService.getModule(sourceProjectId, sourceSpaceId, sourceDocumentName, revision);
+
         if (!polarionService.getTrackerService().getFolderManager().existFolder(documentDuplicateParams.getTargetDocumentIdentifier().getProjectId(), documentDuplicateParams.getTargetDocumentIdentifier().getSpaceId())) {
             IFolder sourceSpace = polarionService.getTrackerService().getFolderManager().getFolder(sourceProjectId, sourceSpaceId);
             TransactionalExecutor.executeInWriteTransaction(transaction -> {
@@ -84,7 +89,6 @@ public class DocumentCopyService {
             });
         }
 
-        IProject targetProject = polarionService.getProject(documentDuplicateParams.getTargetDocumentIdentifier().getProjectId());
         ITrackerProject targetTrackerProject = polarionService.getTrackerService().getTrackerProject(targetProject);
         IContextId targetProjectContextId = targetTrackerProject.getContextId();
         ILocation targetLocation = Location.getLocation(documentDuplicateParams.getTargetDocumentIdentifier().getSpaceId());
@@ -94,7 +98,6 @@ public class DocumentCopyService {
         ILinkRoleOpt linkRole = StringUtils.isEmpty(linkRoleId) ? null :
                 Optional.ofNullable(polarionService.getLinkRoleById(linkRoleId, targetTrackerProject)).orElseThrow(() -> new IllegalArgumentException(String.format("No link role could be found by ID '%s'", linkRoleId)));
 
-        IModule sourceModule = polarionService.getModule(sourceProjectId, sourceSpaceId, sourceDocumentName, revision);
         WorkItemsDiffModel workItemsDiffModel = WorkItemsDiffModelCachedResource.get(documentDuplicateParams.getTargetDocumentIdentifier().getProjectId(),
                 documentDuplicateParams.getConfigName(), null);
         DocumentCopyContext context = new DocumentCopyContext(linkRoleId, null, workItemsDiffModel);
