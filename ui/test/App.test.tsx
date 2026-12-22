@@ -33,7 +33,8 @@ afterEach(() => {
 describe('findFeature', () => {
   it('matches a known id and returns undefined otherwise', () => {
     expect(findFeature('about')?.id).toBe('about');
-    expect(findFeature('diff-configurations')?.id).toBe('diff-configurations');
+    expect(findFeature('workitems-diff-configurations')?.id).toBe('workitems-diff-configurations');
+    expect(findFeature('fields-diff-configurations')?.id).toBe('fields-diff-configurations');
     expect(findFeature('execution-queue')?.id).toBe('execution-queue');
     expect(findFeature('project-duplication')?.id).toBe('project-duplication');
     expect(findFeature('merge-authorization')?.id).toBe('merge-authorization');

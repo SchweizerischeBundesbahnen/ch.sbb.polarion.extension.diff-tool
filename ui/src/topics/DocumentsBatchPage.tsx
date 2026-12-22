@@ -16,7 +16,7 @@ import TargetDocumentCell, { documentKey } from './batch/TargetDocumentCell';
 import type { TargetResolution } from './batch/TargetDocumentCell';
 import TitleWithId from './batch/TitleWithId';
 import './batch/batch.css';
-import { isSameDocument, needsConfiguration, needsLinkRole } from './batch/batchExport';
+import { isSameDocument, needsConfiguration, needsFieldsConfiguration, needsLinkRole } from './batch/batchExport';
 import type { DocumentPair, DocumentRef } from './batch/batchExport';
 import useBatchDiffExport from './batch/useBatchDiffExport';
 import type { BatchDiffExport } from './batch/useBatchDiffExport';
@@ -82,12 +82,18 @@ export default function DocumentsBatchPage({ batch: givenBatch }: Readonly<Props
     progressMessage: 'Loading configurations',
     errorMessage: 'Error occurred loading configurations',
   });
+  const fieldsConfigurations = useRemoteList<SettingName>({
+    url: sourceProjectId ? `/settings/fields-diff/names?scope=project/${encode(sourceProjectId)}/` : null,
+    progressMessage: 'Loading fields configurations',
+    errorMessage: 'Error occurred loading fields configurations',
+  });
 
   // The target project defaults to the source one: a document compared with an earlier revision of itself
   // needs nothing else, and a document of another project needs the target project picked anyway.
   const targetProjectId = params.get('targetProjectId') || sourceProjectId || projects.items[0]?.id || '';
   const linkRole = params.get('linkRole');
   const configuration = params.get('configuration') || configurations.items[0]?.name || '';
+  const fieldsConfiguration = params.get('fieldsConfiguration') || fieldsConfigurations.items[0]?.name || '';
 
   const search = useItemsSearch<SearchDocument>(
     sourceProjectId ? searchUrl(sourceProjectId, 'documents', query, page, recordsPerPage) : null,
@@ -185,13 +191,17 @@ export default function DocumentsBatchPage({ batch: givenBatch }: Readonly<Props
     if (needsConfiguration(options.compareAs) && !configuration) {
       return 'Please, select a diff configuration';
     }
+    if (needsFieldsConfiguration(options.compareAs) && !fieldsConfiguration) {
+      return 'Please, select a fields configuration';
+    }
     return null;
   })();
 
   const ownBatch = useBatchDiffExport();
   const batch = givenBatch ?? ownBatch;
 
-  const startExport = () => batch.start(pairs, { ...options, linkRole: linkRole, config: configuration });
+  const startExport = () =>
+    batch.start(pairs, { ...options, linkRole: linkRole, config: configuration, fieldsConfig: fieldsConfiguration });
 
   const setRevision = (key: string, side: keyof Revisions, value: string) =>
     setRevisions((previous) => new Map(previous).set(key, { ...(previous.get(key) ?? HEAD_REVISIONS), [side]: value }));
@@ -333,7 +343,12 @@ export default function DocumentsBatchPage({ batch: givenBatch }: Readonly<Props
           projects={projects.items}
           targetProjectId={targetProjectId}
           onTargetProjectChange={(value) => params.update({ targetProjectId: value })}
-          error={firstError(projects, linkRoles, configurations) ?? search.error ?? targets.error ?? candidates.error}
+          error={
+            firstError(projects, linkRoles, configurations, fieldsConfigurations) ??
+            search.error ??
+            targets.error ??
+            candidates.error
+          }
         />
 
         <ExportOptionsPanel
@@ -345,6 +360,9 @@ export default function DocumentsBatchPage({ batch: givenBatch }: Readonly<Props
           configurations={configurations.items}
           configuration={configuration}
           onConfigurationChange={(value) => params.update({ configuration: value })}
+          fieldsConfigurations={fieldsConfigurations.items}
+          fieldsConfiguration={fieldsConfiguration}
+          onFieldsConfigurationChange={(value) => params.update({ fieldsConfiguration: value })}
         />
 
         <div className="items-for-diff">

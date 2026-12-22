@@ -16,14 +16,15 @@ import { toast } from 'sonner';
 import useRemote from '../../services/useRemote';
 import useSettings from '../../services/useSettings';
 import FieldsTransferList from '../components/FieldsTransferList';
-import type { DiffField, DiffModel, LinkRole, WorkItemField, WorkItemStatus } from '../types';
+import type { DiffField, LinkRole, WorkItemField, WorkItemStatus, WorkItemsDiffModel } from '../types';
 import { fieldId } from '../types';
+import useSelectedConfiguration from '../useSelectedConfiguration';
 
 /**
  * The form's own state. Every list is required here - applyModel normalises the wire model's optional
  * arrays once, on the way in, so nothing downstream needs a `?? []` fallback.
  */
-interface DiffSettings {
+interface WorkItemsDiffSettings {
   diffFields: DiffField[];
   statusesToIgnore: string[];
   hyperlinkRoles: string[];
@@ -32,7 +33,12 @@ interface DiffSettings {
   bundleTimestamp?: string;
 }
 
-const EMPTY: DiffSettings = { diffFields: [], statusesToIgnore: [], hyperlinkRoles: [], linkedWorkItemRoles: [] };
+const EMPTY: WorkItemsDiffSettings = {
+  diffFields: [],
+  statusesToIgnore: [],
+  hyperlinkRoles: [],
+  linkedWorkItemRoles: [],
+};
 
 const NO_LISTS: ProjectData = { fields: [], statuses: [], hyperlinkRoles: [], linkedWorkItemRoles: [] };
 
@@ -56,19 +62,19 @@ function fieldsDiffer(left: DiffField[], right: DiffField[] = []): boolean {
   return left.some((field) => !rightIds.has(fieldId(field)));
 }
 
-export default function DiffConfigurationsPage() {
+export default function WorkItemsDiffConfigurationsPage() {
   const scope = getScope();
   const projectId = getProjectIdFromScope(scope);
   const { sendRequest } = useRemote();
-  const settings = useSettings<DiffModel>('diff');
+  const settings = useSettings<WorkItemsDiffModel>('diff');
   // RSP's dialog rather than window.confirm: the browser's own is chrome-coloured, announces itself as
   // "localhost says" and cannot be styled, so on an otherwise entirely-ours admin page it reads as
   // though something broke rather than as though a question was asked.
   const { confirm, confirmDialog } = useConfirm();
 
   const [data, setData] = useState<ProjectData | null>(null);
-  const [model, setModel] = useState<DiffSettings>(EMPTY);
-  const [selectedConfiguration, setSelectedConfiguration] = useState<string | null>(null);
+  const [model, setModel] = useState<WorkItemsDiffSettings>(EMPTY);
+  const { selectedConfiguration, selectConfiguration, whileSelected } = useSelectedConfiguration();
   const [editingName, setEditingName] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [newerVersion, setNewerVersion] = useState(false);
@@ -128,7 +134,7 @@ export default function DiffConfigurationsPage() {
     };
   }, [sendRequest, projectId]);
 
-  const applyModel = useCallback((loaded: DiffModel) => {
+  const applyModel = useCallback((loaded: WorkItemsDiffModel) => {
     setModel({
       diffFields: loaded.diffFields ?? [],
       statusesToIgnore: loaded.statusesToIgnore ?? [],
@@ -200,12 +206,14 @@ export default function DiffConfigurationsPage() {
     if (!selectedConfiguration) {
       return;
     }
-    try {
-      applyModel(await settings.loadContent(selectedConfiguration, scope));
-      setLoadError(null);
-    } catch (error) {
-      setLoadError((error as Error).message);
-    }
+    await whileSelected(
+      () => settings.loadContent(selectedConfiguration, scope),
+      (loaded) => {
+        applyModel(loaded);
+        setLoadError(null);
+      },
+      (error) => setLoadError(error.message),
+    );
   };
 
   const cancel = async () => {
@@ -218,25 +226,29 @@ export default function DiffConfigurationsPage() {
     if (!(await confirm('Are you sure you want to return the default value?'))) {
       return;
     }
-    try {
-      // Fills the form only; nothing is persisted until Save, as before.
-      applyModel(await settings.loadDefaultContent());
-      toast.info('Reverted to default values. Save to apply.');
-    } catch (error) {
-      toast.error((error as Error).message);
-    }
+    // Fills the form only; nothing is persisted until Save, as before.
+    await whileSelected(
+      () => settings.loadDefaultContent(),
+      (loaded) => {
+        applyModel(loaded);
+        toast.info('Reverted to default values. Save to apply.');
+      },
+      (error) => toast.error(error.message),
+    );
   };
 
   const revertToRevision = async (revision: Revision) => {
     if (!selectedConfiguration) {
       return;
     }
-    try {
-      applyModel(await settings.loadContent(selectedConfiguration, scope, revision.name));
-      toast.info(`Loaded revision ${revision.name}. Save to apply.`);
-    } catch (error) {
-      toast.error((error as Error).message);
-    }
+    await whileSelected(
+      () => settings.loadContent(selectedConfiguration, scope, revision.name),
+      (loaded) => {
+        applyModel(loaded);
+        toast.info(`Loaded revision ${revision.name}. Save to apply.`);
+      },
+      (error) => toast.error(error.message),
+    );
   };
 
   // One nullish check for the whole payload instead of four.
@@ -261,7 +273,7 @@ export default function DiffConfigurationsPage() {
   const hasField = (key: string) => model.diffFields.some((field) => field.key === key);
 
   return (
-    <PageLayout title="Diff Configurations">
+    <PageLayout title="WorkItems Diff Configurations">
       {loadError && <div className="alert alert-error">{loadError}</div>}
       {newerVersion && (
         <div className="alert alert-warning">
@@ -270,14 +282,14 @@ export default function DiffConfigurationsPage() {
         </div>
       )}
 
-      <ConfigurationsPane<DiffModel>
+      <ConfigurationsPane<WorkItemsDiffModel>
         ref={paneRef}
         scope={scope}
         service={settings}
         cookieKey="selected-configuration-diff"
         label="configuration"
         onContentLoaded={applyModel}
-        onSelectedChange={setSelectedConfiguration}
+        onSelectedChange={selectConfiguration}
         onEditingNameChange={setEditingName}
       />
 

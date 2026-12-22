@@ -19,7 +19,8 @@ import ch.sbb.polarion.extension.diff_tool.rest.exception.QueueFullExceptionMapp
 import ch.sbb.polarion.extension.diff_tool.service.queue.ExecutionQueueMonitor;
 import ch.sbb.polarion.extension.diff_tool.service.queue.ExecutionQueueService;
 import ch.sbb.polarion.extension.diff_tool.settings.AuthorizationSettings;
-import ch.sbb.polarion.extension.diff_tool.settings.DiffSettings;
+import ch.sbb.polarion.extension.diff_tool.settings.WorkItemsDiffSettings;
+import ch.sbb.polarion.extension.diff_tool.settings.FieldsDiffSettings;
 import ch.sbb.polarion.extension.diff_tool.settings.ExecutionQueueSettings;
 import ch.sbb.polarion.extension.generic.rest.GenericRestApplication;
 import ch.sbb.polarion.extension.generic.rest.controller.roles.RolesApiController;
@@ -40,7 +41,8 @@ public class DiffToolRestApplication extends GenericRestApplication {
         ExecutionQueueSettings executionQueueSettings = new ExecutionQueueSettings();
         NamedSettingsRegistry.INSTANCE.register(
                 Arrays.asList(
-                        new DiffSettings(),
+                        new WorkItemsDiffSettings(),
+                        new FieldsDiffSettings(),
                         new AuthorizationSettings(),
                         executionQueueSettings
                 )

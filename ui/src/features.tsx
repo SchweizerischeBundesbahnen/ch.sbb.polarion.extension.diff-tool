@@ -1,9 +1,10 @@
 import { lazy } from 'react';
 import { DocPage, type Feature as RoutedFeature, findFeature as findIn } from '@sbb-polarion/react-sbb-polarion';
 import AboutPage from './admin/pages/AboutPage';
-import DiffConfigurationsPage from './admin/pages/DiffConfigurationsPage';
+import FieldsDiffConfigurationsPage from './admin/pages/FieldsDiffConfigurationsPage';
 import MergeAuthorizationPage from './admin/pages/MergeAuthorizationPage';
 import ProjectDuplicationPage from './admin/pages/ProjectDuplicationPage';
+import WorkItemsDiffConfigurationsPage from './admin/pages/WorkItemsDiffConfigurationsPage';
 import { DOC_ORDER } from './docs/manifest';
 
 // Lazy so Chart.js and its date adapter - by far the heaviest dependency here - land in their own chunk
@@ -56,10 +57,16 @@ export const FEATURES: Feature[] = [
   // The documentation site, in manifest reading order (Quick Start, User Guide, Configuration, Velocity API).
   ...DOC_FEATURES,
   {
-    id: 'diff-configurations',
-    label: 'Diff Configurations',
+    id: 'workitems-diff-configurations',
+    label: 'WorkItems Diff Configurations',
     description: 'Which work item fields, link roles and statuses take part in a comparison.',
-    component: DiffConfigurationsPage,
+    component: WorkItemsDiffConfigurationsPage,
+  },
+  {
+    id: 'fields-diff-configurations',
+    label: 'Fields Diff Configurations',
+    description: 'Which custom document fields the Fields comparison diffs and merges.',
+    component: FieldsDiffConfigurationsPage,
   },
   {
     id: 'execution-queue',

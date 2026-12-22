@@ -4,6 +4,7 @@ import ch.sbb.polarion.extension.diff_tool.rest.model.DocumentDuplicateParams;
 import ch.sbb.polarion.extension.diff_tool.rest.model.DocumentIdentifier;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.CommunicationSettings;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.Document;
+import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentField;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DocumentRevision;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.LinkRoleOption;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.Space;
@@ -40,6 +41,11 @@ public class UtilityApiController extends UtilityInternalController {
     @Override
     public Collection<WorkItemField> getAllWorkItemFields(String projectId) {
         return polarionService.callPrivileged(() -> super.getAllWorkItemFields(projectId));
+    }
+
+    @Override
+    public Collection<DocumentField> getAllDocumentFields(String projectId) {
+        return polarionService.callPrivileged(() -> super.getAllDocumentFields(projectId));
     }
 
     @Override

@@ -4,12 +4,12 @@ import ch.sbb.polarion.extension.diff_tool.rest.model.DocumentDuplicateParams;
 import ch.sbb.polarion.extension.diff_tool.rest.model.DocumentIdentifier;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DiffField;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemField;
-import ch.sbb.polarion.extension.diff_tool.rest.model.settings.DiffModel;
+import ch.sbb.polarion.extension.diff_tool.rest.model.settings.WorkItemsDiffModel;
 import ch.sbb.polarion.extension.diff_tool.service.cleaners.FieldCleaner;
 import ch.sbb.polarion.extension.diff_tool.service.cleaners.ListFieldCleaner;
 import ch.sbb.polarion.extension.diff_tool.service.cleaners.NonListFieldCleaner;
 import ch.sbb.polarion.extension.diff_tool.util.CommentUtils;
-import ch.sbb.polarion.extension.diff_tool.util.DiffModelCachedResource;
+import ch.sbb.polarion.extension.diff_tool.util.WorkItemsDiffModelCachedResource;
 import ch.sbb.polarion.extension.generic.exception.ObjectNotFoundException;
 import com.polarion.alm.projects.model.IFolder;
 import com.polarion.alm.projects.model.IProject;
@@ -95,10 +95,10 @@ public class DocumentCopyService {
                 Optional.ofNullable(polarionService.getLinkRoleById(linkRoleId, targetTrackerProject)).orElseThrow(() -> new IllegalArgumentException(String.format("No link role could be found by ID '%s'", linkRoleId)));
 
         IModule sourceModule = polarionService.getModule(sourceProjectId, sourceSpaceId, sourceDocumentName, revision);
-        DiffModel diffModel = DiffModelCachedResource.get(documentDuplicateParams.getTargetDocumentIdentifier().getProjectId(),
+        WorkItemsDiffModel workItemsDiffModel = WorkItemsDiffModelCachedResource.get(documentDuplicateParams.getTargetDocumentIdentifier().getProjectId(),
                 documentDuplicateParams.getConfigName(), null);
-        DocumentCopyContext context = new DocumentCopyContext(linkRoleId, null, diffModel);
-        List<DiffField> allowedFields = diffModel.getDiffFields();
+        DocumentCopyContext context = new DocumentCopyContext(linkRoleId, null, workItemsDiffModel);
+        List<DiffField> allowedFields = workItemsDiffModel.getDiffFields();
 
         // ---------
         // Following calls are intentionally split into separate transactions as list fields during documents duplication

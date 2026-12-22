@@ -976,6 +976,40 @@
         ]
       }
     },
+    "/api/projects/{projectId}/document-fields": {
+      "get": {
+        "operationId": "getAllDocumentFields",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DocumentField"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List of all custom document fields for the specified project"
+          }
+        },
+        "summary": "Gets list of all custom fields configured for documents of all types in specified project",
+        "tags": [
+          "Utility API"
+        ]
+      }
+    },
     "/api/projects/{projectId}/documents/resolve": {
       "post": {
         "operationId": "resolveDocuments",
@@ -2446,6 +2480,27 @@
         },
         "type": "object"
       },
+      "DocumentField": {
+        "description": "Custom field of documents",
+        "properties": {
+          "documentTypes": {
+            "description": "Names of the document types which define the field; empty if all document types define it",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "key": {
+            "description": "ID of the field",
+            "type": "string"
+          },
+          "name": {
+            "description": "Name of the field",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "DocumentIdentifier": {
         "description": "Unique document identifier data with optional revision information, if revision is not specified this means document is in HEAD revision",
         "properties": {
@@ -2747,6 +2802,11 @@
             "description": "Indicates whether only mutual (declared in both documents) fields must be compared",
             "type": "boolean"
           },
+          "configName": {
+            "default": "Default",
+            "description": "The name of the fields diff configuration which lists the fields to compare",
+            "type": "string"
+          },
           "leftDocument": {
             "$ref": "#/components/schemas/DocumentIdentifier"
           },
@@ -2759,6 +2819,11 @@
       "DocumentsFieldsMergeParams": {
         "description": "Documents fields merge input data",
         "properties": {
+          "configName": {
+            "default": "Default",
+            "description": "The name of the fields diff configuration which lists the fields which may be merged",
+            "type": "string"
+          },
           "fieldIds": {
             "description": "List of fields IDs to be considered in the merge operation",
             "items": {

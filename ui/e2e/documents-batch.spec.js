@@ -51,6 +51,7 @@ test.describe('documents batch PDF export topic', () => {
     await page.route('**/rest/internal/projects', (route) => route.fulfill(json(PROJECTS)));
     await page.route('**/rest/internal/projects/*/link-roles', (route) => route.fulfill(json(LINK_ROLES)));
     await page.route('**/rest/internal/settings/diff/names**', (route) => route.fulfill(json(CONFIGURATIONS)));
+    await page.route('**/rest/internal/settings/fields-diff/names**', (route) => route.fulfill(json(CONFIGURATIONS)));
     await page.route('**/rest/internal/projects/elibrary/documents/search**', (route) => route.fulfill(json(DOCUMENTS)));
     await page.route('**/rest/internal/projects/drivepilot/documents/resolve', (route) => {
       const asked = route.request().postDataJSON();

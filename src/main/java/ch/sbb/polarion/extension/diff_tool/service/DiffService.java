@@ -28,11 +28,12 @@ import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemsPairDiff;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemsPairDiffParams;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemsPairs;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemsPairsParams;
-import ch.sbb.polarion.extension.diff_tool.rest.model.settings.DiffModel;
+import ch.sbb.polarion.extension.diff_tool.rest.model.settings.WorkItemsDiffModel;
+import ch.sbb.polarion.extension.diff_tool.rest.model.settings.FieldsDiffModel;
 import ch.sbb.polarion.extension.diff_tool.rest.model.settings.LinkRole;
 import ch.sbb.polarion.extension.diff_tool.service.handler.DiffContext;
 import ch.sbb.polarion.extension.diff_tool.service.handler.DiffLifecycleHandler;
-import ch.sbb.polarion.extension.diff_tool.util.DiffModelCachedResource;
+import ch.sbb.polarion.extension.diff_tool.util.WorkItemsDiffModelCachedResource;
 import ch.sbb.polarion.extension.diff_tool.util.DiffToolUtils;
 import ch.sbb.polarion.extension.diff_tool.util.OutlineNumberComparator;
 import ch.sbb.polarion.extension.diff_tool.util.RequestContextUtil;
@@ -220,10 +221,10 @@ public class DiffService {
                 ? polarionService.getLinkRoleById(LinkRole.BRANCHED_FROM, leftDocument.getProject())
                 : resolveLinkRole(documentsDiffParams.getLinkRole(), leftDocument, leftDocumentIdentifier, rightDocumentIdentifier);
 
-        DiffModel diffModel = DiffModelCachedResource.get(leftDocumentIdentifier.getProjectId(), documentsDiffParams.getConfigName(), documentsDiffParams.getConfigCacheBucketId());
+        WorkItemsDiffModel workItemsDiffModel = WorkItemsDiffModelCachedResource.get(leftDocumentIdentifier.getProjectId(), documentsDiffParams.getConfigName(), documentsDiffParams.getConfigCacheBucketId());
 
         List<WorkItemsPair> pairedWorkItems = polarionService.getPairedWorkItems(leftDocument, rightDocument,
-                documentsDiffParams.isBranchedDocuments(), linkRole, diffModel.getStatusesToIgnore());
+                documentsDiffParams.isBranchedDocuments(), linkRole, workItemsDiffModel.getStatusesToIgnore());
         if (documentsDiffParams.isSyncStructureEnabled()) {
             // Moved-item surrogates are only relevant when structure is synced (and only for non-branched documents)
             if (!documentsDiffParams.isBranchedDocuments()) {
@@ -651,7 +652,13 @@ public class DiffService {
         return WorkItemsPairDiff.of(workItemsPair, fieldIds);
     }
 
-    public DocumentsFieldsDiff getDocumentsFieldsDiff(DocumentIdentifier leftDocumentIdentifier, DocumentIdentifier rightDocumentIdentifier, boolean compareEnumsById, boolean compareOnlyMutualFields) {
+    /**
+     * Diffs the custom fields of two documents which the named configuration lists. The configuration is read in the
+     * scope of the left project, as the configuration of a work items diff is.
+     */
+    public DocumentsFieldsDiff getDocumentsFieldsDiff(DocumentIdentifier leftDocumentIdentifier, DocumentIdentifier rightDocumentIdentifier, String configName,
+                                                      boolean compareEnumsById, boolean compareOnlyMutualFields) {
+        FieldsDiffModel model = polarionService.getFieldsDiffModel(leftDocumentIdentifier.getProjectId(), configName);
         IModule leftDocument = polarionService.getDocumentWithFilledRevision(leftDocumentIdentifier.getProjectId(), leftDocumentIdentifier.getSpaceId(),
                 leftDocumentIdentifier.getName(), leftDocumentIdentifier.getRevision());
         IModule rightDocument = polarionService.getDocumentWithFilledRevision(rightDocumentIdentifier.getProjectId(), rightDocumentIdentifier.getSpaceId(),
@@ -660,7 +667,7 @@ public class DiffService {
         return DocumentsFieldsDiff.builder()
                 .leftDocument(toDocument(leftDocument).authorizedForMerge(polarionService.userAuthorizedForMerge(leftDocumentIdentifier.getProjectId())))
                 .rightDocument(toDocument(rightDocument).authorizedForMerge(polarionService.userAuthorizedForMerge(rightDocumentIdentifier.getProjectId())))
-                .pairedFields(getFieldsDiff(leftDocument, rightDocument, compareEnumsById, compareOnlyMutualFields))
+                .pairedFields(getFieldsDiff(leftDocument, rightDocument, model, compareEnumsById, compareOnlyMutualFields))
                 .build();
     }
 
@@ -703,9 +710,9 @@ public class DiffService {
     }
 
     private Set<String> getFieldsToDiff(String configName, String configCacheBucketId, String leftProjectId, IWorkItem leftWorkItem, IWorkItem rightWorkItem) {
-        DiffModel diffModel = DiffModelCachedResource.get(leftProjectId, configName, configCacheBucketId);
+        WorkItemsDiffModel workItemsDiffModel = WorkItemsDiffModelCachedResource.get(leftProjectId, configName, configCacheBucketId);
 
-        Set<DiffField> fieldsToDiff = new HashSet<>(diffModel.getDiffFields());
+        Set<DiffField> fieldsToDiff = new HashSet<>(workItemsDiffModel.getDiffFields());
         // -----
         // Outline numbers are minimally required to show structure difference
         fieldsToDiff.add(DiffField.OUTLINE_NUMBER);
@@ -862,14 +869,15 @@ public class DiffService {
     }
 
     @VisibleForTesting
-    Collection<DocumentsFieldsPair> getFieldsDiff(@NotNull IModule leftDocument, @NotNull IModule rightDocument, boolean compareEnumsById, boolean compareOnlyMutualFields) {
+    Collection<DocumentsFieldsPair> getFieldsDiff(@NotNull IModule leftDocument, @NotNull IModule rightDocument, @NotNull FieldsDiffModel model,
+                                                  boolean compareEnumsById, boolean compareOnlyMutualFields) {
         Set<String> fieldIds = new LinkedHashSet<>(leftDocument.getCustomFieldsList());
         if (compareOnlyMutualFields) {
             fieldIds.retainAll(rightDocument.getCustomFieldsList());
         } else {
             fieldIds.addAll(rightDocument.getCustomFieldsList());
         }
-        return fieldIds.stream().map(fieldId -> {
+        return model.filterFields(fieldIds).stream().map(fieldId -> {
 
             WorkItem.Field leftField = WorkItem.Field.builder()
                     .id(fieldId)

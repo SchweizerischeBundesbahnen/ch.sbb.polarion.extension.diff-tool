@@ -61,7 +61,8 @@ export default function useDiffService() {
           leftDocument: leftDocument,
           rightDocument: rightDocument,
           compareEnumsById: compareEnumsById,
-          compareOnlyMutualFields: compareOnlyMutualFields
+          compareOnlyMutualFields: compareOnlyMutualFields,
+          configName: searchParams.get('fieldsConfig')
         }),
         contentType: "application/json"
       })
@@ -325,7 +326,8 @@ export default function useDiffService() {
           leftDocument: leftDocument,
           rightDocument: rightDocument,
           mergeDirection: mergeDirection,
-          fieldIds: mergingContext.getSelectedValues()
+          fieldIds: mergingContext.getSelectedValues(),
+          configName: searchParams.get('fieldsConfig')
         }),
         contentType: "application/json"
       })

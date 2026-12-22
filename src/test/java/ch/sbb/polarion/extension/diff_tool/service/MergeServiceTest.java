@@ -17,10 +17,11 @@ import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItem;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemField;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemsMergeParams;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemsPair;
-import ch.sbb.polarion.extension.diff_tool.rest.model.settings.DiffModel;
+import ch.sbb.polarion.extension.diff_tool.rest.model.settings.WorkItemsDiffModel;
+import ch.sbb.polarion.extension.diff_tool.rest.model.settings.FieldsDiffModel;
 import ch.sbb.polarion.extension.diff_tool.rest.model.settings.LinkRole;
-import ch.sbb.polarion.extension.diff_tool.settings.DiffSettings;
-import ch.sbb.polarion.extension.diff_tool.util.DiffModelCachedResource;
+import ch.sbb.polarion.extension.diff_tool.settings.WorkItemsDiffSettings;
+import ch.sbb.polarion.extension.diff_tool.util.WorkItemsDiffModelCachedResource;
 import ch.sbb.polarion.extension.generic.context.CurrentContextConfig;
 import ch.sbb.polarion.extension.generic.context.CurrentContextExtension;
 import ch.sbb.polarion.extension.generic.settings.NamedSettingsRegistry;
@@ -116,7 +117,7 @@ class MergeServiceTest {
 
     @Test
     void testMergeFailedDueToStructuralChanges() {
-        NamedSettingsRegistry.INSTANCE.register(List.of(new DiffSettings(settingsService)));
+        NamedSettingsRegistry.INSTANCE.register(List.of(new WorkItemsDiffSettings(settingsService)));
 
         DocumentIdentifier documentIdentifier1 = DocumentIdentifier.builder().projectId("project1").spaceId("space1").name("doc1").revision("rev1").moduleXmlRevision("rev1").build();
         DocumentIdentifier documentIdentifier2 = DocumentIdentifier.builder().projectId("project2").spaceId("space2").name("doc2").revision("rev2").moduleXmlRevision("rev2").build();
@@ -136,9 +137,9 @@ class MergeServiceTest {
         ILinkRoleOpt linkRole = mock(ILinkRoleOpt.class);
         when(polarionService.getLinkRoleById(anyString(), any())).thenReturn(linkRole);
 
-        try (MockedStatic<DiffModelCachedResource> mockModelCache = mockStatic(DiffModelCachedResource.class)) {
-            DiffModel diffModel = mock(DiffModel.class);
-            mockModelCache.when(() -> DiffModelCachedResource.get(anyString(), anyString(), anyString())).thenReturn(diffModel);
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockModelCache = mockStatic(WorkItemsDiffModelCachedResource.class)) {
+            WorkItemsDiffModel workItemsDiffModel = mock(WorkItemsDiffModel.class);
+            mockModelCache.when(() -> WorkItemsDiffModelCachedResource.get(anyString(), anyString(), anyString())).thenReturn(workItemsDiffModel);
             DocumentsMergeParams mergeParams = new DocumentsMergeParams(documentIdentifier1, documentIdentifier2, MergeDirection.LEFT_TO_RIGHT,
                     "any", LinkRoleDirection.DIRECT, null, "any", Collections.emptyList(), false, false);
             MergeResult mergeResult = mergeService.mergeDocuments(mergeParams);
@@ -149,7 +150,7 @@ class MergeServiceTest {
 
     @Test
     void testDocumentsContentMergeFailedDueToStructuralChanges() {
-        NamedSettingsRegistry.INSTANCE.register(List.of(new DiffSettings(settingsService)));
+        NamedSettingsRegistry.INSTANCE.register(List.of(new WorkItemsDiffSettings(settingsService)));
 
         DocumentIdentifier documentIdentifier1 = DocumentIdentifier.builder().projectId("project1").spaceId("space1").name("doc1").revision("rev1").moduleXmlRevision("rev1").build();
         DocumentIdentifier documentIdentifier2 = DocumentIdentifier.builder().projectId("project2").spaceId("space2").name("doc2").revision("rev2").moduleXmlRevision("rev2").build();
@@ -161,9 +162,9 @@ class MergeServiceTest {
         when(module2.getLastRevision()).thenReturn("rev3");
         when(polarionService.getModule(documentIdentifier2)).thenReturn(module2);
 
-        try (MockedStatic<DiffModelCachedResource> mockModelCache = mockStatic(DiffModelCachedResource.class)) {
-            DiffModel diffModel = mock(DiffModel.class);
-            mockModelCache.when(() -> DiffModelCachedResource.get(anyString(), anyString(), anyString())).thenReturn(diffModel);
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockModelCache = mockStatic(WorkItemsDiffModelCachedResource.class)) {
+            WorkItemsDiffModel workItemsDiffModel = mock(WorkItemsDiffModel.class);
+            mockModelCache.when(() -> WorkItemsDiffModelCachedResource.get(anyString(), anyString(), anyString())).thenReturn(workItemsDiffModel);
             DocumentsContentMergeParams mergeParams = new DocumentsContentMergeParams(documentIdentifier1, documentIdentifier2, MergeDirection.LEFT_TO_RIGHT,
                     Collections.emptyList(), false);
             MergeResult mergeResult = mergeService.mergeDocumentsContent(mergeParams);
@@ -183,7 +184,7 @@ class MergeServiceTest {
         DocumentIdentifier documentIdentifier2 = DocumentIdentifier.builder().projectId("project2").spaceId("space2").name("doc2").revision("rev2").moduleXmlRevision("rev2").build();
 
         MergeResult mergeResult = mergeService.mergeDocumentsFields(new DocumentsFieldsMergeParams(documentIdentifier1, documentIdentifier2,
-                MergeDirection.LEFT_TO_RIGHT, List.of("a", "b", "c")));
+                MergeDirection.LEFT_TO_RIGHT, List.of("a", "b", "c"), "Default"));
 
         assertFalse(mergeResult.isSuccess());
         assertTrue(mergeResult.isTargetModuleHasStructuralChanges());
@@ -191,7 +192,7 @@ class MergeServiceTest {
 
     @Test
     void testMergeFailedDueToNotAuthorized() {
-        NamedSettingsRegistry.INSTANCE.register(List.of(new DiffSettings(settingsService)));
+        NamedSettingsRegistry.INSTANCE.register(List.of(new WorkItemsDiffSettings(settingsService)));
 
         DocumentIdentifier documentIdentifier1 = DocumentIdentifier.builder().projectId("project1").spaceId("space1").name("doc1").revision("rev1").moduleXmlRevision("rev1").build();
         DocumentIdentifier documentIdentifier2 = DocumentIdentifier.builder().projectId("project2").spaceId("space2").name("doc2").revision("rev2").moduleXmlRevision("rev2").build();
@@ -216,9 +217,9 @@ class MergeServiceTest {
         DocumentsMergeParams mergeParams = new DocumentsMergeParams(documentIdentifier1, documentIdentifier2, MergeDirection.LEFT_TO_RIGHT,
                 "any", LinkRoleDirection.DIRECT, null, "any", Collections.emptyList(), false, false);
 
-        try (MockedStatic<DiffModelCachedResource> mockModelCache = mockStatic(DiffModelCachedResource.class)) {
-            DiffModel diffModel = mock(DiffModel.class);
-            mockModelCache.when(() -> DiffModelCachedResource.get(anyString(), anyString(), anyString())).thenReturn(diffModel);
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockModelCache = mockStatic(WorkItemsDiffModelCachedResource.class)) {
+            WorkItemsDiffModel workItemsDiffModel = mock(WorkItemsDiffModel.class);
+            mockModelCache.when(() -> WorkItemsDiffModelCachedResource.get(anyString(), anyString(), anyString())).thenReturn(workItemsDiffModel);
             MergeResult mergeResult = mergeService.mergeDocuments(mergeParams);
             assertFalse(mergeResult.isSuccess());
             assertTrue(mergeResult.isMergeNotAuthorized());
@@ -277,7 +278,7 @@ class MergeServiceTest {
 
     @Test
     void testDocumentsContentMergeFailedDueToNotAuthorized() {
-        NamedSettingsRegistry.INSTANCE.register(List.of(new DiffSettings(settingsService)));
+        NamedSettingsRegistry.INSTANCE.register(List.of(new WorkItemsDiffSettings(settingsService)));
 
         DocumentIdentifier documentIdentifier1 = DocumentIdentifier.builder().projectId("project1").spaceId("space1").name("doc1").revision("rev1").moduleXmlRevision("rev1").build();
         DocumentIdentifier documentIdentifier2 = DocumentIdentifier.builder().projectId("project2").spaceId("space2").name("doc2").revision("rev2").moduleXmlRevision("rev2").build();
@@ -294,9 +295,9 @@ class MergeServiceTest {
         DocumentsContentMergeParams mergeParams = new DocumentsContentMergeParams(documentIdentifier1, documentIdentifier2, MergeDirection.LEFT_TO_RIGHT,
                 Collections.emptyList(), false);
 
-        try (MockedStatic<DiffModelCachedResource> mockModelCache = mockStatic(DiffModelCachedResource.class)) {
-            DiffModel diffModel = mock(DiffModel.class);
-            mockModelCache.when(() -> DiffModelCachedResource.get(anyString(), anyString(), anyString())).thenReturn(diffModel);
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockModelCache = mockStatic(WorkItemsDiffModelCachedResource.class)) {
+            WorkItemsDiffModel workItemsDiffModel = mock(WorkItemsDiffModel.class);
+            mockModelCache.when(() -> WorkItemsDiffModelCachedResource.get(anyString(), anyString(), anyString())).thenReturn(workItemsDiffModel);
             MergeResult mergeResult = mergeService.mergeDocumentsContent(mergeParams);
             assertFalse(mergeResult.isSuccess());
             assertTrue(mergeResult.isMergeNotAuthorized());
@@ -305,7 +306,7 @@ class MergeServiceTest {
 
     @Test
     void testMergeDocumentsSuccess() {
-        NamedSettingsRegistry.INSTANCE.register(List.of(new DiffSettings(settingsService)));
+        NamedSettingsRegistry.INSTANCE.register(List.of(new WorkItemsDiffSettings(settingsService)));
         DocumentIdentifier doc1 = new DocumentIdentifier("project1", "space1", "doc1", "rev1", "rev1");
         DocumentIdentifier doc2 = new DocumentIdentifier("project1", "space1", "doc1", "rev1", "rev1");
 
@@ -346,15 +347,15 @@ class MergeServiceTest {
         when(mergeService.getWorkItem(workItemsPair.getLeftWorkItem())).thenReturn(leftWorkItem);
         when(mergeService.getWorkItem(workItemsPair.getRightWorkItem())).thenReturn(rightWorkItem);
 
-        try (MockedStatic<DiffModelCachedResource> mockModelCache = mockStatic(DiffModelCachedResource.class); MockedStatic<TransactionalExecutor> transactionalExecutorMockedStatic = mockStatic(TransactionalExecutor.class)) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockModelCache = mockStatic(WorkItemsDiffModelCachedResource.class); MockedStatic<TransactionalExecutor> transactionalExecutorMockedStatic = mockStatic(TransactionalExecutor.class)) {
             transactionalExecutorMockedStatic.when(() -> TransactionalExecutor.executeInWriteTransaction(any())).thenAnswer(arg -> {
                 RunnableInWriteTransaction<?> runnable = arg.getArgument(0);
                 runnable.run(mock(WriteTransaction.class));
                 return runnable;
             });
 
-            DiffModel diffModel = mock(DiffModel.class);
-            mockModelCache.when(() -> DiffModelCachedResource.get(anyString(), anyString(), anyString())).thenReturn(diffModel);
+            WorkItemsDiffModel workItemsDiffModel = mock(WorkItemsDiffModel.class);
+            mockModelCache.when(() -> WorkItemsDiffModelCachedResource.get(anyString(), anyString(), anyString())).thenReturn(workItemsDiffModel);
             ILinkRoleOpt linkRole = mock(ILinkRoleOpt.class);
             when(polarionService.getLinkRoleById(anyString(), any())).thenReturn(linkRole);
 
@@ -368,7 +369,7 @@ class MergeServiceTest {
 
     @Test
     void testDocumentsContentMergeSuccess() {
-        NamedSettingsRegistry.INSTANCE.register(List.of(new DiffSettings(settingsService)));
+        NamedSettingsRegistry.INSTANCE.register(List.of(new WorkItemsDiffSettings(settingsService)));
         DocumentIdentifier doc1 = new DocumentIdentifier("project1", "space1", "doc1", "rev1", "rev1");
         DocumentIdentifier doc2 = new DocumentIdentifier("project1", "space1", "doc1", "rev1", "rev1");
 
@@ -397,15 +398,15 @@ class MergeServiceTest {
 
         when(polarionService.userAuthorizedForMerge(anyString())).thenReturn(true);
 
-        try (MockedStatic<DiffModelCachedResource> mockModelCache = mockStatic(DiffModelCachedResource.class); MockedStatic<TransactionalExecutor> transactionalExecutorMockedStatic = mockStatic(TransactionalExecutor.class)) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockModelCache = mockStatic(WorkItemsDiffModelCachedResource.class); MockedStatic<TransactionalExecutor> transactionalExecutorMockedStatic = mockStatic(TransactionalExecutor.class)) {
             transactionalExecutorMockedStatic.when(() -> TransactionalExecutor.executeInWriteTransaction(any())).thenAnswer(arg -> {
                 RunnableInWriteTransaction<?> runnable = arg.getArgument(0);
                 runnable.run(mock(WriteTransaction.class));
                 return runnable;
             });
 
-            DiffModel diffModel = mock(DiffModel.class);
-            mockModelCache.when(() -> DiffModelCachedResource.get(anyString(), anyString(), anyString())).thenReturn(diffModel);
+            WorkItemsDiffModel workItemsDiffModel = mock(WorkItemsDiffModel.class);
+            mockModelCache.when(() -> WorkItemsDiffModelCachedResource.get(anyString(), anyString(), anyString())).thenReturn(workItemsDiffModel);
 
             MergeService service = spy(mergeService);
 
@@ -419,7 +420,7 @@ class MergeServiceTest {
 
     @Test
     void testDocumentsContentMergeNothing() {
-        NamedSettingsRegistry.INSTANCE.register(List.of(new DiffSettings(settingsService)));
+        NamedSettingsRegistry.INSTANCE.register(List.of(new WorkItemsDiffSettings(settingsService)));
         DocumentIdentifier doc1 = new DocumentIdentifier("project1", "space1", "doc1", "rev1", "rev1");
         DocumentIdentifier doc2 = new DocumentIdentifier("project1", "space1", "doc1", "rev1", "rev1");
 
@@ -444,15 +445,15 @@ class MergeServiceTest {
 
         when(polarionService.userAuthorizedForMerge(anyString())).thenReturn(true);
 
-        try (MockedStatic<DiffModelCachedResource> mockModelCache = mockStatic(DiffModelCachedResource.class); MockedStatic<TransactionalExecutor> transactionalExecutorMockedStatic = mockStatic(TransactionalExecutor.class)) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockModelCache = mockStatic(WorkItemsDiffModelCachedResource.class); MockedStatic<TransactionalExecutor> transactionalExecutorMockedStatic = mockStatic(TransactionalExecutor.class)) {
             transactionalExecutorMockedStatic.when(() -> TransactionalExecutor.executeInWriteTransaction(any())).thenAnswer(arg -> {
                 RunnableInWriteTransaction<?> runnable = arg.getArgument(0);
                 runnable.run(mock(WriteTransaction.class));
                 return runnable;
             });
 
-            DiffModel diffModel = mock(DiffModel.class);
-            mockModelCache.when(() -> DiffModelCachedResource.get(anyString(), anyString(), anyString())).thenReturn(diffModel);
+            WorkItemsDiffModel workItemsDiffModel = mock(WorkItemsDiffModel.class);
+            mockModelCache.when(() -> WorkItemsDiffModelCachedResource.get(anyString(), anyString(), anyString())).thenReturn(workItemsDiffModel);
 
             MergeService service = spy(mergeService);
 
@@ -465,7 +466,7 @@ class MergeServiceTest {
 
     @Test
     void updateAndMoveItemAwaitModifyAndSkippedMove() {
-        NamedSettingsRegistry.INSTANCE.register(List.of(new DiffSettings(settingsService)));
+        NamedSettingsRegistry.INSTANCE.register(List.of(new WorkItemsDiffSettings(settingsService)));
         DocumentIdentifier doc1 = new DocumentIdentifier("project1", "space1", "doc1", "rev1", "rev1");
         DocumentIdentifier doc2 = new DocumentIdentifier("project1", "space1", "doc2", "rev1", "rev1");
 
@@ -508,16 +509,16 @@ class MergeServiceTest {
 
         List<MergeWorkItemsPair> workItemsPairs = new ArrayList<>();
         workItemsPairs.add(new MergeWorkItemsPair(leftWorkItem, rightWorkItem, List.of()));
-        DiffModel diffModel = mock(DiffModel.class);
+        WorkItemsDiffModel workItemsDiffModel = mock(WorkItemsDiffModel.class);
 
         List<DiffField> diffFields = new ArrayList<>();
         diffFields.add(DiffField.builder().key("title").build());
 
-        when(diffModel.getDiffFields()).thenReturn(diffFields);
+        when(workItemsDiffModel.getDiffFields()).thenReturn(diffFields);
         ILinkRoleOpt linkRole = mock(ILinkRoleOpt.class);
         when(polarionService.getLinkRoleById(anyString(), any())).thenReturn(linkRole);
         DocumentsMergeParams mergeParams = new DocumentsMergeParams(doc1, doc2, MergeDirection.LEFT_TO_RIGHT, "any", LinkRoleDirection.DIRECT, null, "any", workItemsPairs, false, false);
-        DocumentsMergeContext context = new DocumentsMergeContext(polarionService, doc1, doc2, mergeParams.getMergeDirection(), mergeParams.getLinkRole(), mergeParams.getLinkRoleDirection(), diffModel, false)
+        DocumentsMergeContext context = new DocumentsMergeContext(polarionService, doc1, doc2, mergeParams.getMergeDirection(), mergeParams.getLinkRole(), mergeParams.getLinkRoleDirection(), workItemsDiffModel, false)
                 .setAllowReferencedWorkItemMerge(mergeParams.isAllowedReferencedWorkItemMerge());
 
         when(polarionService.getWorkItem("project1", "left", null)).thenReturn(leftWorkItem);
@@ -533,7 +534,7 @@ class MergeServiceTest {
 
     @Test
     void updateAndMoveItemAwaitModifyAndMoved() {
-        NamedSettingsRegistry.INSTANCE.register(List.of(new DiffSettings(settingsService)));
+        NamedSettingsRegistry.INSTANCE.register(List.of(new WorkItemsDiffSettings(settingsService)));
         DocumentIdentifier doc1 = new DocumentIdentifier("project1", "space1", "doc1", "rev1", "rev1");
         DocumentIdentifier doc2 = new DocumentIdentifier("project1", "space1", "doc2", "rev1", "rev1");
 
@@ -583,11 +584,11 @@ class MergeServiceTest {
 
         List<MergeWorkItemsPair> workItemsPairs = new ArrayList<>();
         workItemsPairs.add(new MergeWorkItemsPair(leftWorkItem, rightWorkItem, List.of()));
-        DiffModel diffModel = mock(DiffModel.class);
+        WorkItemsDiffModel workItemsDiffModel = mock(WorkItemsDiffModel.class);
         ILinkRoleOpt linkRole = mock(ILinkRoleOpt.class);
         when(polarionService.getLinkRoleById(anyString(), any())).thenReturn(linkRole);
         DocumentsMergeParams mergeParams = new DocumentsMergeParams(doc1, doc2, MergeDirection.LEFT_TO_RIGHT, "any", LinkRoleDirection.DIRECT, null, "any", workItemsPairs, false, false);
-        DocumentsMergeContext context = new DocumentsMergeContext(polarionService, doc1, doc2, mergeParams.getMergeDirection(), mergeParams.getLinkRole(), mergeParams.getLinkRoleDirection(), diffModel, false)
+        DocumentsMergeContext context = new DocumentsMergeContext(polarionService, doc1, doc2, mergeParams.getMergeDirection(), mergeParams.getLinkRole(), mergeParams.getLinkRoleDirection(), workItemsDiffModel, false)
                 .setAllowReferencedWorkItemMerge(mergeParams.isAllowedReferencedWorkItemMerge());
 
         when(polarionService.getWorkItem("project1", "left", null)).thenReturn(leftWorkItem);
@@ -602,7 +603,7 @@ class MergeServiceTest {
 
     @Test
     void updateAndMoveItemAwaitFixReferenced() {
-        NamedSettingsRegistry.INSTANCE.register(List.of(new DiffSettings(settingsService)));
+        NamedSettingsRegistry.INSTANCE.register(List.of(new WorkItemsDiffSettings(settingsService)));
         DocumentIdentifier doc1 = new DocumentIdentifier("project1", "space1", "doc1", "rev1", "rev1");
         DocumentIdentifier doc2 = new DocumentIdentifier("project1", "space1", "doc2", "rev1", "rev1");
 
@@ -653,11 +654,11 @@ class MergeServiceTest {
 
         List<MergeWorkItemsPair> workItemsPairs = new ArrayList<>();
         workItemsPairs.add(new MergeWorkItemsPair(leftWorkItem, rightWorkItem, List.of()));
-        DiffModel diffModel = mock(DiffModel.class);
+        WorkItemsDiffModel workItemsDiffModel = mock(WorkItemsDiffModel.class);
         ILinkRoleOpt ilinkRoleOpt = mock(ILinkRoleOpt.class);
         when(polarionService.getLinkRoleById(anyString(), any())).thenReturn(ilinkRoleOpt);
         DocumentsMergeParams mergeParams = new DocumentsMergeParams(doc1, doc2, MergeDirection.LEFT_TO_RIGHT, "any", LinkRoleDirection.DIRECT, null, "any", workItemsPairs, false, false);
-        DocumentsMergeContext context = new DocumentsMergeContext(polarionService, doc1, doc2, mergeParams.getMergeDirection(), mergeParams.getLinkRole(), mergeParams.getLinkRoleDirection(), diffModel, false)
+        DocumentsMergeContext context = new DocumentsMergeContext(polarionService, doc1, doc2, mergeParams.getMergeDirection(), mergeParams.getLinkRole(), mergeParams.getLinkRoleDirection(), workItemsDiffModel, false)
                 .setAllowReferencedWorkItemMerge(mergeParams.isAllowedReferencedWorkItemMerge());
 
         when(polarionService.getWorkItem("project1", "left", null)).thenReturn(leftWorkItem);
@@ -849,7 +850,7 @@ class MergeServiceTest {
 
     @Test
     void testMoveWorkItemOutOfDocument() {
-        NamedSettingsRegistry.INSTANCE.register(List.of(new DiffSettings(settingsService)));
+        NamedSettingsRegistry.INSTANCE.register(List.of(new WorkItemsDiffSettings(settingsService)));
         DocumentIdentifier doc1 = new DocumentIdentifier("project1", "space1", "doc1", "rev1", "rev1");
         DocumentIdentifier doc2 = new DocumentIdentifier("project1", "space1", "doc2", "rev1", "rev1");
 
@@ -881,12 +882,12 @@ class MergeServiceTest {
         MergeWorkItemsPair pair = new MergeWorkItemsPair(leftWorkItem, rightWorkItem, List.of());
         pair.getLeftWorkItem().setReferenced(true);
 
-        DiffModel diffModel = mock(DiffModel.class);
+        WorkItemsDiffModel workItemsDiffModel = mock(WorkItemsDiffModel.class);
         ILinkRoleOpt linkRole = mock(ILinkRoleOpt.class);
         when(polarionService.getLinkRoleById(anyString(), any())).thenReturn(linkRole);
 
         DocumentsMergeParams mergeParams = new DocumentsMergeParams(doc1, doc2, MergeDirection.LEFT_TO_RIGHT, "any", LinkRoleDirection.DIRECT, null, "any", List.of(pair), true, false);
-        DocumentsMergeContext context = new DocumentsMergeContext(polarionService, doc1, doc2, mergeParams.getMergeDirection(), mergeParams.getLinkRole(), mergeParams.getLinkRoleDirection(), diffModel, false)
+        DocumentsMergeContext context = new DocumentsMergeContext(polarionService, doc1, doc2, mergeParams.getMergeDirection(), mergeParams.getLinkRole(), mergeParams.getLinkRoleDirection(), workItemsDiffModel, false)
                 .setAllowReferencedWorkItemMerge(mergeParams.isAllowedReferencedWorkItemMerge());
 
         when(mergeService.getWorkItem(pair.getLeftWorkItem())).thenReturn(leftWorkItem);
@@ -906,7 +907,7 @@ class MergeServiceTest {
 
     @Test
     void testMergeWorkItemsSuccessfulMerge() {
-        NamedSettingsRegistry.INSTANCE.register(List.of(new DiffSettings(settingsService)));
+        NamedSettingsRegistry.INSTANCE.register(List.of(new WorkItemsDiffSettings(settingsService)));
         WorkItemsMergeParams mergeParams = mock(WorkItemsMergeParams.class);
         Project leftProject = mock(Project.class);
         Project rightProject = mock(Project.class);
@@ -920,9 +921,9 @@ class MergeServiceTest {
         when(rightProject.getId()).thenReturn("projectId");
         when(polarionService.userAuthorizedForMerge("projectId")).thenReturn(true);
 
-        try (MockedStatic<DiffModelCachedResource> mockModelCache = mockStatic(DiffModelCachedResource.class); MockedStatic<TransactionalExecutor> transactionalExecutorMockedStatic = mockStatic(TransactionalExecutor.class)) {
-            DiffModel diffModel = mock(DiffModel.class);
-            mockModelCache.when(() -> DiffModelCachedResource.get(anyString(), anyString(), anyString())).thenReturn(diffModel);
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockModelCache = mockStatic(WorkItemsDiffModelCachedResource.class); MockedStatic<TransactionalExecutor> transactionalExecutorMockedStatic = mockStatic(TransactionalExecutor.class)) {
+            WorkItemsDiffModel workItemsDiffModel = mock(WorkItemsDiffModel.class);
+            mockModelCache.when(() -> WorkItemsDiffModelCachedResource.get(anyString(), anyString(), anyString())).thenReturn(workItemsDiffModel);
 
             transactionalExecutorMockedStatic.when(() -> TransactionalExecutor.executeInWriteTransaction(any())).thenAnswer(arg -> {
                 RunnableInWriteTransaction<?> runnable = arg.getArgument(0);
@@ -955,10 +956,10 @@ class MergeServiceTest {
 
     @Test
     void testMergeWorkItemsUnauthorizedUser() {
-        NamedSettingsRegistry.INSTANCE.register(List.of(new DiffSettings(settingsService)));
-        DiffModel diffModel = mock(DiffModel.class);
-        try (MockedStatic<DiffModelCachedResource> mockModelCache = mockStatic(DiffModelCachedResource.class)) {
-            mockModelCache.when(() -> DiffModelCachedResource.get(anyString(), anyString(), anyString())).thenReturn(diffModel);
+        NamedSettingsRegistry.INSTANCE.register(List.of(new WorkItemsDiffSettings(settingsService)));
+        WorkItemsDiffModel workItemsDiffModel = mock(WorkItemsDiffModel.class);
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockModelCache = mockStatic(WorkItemsDiffModelCachedResource.class)) {
+            mockModelCache.when(() -> WorkItemsDiffModelCachedResource.get(anyString(), anyString(), anyString())).thenReturn(workItemsDiffModel);
             WorkItemsMergeParams mergeParams = mock(WorkItemsMergeParams.class);
             Project leftProject = mock(Project.class);
             Project rightProject = mock(Project.class);
@@ -984,7 +985,7 @@ class MergeServiceTest {
 
     @Test
     void testUpdateItemWhenTargetHasChangedShouldReportConflict() {
-        NamedSettingsRegistry.INSTANCE.register(List.of(new DiffSettings(settingsService)));
+        NamedSettingsRegistry.INSTANCE.register(List.of(new WorkItemsDiffSettings(settingsService)));
         WorkItemsMergeContext context = mock(WorkItemsMergeContext.class);
 
         WorkItem sourceWorkItem = mock(WorkItem.class);
@@ -1010,8 +1011,8 @@ class MergeServiceTest {
 
     @Test
     void testUpdateItemWhenTargetNotChanged_ShouldMergeAndReportModification() {
-        NamedSettingsRegistry.INSTANCE.register(List.of(new DiffSettings(settingsService)));
-        WorkItemsMergeContext context = new WorkItemsMergeContext(mock(Project.class), mock(Project.class), MergeDirection.LEFT_TO_RIGHT, "", LinkRoleDirection.DIRECT, mock(DiffModel.class), false);
+        NamedSettingsRegistry.INSTANCE.register(List.of(new WorkItemsDiffSettings(settingsService)));
+        WorkItemsMergeContext context = new WorkItemsMergeContext(mock(Project.class), mock(Project.class), MergeDirection.LEFT_TO_RIGHT, "", LinkRoleDirection.DIRECT, mock(WorkItemsDiffModel.class), false);
 
         WorkItem sourceWorkItem = mock(WorkItem.class);
         WorkItem targetWorkItem = mock(WorkItem.class);
@@ -1249,12 +1250,12 @@ class MergeServiceTest {
         when(context.getSourceWorkItem(pair)).thenReturn(source);
         when(context.getTargetWorkItem(pair)).thenReturn(target);
 
-        DiffModel diffModel = mock(DiffModel.class);
-        when(diffModel.getDiffFields()).thenReturn(List.of(
+        WorkItemsDiffModel workItemsDiffModel = mock(WorkItemsDiffModel.class);
+        when(workItemsDiffModel.getDiffFields()).thenReturn(List.of(
                 DiffField.builder().key("title").build(),
                 DiffField.builder().key("status").build()
         ));
-        when(context.getDiffModel()).thenReturn(diffModel);
+        when(context.getWorkItemsDiffModel()).thenReturn(workItemsDiffModel);
 
         when(source.getId()).thenReturn("sourceId");
 
@@ -1344,12 +1345,12 @@ class MergeServiceTest {
         when(context.getSourceWorkItem(pair)).thenReturn(source);
         when(context.getTargetWorkItem(pair)).thenReturn(target);
 
-        DiffModel diffModel = mock(DiffModel.class);
-        when(diffModel.getDiffFields()).thenReturn(List.of(
+        WorkItemsDiffModel workItemsDiffModel = mock(WorkItemsDiffModel.class);
+        when(workItemsDiffModel.getDiffFields()).thenReturn(List.of(
                 DiffField.builder().key("title").build(),
                 DiffField.builder().key("status").build()
         ));
-        when(context.getDiffModel()).thenReturn(diffModel);
+        when(context.getWorkItemsDiffModel()).thenReturn(workItemsDiffModel);
 
         when(source.getId()).thenReturn("sourceId");
 
@@ -1447,7 +1448,7 @@ class MergeServiceTest {
         when(polarionService.getModule(leftIdentifier)).thenReturn(leftModule);
         when(polarionService.getModule(rightIdentifier)).thenReturn(rightModule);
 
-        DiffModel model = mock(DiffModel.class);
+        WorkItemsDiffModel model = mock(WorkItemsDiffModel.class);
         ILinkRoleOpt iLinkRoleOpt = mock(ILinkRoleOpt.class);
         when(polarionService.getLinkRoleById(eq("someLinkRole"), any())).thenReturn(iLinkRoleOpt);
         DocumentsMergeContext context = new DocumentsMergeContext(polarionService, leftIdentifier, rightIdentifier, MergeDirection.LEFT_TO_RIGHT, "someLinkRole", LinkRoleDirection.DIRECT, model, false)
@@ -1556,10 +1557,12 @@ class MergeServiceTest {
         IModule source = mock(IModule.class);
         IModule target = mock(IModule.class);
         when(polarionService.getModule(any())).thenReturn(source, target);
+        FieldsDiffModel model = FieldsDiffModel.builder().diffFields(List.of("a", "b", "c")).build();
+        when(polarionService.getFieldsDiffModel(any(), eq("Default"))).thenReturn(model);
 
         when(polarionService.userAuthorizedForMerge(any())).thenReturn(false);
         MergeResult mergeResult = mergeService.mergeDocumentsFields(new DocumentsFieldsMergeParams(mock(DocumentIdentifier.class), mock(DocumentIdentifier.class),
-                MergeDirection.LEFT_TO_RIGHT, List.of("a", "b", "c")));
+                MergeDirection.LEFT_TO_RIGHT, List.of("a", "b", "c"), "Default"));
         assertFalse(mergeResult.isSuccess());
         assertTrue(mergeResult.isMergeNotAuthorized());
         try (MockedStatic<TransactionalExecutor> transactionalExecutorMockedStatic = mockStatic(TransactionalExecutor.class)) {
@@ -1571,7 +1574,7 @@ class MergeServiceTest {
             when(polarionService.userAuthorizedForMerge(any())).thenReturn(true);
 
             mergeResult = mergeService.mergeDocumentsFields(new DocumentsFieldsMergeParams(mock(DocumentIdentifier.class), mock(DocumentIdentifier.class),
-                    MergeDirection.LEFT_TO_RIGHT, List.of("a", "b", "c")));
+                    MergeDirection.LEFT_TO_RIGHT, List.of("a", "b", "c"), "Default"));
             assertTrue(mergeResult.isSuccess());
             assertEquals(3, mergeResult.getMergeReport().getCopied().size());
         }
@@ -1584,10 +1587,12 @@ class MergeServiceTest {
         doThrow(IllegalArgumentException.class).when(target).setValue(anyString(), any());
 
         when(polarionService.getModule(any())).thenReturn(source, target);
+        FieldsDiffModel model = FieldsDiffModel.builder().diffFields(List.of("a", "b")).build();
+        when(polarionService.getFieldsDiffModel(any(), eq("Default"))).thenReturn(model);
 
         when(polarionService.userAuthorizedForMerge(any())).thenReturn(false);
         MergeResult mergeResult = mergeService.mergeDocumentsFields(new DocumentsFieldsMergeParams(mock(DocumentIdentifier.class), mock(DocumentIdentifier.class),
-                MergeDirection.LEFT_TO_RIGHT, List.of("a", "b")));
+                MergeDirection.LEFT_TO_RIGHT, List.of("a", "b"), "Default"));
         assertFalse(mergeResult.isSuccess());
         assertTrue(mergeResult.isMergeNotAuthorized());
         try (MockedStatic<TransactionalExecutor> transactionalExecutorMockedStatic = mockStatic(TransactionalExecutor.class)) {
@@ -1599,9 +1604,41 @@ class MergeServiceTest {
             when(polarionService.userAuthorizedForMerge(any())).thenReturn(true);
 
             mergeResult = mergeService.mergeDocumentsFields(new DocumentsFieldsMergeParams(mock(DocumentIdentifier.class), mock(DocumentIdentifier.class),
-                    MergeDirection.LEFT_TO_RIGHT, List.of("a", "b")));
+                    MergeDirection.LEFT_TO_RIGHT, List.of("a", "b"), "Default"));
             assertFalse(mergeResult.isSuccess());
             assertEquals(2, mergeResult.getMergeReport().getWarnings().size());
+        }
+    }
+
+    @Test
+    void testMergeDocumentsFieldsSkipsFieldsNotInConfiguration() {
+        IModule source = mock(IModule.class);
+        IModule target = mock(IModule.class);
+        when(polarionService.getModule(any())).thenReturn(source, target);
+        when(polarionService.userAuthorizedForMerge(any())).thenReturn(true);
+
+        DocumentIdentifier left = DocumentIdentifier.builder().projectId("project1").spaceId("space1").name("doc1").build();
+        DocumentIdentifier right = DocumentIdentifier.builder().projectId("project2").spaceId("space2").name("doc2").build();
+        FieldsDiffModel model = FieldsDiffModel.builder().diffFields(List.of("a")).build();
+        when(polarionService.getFieldsDiffModel("project1", "Specs")).thenReturn(model);
+        when(source.getValue("a")).thenReturn("value");
+        DocumentsFieldsMergeParams mergeParams = new DocumentsFieldsMergeParams(left, right, MergeDirection.LEFT_TO_RIGHT, List.of("a", "b"), "Specs");
+
+        try (MockedStatic<TransactionalExecutor> transactionalExecutorMockedStatic = mockStatic(TransactionalExecutor.class)) {
+            WriteTransaction transaction = mock(WriteTransaction.class);
+            transactionalExecutorMockedStatic.when(() -> TransactionalExecutor.executeInWriteTransaction(any())).thenAnswer(arg -> {
+                RunnableInWriteTransaction<?> runnable = arg.getArgument(0);
+                runnable.run(transaction);
+                return runnable;
+            });
+
+            MergeResult mergeResult = mergeService.mergeDocumentsFields(mergeParams);
+
+            assertTrue(mergeResult.isSuccess());
+            assertEquals(1, mergeResult.getMergeReport().getCopied().size());
+            assertEquals(1, mergeResult.getMergeReport().getWarnings().size());
+            verify(target).setValue("a", "value");
+            verify(target, never()).setValue(eq("b"), any());
         }
     }
 
@@ -1701,7 +1738,7 @@ class MergeServiceTest {
         when(polarionServiceMock.getModule(leftIdentifier)).thenReturn(leftModule);
         when(polarionServiceMock.getModule(rightIdentifier)).thenReturn(rightModule);
 
-        DiffModel model = mock(DiffModel.class);
+        WorkItemsDiffModel model = mock(WorkItemsDiffModel.class);
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () ->
                 new DocumentsMergeContext(polarionServiceMock, leftIdentifier, rightIdentifier, MergeDirection.LEFT_TO_RIGHT, "someLinkRole", LinkRoleDirection.DIRECT, model, false));
         assertEquals("No link role could be found by ID 'someLinkRole'", exception.getMessage());
@@ -1753,8 +1790,8 @@ class MergeServiceTest {
     @Test
     void testRemoveWrongHyperlinks() {
         DocumentsMergeContext context = mock(DocumentsMergeContext.class);
-        DiffModel diffModel = mock(DiffModel.class);
-        when(context.getDiffModel()).thenReturn(diffModel);
+        WorkItemsDiffModel workItemsDiffModel = mock(WorkItemsDiffModel.class);
+        when(context.getWorkItemsDiffModel()).thenReturn(workItemsDiffModel);
         IWorkItem workItem = mock(IWorkItem.class);
         WorkItemsPair pair = mock(WorkItemsPair.class);
 
@@ -1789,8 +1826,8 @@ class MergeServiceTest {
         when(linkRole.getWorkItemTypeId()).thenReturn("type");
         when(polarionService.getHyperlinkRoles("projectId")).thenReturn(List.of(linkRole));
 
-        when(diffModel.getHyperlinkRoles()).thenReturn(List.of("", "type#role", "type#wrongHyperlinkRole"));
-        when(context.getDiffModel()).thenReturn(diffModel);
+        when(workItemsDiffModel.getHyperlinkRoles()).thenReturn(List.of("", "type#role", "type#wrongHyperlinkRole"));
+        when(context.getWorkItemsDiffModel()).thenReturn(workItemsDiffModel);
 
         mergeService.removeWrongHyperlinks(workItem, context, pair);
 
@@ -1892,7 +1929,7 @@ class MergeServiceTest {
 
     @Test
     void testNotCorrespondingFieldTypesThrowsError() {
-        NamedSettingsRegistry.INSTANCE.register(List.of(new DiffSettings(settingsService)));
+        NamedSettingsRegistry.INSTANCE.register(List.of(new WorkItemsDiffSettings(settingsService)));
         DocumentIdentifier doc1 = new DocumentIdentifier("project1", "space1", "doc1", "rev1", "rev1");
         DocumentIdentifier doc2 = new DocumentIdentifier("project2", "space2", "doc2", "rev1", "rev1");
 
@@ -1939,16 +1976,16 @@ class MergeServiceTest {
 
         List<MergeWorkItemsPair> workItemsPairs = new ArrayList<>();
         workItemsPairs.add(new MergeWorkItemsPair(leftWorkItem, rightWorkItem, List.of()));
-        DiffModel diffModel = mock(DiffModel.class);
+        WorkItemsDiffModel workItemsDiffModel = mock(WorkItemsDiffModel.class);
 
         List<DiffField> diffFields = new ArrayList<>();
         diffFields.add(DiffField.builder().key("testSteps").build());
 
-        when(diffModel.getDiffFields()).thenReturn(diffFields);
+        when(workItemsDiffModel.getDiffFields()).thenReturn(diffFields);
         ILinkRoleOpt linkRole = mock(ILinkRoleOpt.class);
         when(polarionService.getLinkRoleById(anyString(), any())).thenReturn(linkRole);
         DocumentsMergeParams mergeParams = new DocumentsMergeParams(doc1, doc2, MergeDirection.LEFT_TO_RIGHT, "any", LinkRoleDirection.DIRECT, null, "any", workItemsPairs, false, false);
-        DocumentsMergeContext context = new DocumentsMergeContext(polarionService, doc1, doc2, mergeParams.getMergeDirection(), mergeParams.getLinkRole(), mergeParams.getLinkRoleDirection(), diffModel, false)
+        DocumentsMergeContext context = new DocumentsMergeContext(polarionService, doc1, doc2, mergeParams.getMergeDirection(), mergeParams.getLinkRole(), mergeParams.getLinkRoleDirection(), workItemsDiffModel, false)
                 .setAllowReferencedWorkItemMerge(mergeParams.isAllowedReferencedWorkItemMerge());
 
         when(polarionService.getWorkItem("project1", "left", null)).thenReturn(leftWorkItem);
@@ -1961,7 +1998,7 @@ class MergeServiceTest {
 
     @Test
     void testCorrespondingFieldTypesDoesNotThrowError() {
-        NamedSettingsRegistry.INSTANCE.register(List.of(new DiffSettings(settingsService)));
+        NamedSettingsRegistry.INSTANCE.register(List.of(new WorkItemsDiffSettings(settingsService)));
         DocumentIdentifier doc1 = new DocumentIdentifier("project1", "space1", "doc1", "rev1", "rev1");
         DocumentIdentifier doc2 = new DocumentIdentifier("project2", "space2", "doc2", "rev1", "rev1");
 
@@ -2008,16 +2045,16 @@ class MergeServiceTest {
 
         List<MergeWorkItemsPair> workItemsPairs = new ArrayList<>();
         workItemsPairs.add(new MergeWorkItemsPair(leftWorkItem, rightWorkItem, List.of()));
-        DiffModel diffModel = mock(DiffModel.class);
+        WorkItemsDiffModel workItemsDiffModel = mock(WorkItemsDiffModel.class);
 
         List<DiffField> diffFields = new ArrayList<>();
         diffFields.add(DiffField.builder().key("testSteps").build());
 
-        when(diffModel.getDiffFields()).thenReturn(diffFields);
+        when(workItemsDiffModel.getDiffFields()).thenReturn(diffFields);
         ILinkRoleOpt linkRole = mock(ILinkRoleOpt.class);
         when(polarionService.getLinkRoleById(anyString(), any())).thenReturn(linkRole);
         DocumentsMergeParams mergeParams = new DocumentsMergeParams(doc1, doc2, MergeDirection.LEFT_TO_RIGHT, "any", LinkRoleDirection.DIRECT, null, "any", workItemsPairs, false, false);
-        DocumentsMergeContext context = new DocumentsMergeContext(polarionService, doc1, doc2, mergeParams.getMergeDirection(), mergeParams.getLinkRole(), mergeParams.getLinkRoleDirection(), diffModel, false)
+        DocumentsMergeContext context = new DocumentsMergeContext(polarionService, doc1, doc2, mergeParams.getMergeDirection(), mergeParams.getLinkRole(), mergeParams.getLinkRoleDirection(), workItemsDiffModel, false)
                 .setAllowReferencedWorkItemMerge(mergeParams.isAllowedReferencedWorkItemMerge());
 
         when(polarionService.getWorkItem("project1", "left", null)).thenReturn(leftWorkItem);
@@ -2353,7 +2390,7 @@ class MergeServiceTest {
         when(pair.fieldSelectedForMerge(any())).thenReturn(true);
 
         DiffField richField = DiffField.builder().key("richTextField").wiTypeId("rich").build();
-        when(context.getDiffModel().getDiffFields()).thenReturn(List.of(richField));
+        when(context.getWorkItemsDiffModel().getDiffFields()).thenReturn(List.of(richField));
         when(context.getLinkRole()).thenReturn("duplicates");
 
         Text text = Text.html("<div><h1>Header</h1><p>Some <b>bold</b> text.</p><span id=\"polarion-comment:75\"><span id=\"polarion-comment:76\"/><span id=\"polarion-comment:77\"></span></div>");
@@ -2377,7 +2414,7 @@ class MergeServiceTest {
         when(pair.fieldSelectedForMerge(any())).thenReturn(true);
 
         DiffField attachmentsField = DiffField.builder().key("attachments").wiTypeId("List").build();
-        when(context.getDiffModel().getDiffFields()).thenReturn(List.of(attachmentsField));
+        when(context.getWorkItemsDiffModel().getDiffFields()).thenReturn(List.of(attachmentsField));
 
         IAttachment sourceAttachment1 = mock(IAttachment.class);
         when(sourceAttachment1.getFileName()).thenReturn("file1.txt");
@@ -2431,7 +2468,7 @@ class MergeServiceTest {
 
         when(source.getLinkedWorkItemsStructsDirect()).thenReturn(new ArrayList<>());
         when(target.getLinkedWorkItemsStructsDirect()).thenReturn(new ArrayList<>());
-        when(context.getDiffModel().getLinkedWorkItemRoles()).thenReturn(Collections.emptyList());
+        when(context.getWorkItemsDiffModel().getLinkedWorkItemRoles()).thenReturn(Collections.emptyList());
 
         mergeService.mergeLinkedWorkItems(source, target, context, pair);
 
@@ -2453,7 +2490,7 @@ class MergeServiceTest {
 
         when(source.getLinkedWorkItemsStructsDirect()).thenReturn(new ArrayList<>(List.of(srcLink, srcLinkFiltered)));
         when(target.getLinkedWorkItemsStructsDirect()).thenReturn(new ArrayList<>());
-        when(context.getDiffModel().getLinkedWorkItemRoles()).thenReturn(List.of("roleA"));
+        when(context.getWorkItemsDiffModel().getLinkedWorkItemRoles()).thenReturn(List.of("roleA"));
         when(context.getLinkRole()).thenReturn("pairRole");
 
         when(polarionService.getPairedWorkItems(any(IWorkItem.class), eq("projectB"), eq("pairRole"))).thenReturn(Collections.emptyList());
@@ -2479,7 +2516,7 @@ class MergeServiceTest {
         ILinkedWorkItemStruct targetLinkToSource = createLinkedWorkItemStruct("roleA", "WI-1", "projectA");
         when(target.getLinkedWorkItemsStructsDirect()).thenReturn(new ArrayList<>(List.of(targetLinkToSource)));
         when(source.getLinkedWorkItemsStructsDirect()).thenReturn(new ArrayList<>());
-        when(context.getDiffModel().getLinkedWorkItemRoles()).thenReturn(Collections.emptyList());
+        when(context.getWorkItemsDiffModel().getLinkedWorkItemRoles()).thenReturn(Collections.emptyList());
 
         mergeService.mergeLinkedWorkItems(source, target, context, pair);
 
@@ -2502,7 +2539,7 @@ class MergeServiceTest {
         when(source.getLinkedWorkItemsStructsDirect()).thenReturn(new ArrayList<>(List.of(srcLink)));
         List<ILinkedWorkItemStruct> targetLinks = new ArrayList<>(List.of(targetLink));
         when(target.getLinkedWorkItemsStructsDirect()).thenReturn(targetLinks);
-        when(context.getDiffModel().getLinkedWorkItemRoles()).thenReturn(Collections.emptyList());
+        when(context.getWorkItemsDiffModel().getLinkedWorkItemRoles()).thenReturn(Collections.emptyList());
 
         mergeService.mergeLinkedWorkItems(source, target, context, pair);
 
@@ -2526,7 +2563,7 @@ class MergeServiceTest {
         when(source.getLinkedWorkItemsStructsDirect()).thenReturn(new ArrayList<>(List.of(srcLink)));
         List<ILinkedWorkItemStruct> targetLinks = new ArrayList<>(List.of(targetLink));
         when(target.getLinkedWorkItemsStructsDirect()).thenReturn(targetLinks);
-        when(context.getDiffModel().getLinkedWorkItemRoles()).thenReturn(Collections.emptyList());
+        when(context.getWorkItemsDiffModel().getLinkedWorkItemRoles()).thenReturn(Collections.emptyList());
 
         mergeService.mergeLinkedWorkItems(source, target, context, pair);
 
@@ -2550,7 +2587,7 @@ class MergeServiceTest {
         when(source.getLinkedWorkItemsStructsDirect()).thenReturn(new ArrayList<>());
         List<ILinkedWorkItemStruct> targetLinks = new ArrayList<>(List.of(targetLinkTo3rd));
         when(target.getLinkedWorkItemsStructsDirect()).thenReturn(targetLinks);
-        when(context.getDiffModel().getLinkedWorkItemRoles()).thenReturn(Collections.emptyList());
+        when(context.getWorkItemsDiffModel().getLinkedWorkItemRoles()).thenReturn(Collections.emptyList());
 
         mergeService.mergeLinkedWorkItems(source, target, context, pair);
 
@@ -2578,7 +2615,7 @@ class MergeServiceTest {
         when(source.getLinkedWorkItemsStructsDirect()).thenReturn(new ArrayList<>());
         List<ILinkedWorkItemStruct> targetLinks = new ArrayList<>(List.of(targetLink));
         when(target.getLinkedWorkItemsStructsDirect()).thenReturn(targetLinks);
-        when(context.getDiffModel().getLinkedWorkItemRoles()).thenReturn(Collections.emptyList());
+        when(context.getWorkItemsDiffModel().getLinkedWorkItemRoles()).thenReturn(Collections.emptyList());
         when(context.getLinkRole()).thenReturn("pairRole");
 
         // No paired work items found
@@ -2606,7 +2643,7 @@ class MergeServiceTest {
 
         when(source.getLinkedWorkItemsStructsDirect()).thenReturn(new ArrayList<>(List.of(srcLinkToTarget)));
         when(target.getLinkedWorkItemsStructsDirect()).thenReturn(new ArrayList<>());
-        when(context.getDiffModel().getLinkedWorkItemRoles()).thenReturn(Collections.emptyList());
+        when(context.getWorkItemsDiffModel().getLinkedWorkItemRoles()).thenReturn(Collections.emptyList());
 
         mergeService.mergeLinkedWorkItems(source, target, context, pair);
 
@@ -2630,7 +2667,7 @@ class MergeServiceTest {
 
         when(source.getLinkedWorkItemsStructsDirect()).thenReturn(new ArrayList<>(List.of(srcLink)));
         when(target.getLinkedWorkItemsStructsDirect()).thenReturn(new ArrayList<>());
-        when(context.getDiffModel().getLinkedWorkItemRoles()).thenReturn(Collections.emptyList());
+        when(context.getWorkItemsDiffModel().getLinkedWorkItemRoles()).thenReturn(Collections.emptyList());
         when(context.getLinkRole()).thenReturn("pairRole");
 
         when(polarionService.getPairedWorkItems(srcLink.getLinkedItem(), "projectB", "pairRole"))
@@ -2656,7 +2693,7 @@ class MergeServiceTest {
 
         when(source.getLinkedWorkItemsStructsDirect()).thenReturn(new ArrayList<>(List.of(srcLink)));
         when(target.getLinkedWorkItemsStructsDirect()).thenReturn(new ArrayList<>());
-        when(context.getDiffModel().getLinkedWorkItemRoles()).thenReturn(Collections.emptyList());
+        when(context.getWorkItemsDiffModel().getLinkedWorkItemRoles()).thenReturn(Collections.emptyList());
         when(context.getLinkRole()).thenReturn("pairRole");
 
         when(polarionService.getPairedWorkItems(srcLink.getLinkedItem(), "projectB", "pairRole"))
@@ -2685,7 +2722,7 @@ class MergeServiceTest {
 
         when(source.getLinkedWorkItemsStructsDirect()).thenReturn(new ArrayList<>(List.of(srcLinkTo3rd)));
         when(target.getLinkedWorkItemsStructsDirect()).thenReturn(new ArrayList<>());
-        when(context.getDiffModel().getLinkedWorkItemRoles()).thenReturn(Collections.emptyList());
+        when(context.getWorkItemsDiffModel().getLinkedWorkItemRoles()).thenReturn(Collections.emptyList());
 
         mergeService.mergeLinkedWorkItems(source, target, context, pair);
 
@@ -2710,7 +2747,7 @@ class MergeServiceTest {
         when(source.getLinkedWorkItemsStructsDirect()).thenReturn(new ArrayList<>(List.of(srcLink)));
         List<ILinkedWorkItemStruct> targetLinks = new ArrayList<>(List.of(targetLink));
         when(target.getLinkedWorkItemsStructsDirect()).thenReturn(targetLinks);
-        when(context.getDiffModel().getLinkedWorkItemRoles()).thenReturn(Collections.emptyList());
+        when(context.getWorkItemsDiffModel().getLinkedWorkItemRoles()).thenReturn(Collections.emptyList());
 
         mergeService.mergeLinkedWorkItems(source, target, context, pair);
 
@@ -3059,7 +3096,7 @@ class MergeServiceTest {
 
         DocumentsChapterMergeContext context = mock(DocumentsChapterMergeContext.class);
         when(context.getItemMapping()).thenReturn(Map.of("SOURCE-2", copyOfLinked));
-        when(context.getDiffModel()).thenReturn(DiffModel.builder().build());
+        when(context.getWorkItemsDiffModel()).thenReturn(WorkItemsDiffModel.builder().build());
 
         mergeService.copyLinkedWorkItemsUnpaired(source, target, context, context);
 
@@ -3134,7 +3171,7 @@ class MergeServiceTest {
         when(polarionService.getFieldValue(source, "categories")).thenReturn(List.of("safety"));
 
         DocumentsChapterMergeContext context = mock(DocumentsChapterMergeContext.class);
-        when(context.getDiffModel()).thenReturn(DiffModel.builder().diffFields(new ArrayList<>(List.of(DiffField.builder().key("categories").build()))).build());
+        when(context.getWorkItemsDiffModel()).thenReturn(WorkItemsDiffModel.builder().diffFields(new ArrayList<>(List.of(DiffField.builder().key("categories").build()))).build());
 
         mergeService.merge(source, target, context, null);
 
@@ -3156,7 +3193,7 @@ class MergeServiceTest {
         when(polarionService.getFieldValue(source, "categories")).thenReturn(List.of("safety"));
 
         DocumentsMergeContext context = mock(DocumentsMergeContext.class);
-        when(context.getDiffModel()).thenReturn(DiffModel.builder().diffFields(new ArrayList<>(List.of(DiffField.builder().key("categories").build()))).build());
+        when(context.getWorkItemsDiffModel()).thenReturn(WorkItemsDiffModel.builder().diffFields(new ArrayList<>(List.of(DiffField.builder().key("categories").build()))).build());
 
         mergeService.merge(source, target, context, null);
 
@@ -3175,7 +3212,7 @@ class MergeServiceTest {
         when(polarionService.getFieldValue(source, "title")).thenReturn("Title");
 
         DocumentsMergeContext context = mock(DocumentsMergeContext.class);
-        when(context.getDiffModel()).thenReturn(DiffModel.builder()
+        when(context.getWorkItemsDiffModel()).thenReturn(WorkItemsDiffModel.builder()
                 .diffFields(new ArrayList<>(List.of(DiffField.OUTLINE_NUMBER, DiffField.builder().key("title").build()))).build());
         MergeWorkItemsPair pair = new MergeWorkItemsPair(source, target, List.of());
 
@@ -3213,7 +3250,7 @@ class MergeServiceTest {
         lenient().when(polarionService.getFieldValue(target, "customList")).thenReturn(targetValues);
 
         DocumentsChapterMergeContext context = mock(DocumentsChapterMergeContext.class);
-        when(context.getDiffModel()).thenReturn(DiffModel.builder().diffFields(new ArrayList<>(List.of(DiffField.builder().key("customList").build()))).build());
+        when(context.getWorkItemsDiffModel()).thenReturn(WorkItemsDiffModel.builder().diffFields(new ArrayList<>(List.of(DiffField.builder().key("customList").build()))).build());
 
         mergeService.merge(source, target, context, null);
 
@@ -3233,7 +3270,7 @@ class MergeServiceTest {
         when(polarionService.getFieldValue(source, "title")).thenReturn("Title of the copied item");
 
         DocumentsChapterMergeContext context = mock(DocumentsChapterMergeContext.class);
-        when(context.getDiffModel()).thenReturn(DiffModel.builder()
+        when(context.getWorkItemsDiffModel()).thenReturn(WorkItemsDiffModel.builder()
                 .diffFields(new ArrayList<>(List.of(DiffField.builder().key("broken").build(), DiffField.builder().key("title").build())))
                 .build());
 
@@ -3253,7 +3290,7 @@ class MergeServiceTest {
         when(polarionService.getFieldValue(source, "broken")).thenThrow(new IllegalStateException("no such field"));
 
         DocumentsMergeContext context = mock(DocumentsMergeContext.class);
-        when(context.getDiffModel()).thenReturn(DiffModel.builder().diffFields(new ArrayList<>(List.of(DiffField.builder().key("broken").build()))).build());
+        when(context.getWorkItemsDiffModel()).thenReturn(WorkItemsDiffModel.builder().diffFields(new ArrayList<>(List.of(DiffField.builder().key("broken").build()))).build());
 
         assertThrows(IllegalStateException.class, () -> mergeService.merge(source, target, context, null));
     }

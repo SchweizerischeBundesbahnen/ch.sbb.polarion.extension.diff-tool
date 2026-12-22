@@ -25,6 +25,10 @@ export default function ControlPane({diff_type}) {
   const selectedCompareAs = searchParams.get("compareAs") || 'Workitems';
   const [configurations, setConfigurations] = useState([]);
   const selectedConfiguration = searchParams.get("config") || 'Default';
+  const [fieldsConfigurations, setFieldsConfigurations] = useState([]);
+  const selectedFieldsConfiguration = searchParams.get("fieldsConfig") || 'Default';
+  // The collections viewer runs every mode under one diff type, so its mode comes from the query string
+  const fieldsMode = diff_type === DiffTypes.DOCUMENTS_FIELDS_DIFF || (diff_type === DiffTypes.COLLECTIONS_DIFF && selectedCompareAs === 'Fields');
   const [documentSelectionToBeConfirmed, setDocumentSelectionToBeConfirmed] = useState("");
   // Derived from the query string, not frozen in state, so the selector reflects the document
   // auto-selected below and every later switch.
@@ -34,34 +38,50 @@ export default function ControlPane({diff_type}) {
   const [orientation, setOrientation] = useState("landscape");
   const [exportInProgress, setExportInProgress] = useState(false);
 
+  /**
+   * Loads the configuration names of a settings feature in the source project's scope. Returns the cleanup of an
+   * effect: a response for a project which is no longer the source one must not overwrite the names of the current one.
+   */
+  const loadNames = (feature, setNames) => {
+    let outdated = false;
+    remote.sendRequest({
+      method: "GET",
+      url: `/settings/${feature}/names?scope=project/${projectId}/`,
+      contentType: "text/html"
+    }).then(async response => {
+      if (!response.ok) {
+        throw await responseError(response);
+      }
+      return response.text();
+    }).then(data => {
+      if (!outdated) {
+        setNames(JSON.parse(data).map(setting => setting.name));
+      }
+    }).catch(error => {
+      console.log("Error occurred loading setting names" + (error && error.message ? ": " + error.message : ""));
+    });
+    return () => {
+      outdated = true;
+    };
+  };
+
   useEffect(() => {
     if (remote && projectId) {
-      // A response for a project which is no longer the source one must not overwrite the names of the current one
-      let outdated = false;
-      remote.sendRequest({
-        method: "GET",
-        url: `/settings/diff/names?scope=project/${projectId}/`,
-        contentType: "text/html"
-      }).then(async response => {
-        if (!response.ok) {
-          throw await responseError(response);
-        }
-        return response.text();
-      }).then(data => {
-        if (!outdated) {
-          setConfigurations(JSON.parse(data).map(setting => setting.name));
-        }
-      }).catch(error => {
-        console.log("Error occurred loading setting names" + (error && error.message ? ": " + error.message : ""));
-      });
-      return () => {
-        outdated = true;
-      };
+      return loadNames("diff", setConfigurations);
     }
   }, [projectId]);
 
+  // Only the Fields mode shows these names, so no other mode asks for them
+  useEffect(() => {
+    if (remote && projectId && fieldsMode) {
+      return loadNames("fields-diff", setFieldsConfigurations);
+    }
+  }, [projectId, fieldsMode]);
+
   // The diffs read 'compareAs' and 'config' from the query string, so the defaults are written into it.
   // Replaced, not pushed: writing a default is no navigation of its own, and both params go in one write.
+  // 'fieldsConfig' is not written: the server reads a missing one as 'Default', and writing it would reload
+  // the diff of every mode once more.
   useEffect(() => {
     const params = new URLSearchParams(searchParams);
     if (diff_type !== DiffTypes.WORK_ITEMS_DIFF && !searchParams.get('compareAs')) {
@@ -180,12 +200,25 @@ export default function ControlPane({diff_type}) {
                                   options={["Workitems", "Fields", "Content", "Layout"].map((compareAs) => ({id: compareAs, name: compareAs}))} />
               </div>
           }
-          {diff_type !== DiffTypes.DOCUMENTS_FIELDS_DIFF && diff_type !== DiffTypes.DOCUMENTS_CONTENT_DIFF && diff_type !== DiffTypes.DOCUMENTS_LAYOUT_DIFF &&
+          {fieldsMode &&
+              <div style={{
+                marginBottom: "6px"
+              }} className="select-set">
+                <label htmlFor="fields-configuration">
+                  Fields configuration:
+                </label>
+                <SearchableSelect id="fields-configuration" value={selectedFieldsConfiguration}
+                                  onChange={configuration => selectParam('fieldsConfig', configuration, selectedFieldsConfiguration)}
+                                  options={fieldsConfigurations.map((configuration) => ({id: configuration, name: configuration}))} />
+              </div>
+          }
+          {/* The Fields mode does not use the work items configuration */}
+          {!fieldsMode && diff_type !== DiffTypes.DOCUMENTS_CONTENT_DIFF && diff_type !== DiffTypes.DOCUMENTS_LAYOUT_DIFF &&
               <div style={{
                 marginBottom: "6px"
               }} className="select-set">
                 <label htmlFor="configuration">
-                  Configuration:
+                  WorkItems configuration:
                 </label>
                 <SearchableSelect id="configuration" value={selectedConfiguration} onChange={configuration => selectParam('config', configuration, selectedConfiguration)}
                                   options={configurations.map((configuration) => ({id: configuration, name: configuration}))} />

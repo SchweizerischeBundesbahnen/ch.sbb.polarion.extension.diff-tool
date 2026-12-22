@@ -62,7 +62,7 @@
   width: 90px;
 }
 
-/* Diff Configurations: the Available/Selected dual listbox with its move buttons between them.
+/* WorkItems and Fields Diff Configurations: the Available/Selected dual listbox with its move buttons between them.
  *
  * Ported from the <style> block of the legacy configuration.jsp, which the conversion left behind. Three
  * things depend on it and regressed without it: the fixed column widths (the page is not meant to stretch

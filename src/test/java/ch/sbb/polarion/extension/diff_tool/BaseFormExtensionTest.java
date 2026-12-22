@@ -1,7 +1,8 @@
 package ch.sbb.polarion.extension.diff_tool;
 
 import ch.sbb.polarion.extension.diff_tool.service.PolarionService;
-import ch.sbb.polarion.extension.diff_tool.settings.DiffSettings;
+import ch.sbb.polarion.extension.diff_tool.settings.WorkItemsDiffSettings;
+import ch.sbb.polarion.extension.diff_tool.settings.FieldsDiffSettings;
 import ch.sbb.polarion.extension.generic.settings.NamedSettings;
 import ch.sbb.polarion.extension.generic.settings.NamedSettingsRegistry;
 import ch.sbb.polarion.extension.generic.settings.SettingName;
@@ -54,7 +55,10 @@ class BaseFormExtensionTest {
     private IModule module;
 
     @Mock(answer = Answers.RETURNS_DEEP_STUBS)
-    private DiffSettings settings;
+    private WorkItemsDiffSettings settings;
+
+    @Mock(answer = Answers.RETURNS_DEEP_STUBS)
+    private FieldsDiffSettings documentsFieldsSettings;
 
     @CustomExtensionMock
     private InternalReadOnlyTransaction transaction;
@@ -64,6 +68,7 @@ class BaseFormExtensionTest {
     private List<IProject> projects = List.of();
     private List<ILinkRoleOpt> linkRoles = List.of();
     private Set<SettingName> settingNames = Set.of(SettingName.builder().id("settingId").name("settingName").build());
+    private Set<SettingName> documentsFieldsSettingNames = Set.of(SettingName.builder().id("specsId").name("Specs").build());
 
     @BeforeEach
     void setUp() {
@@ -77,9 +82,11 @@ class BaseFormExtensionTest {
                 }
         );
 
-        lenient().when(settings.getFeatureName()).thenReturn(DiffSettings.FEATURE_NAME);
+        lenient().when(settings.getFeatureName()).thenReturn(WorkItemsDiffSettings.FEATURE_NAME);
         lenient().when(settings.readNames(any())).thenAnswer(invocation -> settingNames);
-        NamedSettingsRegistry.INSTANCE.register(List.of(settings));
+        lenient().when(documentsFieldsSettings.getFeatureName()).thenReturn(FieldsDiffSettings.FEATURE_NAME);
+        lenient().when(documentsFieldsSettings.readNames(any())).thenAnswer(invocation -> documentsFieldsSettingNames);
+        NamedSettingsRegistry.INSTANCE.register(List.of(settings, documentsFieldsSettings));
 
         mockScopeUtils = mockStatic(ScopeUtils.class);
         mockScopeUtils.when(() -> ScopeUtils.getScopeFromProject(any())).thenReturn("testScope");
@@ -201,6 +208,19 @@ class BaseFormExtensionTest {
 
         assertEquals(List.of(NamedSettings.DEFAULT_NAME),
                 new TestFormExtension(false).buildProps(module).configurations());
+    }
+
+    @Test
+    void testDocumentsFieldsConfigurations() {
+        assertEquals(List.of("Specs"), new TestFormExtension(false).buildProps(module).fieldsConfigurations());
+    }
+
+    @Test
+    void testDocumentsFieldsConfigurationsNeverEmpty() {
+        documentsFieldsSettingNames = Set.of();
+
+        assertEquals(List.of(NamedSettings.DEFAULT_NAME),
+                new TestFormExtension(false).buildProps(module).fieldsConfigurations());
     }
 
     @Test

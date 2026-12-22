@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { test, normalizeHtml, swapDocuments } from './test-utils';
+import { test, normalizeHtml, pickOption, swapDocuments } from './test-utils';
 
 test.describe("diffing and merging of documents' fields", () => {
 
@@ -7,10 +7,23 @@ test.describe("diffing and merging of documents' fields", () => {
     await mockApi.mockEndpoint({url: '**/extension/info', fixtureFile: 'version-info.json'});
     await mockApi.mockEndpoint({url: '**/communication/settings', fixtureFile: 'communication-settings.json'});
     await mockApi.mockEndpoint({url: '**/settings/diff/names?scope=project/elibrary/', fixtureFile: 'configs.json'});
+    await mockApi.mockEndpoint({url: '**/settings/fields-diff/names?scope=project/elibrary/', fixtureFile: 'configs.json'});
     await mockApi.mockEndpoint({url: '**/diff/documents-fields', fixtureFile: 'documents-fields.json'});
     await mockApi.mockFieldsMergeEndpoint();
 
     await page.goto('/documents?sourceProjectId=elibrary&sourceSpaceId=Specification&sourceDocument=Catalog%20Specification&targetProjectId=drivepilot&targetSpaceId=Design&targetDocument=Catalog%20Design&linkRole=relates_to&config=Default&compareAs=Fields');
+  });
+
+  test('fields configuration is sent with the diff and changed in the control pane', async ({ page }) => {
+    await page.waitForSelector('.header .merge-pane', { state: 'visible' });
+
+    await page.locator('.control-pane .expand-button').click();
+    await expect(page.locator('#fields-configuration')).toHaveCount(1);
+
+    const request = page.waitForRequest((candidate) => candidate.url().endsWith('/diff/documents-fields'));
+    await pickOption(page, 'fields-configuration', 'aTest');
+    expect((await request).postDataJSON().configName).toBe('aTest');
+    await expect(page).toHaveURL(/fieldsConfig=aTest/);
   });
 
   test('version field diff', async ({ page }) => {

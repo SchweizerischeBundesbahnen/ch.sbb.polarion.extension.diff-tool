@@ -32,6 +32,8 @@ export interface PanelProps {
   linkRoles: IdName[];
   /** Diff configuration names in the source project's scope; never empty (falls back to `["Default"]`). */
   configurations: string[];
+  /** Fields diff configuration names in the source project's scope; never empty either. */
+  fieldsConfigurations: string[];
   handleReferencesTypes: HandleReferencesOption[];
 }
 
@@ -44,6 +46,7 @@ const EMPTY: PanelProps = {
   projects: [],
   linkRoles: [],
   configurations: [],
+  fieldsConfigurations: [],
   handleReferencesTypes: [],
 };
 

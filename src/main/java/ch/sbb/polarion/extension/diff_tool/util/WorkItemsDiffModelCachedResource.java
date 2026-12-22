@@ -3,8 +3,8 @@ package ch.sbb.polarion.extension.diff_tool.util;
 import ch.sbb.polarion.extension.generic.settings.NamedSettingsRegistry;
 import ch.sbb.polarion.extension.generic.settings.SettingId;
 import ch.sbb.polarion.extension.generic.util.ScopeUtils;
-import ch.sbb.polarion.extension.diff_tool.rest.model.settings.DiffModel;
-import ch.sbb.polarion.extension.diff_tool.settings.DiffSettings;
+import ch.sbb.polarion.extension.diff_tool.rest.model.settings.WorkItemsDiffModel;
+import ch.sbb.polarion.extension.diff_tool.settings.WorkItemsDiffSettings;
 import com.polarion.core.util.logging.Logger;
 import lombok.experimental.UtilityClass;
 import org.apache.commons.lang3.StringUtils;
@@ -24,9 +24,9 @@ import java.util.stream.Collectors;
 
 @UtilityClass
 @SuppressWarnings("resource")
-public class DiffModelCachedResource {
+public class WorkItemsDiffModelCachedResource {
 
-    private static final Logger logger = Logger.getLogger(DiffModelCachedResource.class);
+    private static final Logger logger = Logger.getLogger(WorkItemsDiffModelCachedResource.class);
 
     private static final int CACHE_TIME_MINUTES = 5;
     private static final int CACHE_SIZE = 100;
@@ -40,13 +40,13 @@ public class DiffModelCachedResource {
      * is guaranteed to be thread-safe by the JVM.
      */
     private static class CacheHolder {
-        static final Cache<String, DiffModel> CACHE = initCache(); // Initialized when the class is loaded
+        static final Cache<String, WorkItemsDiffModel> CACHE = initCache(); // Initialized when the class is loaded
 
-        private static Cache<String, DiffModel> initCache() {
+        private static Cache<String, WorkItemsDiffModel> initCache() {
             CacheManager cacheManager = CacheManagerBuilder.newCacheManagerBuilder().build();
             cacheManager.init();
             return cacheManager.createCache("diffModelCache",
-                    CacheConfigurationBuilder.newCacheConfigurationBuilder(String.class, DiffModel.class, ResourcePoolsBuilder.heap(CACHE_SIZE))
+                    CacheConfigurationBuilder.newCacheConfigurationBuilder(String.class, WorkItemsDiffModel.class, ResourcePoolsBuilder.heap(CACHE_SIZE))
                             .withExpiry(ExpiryPolicyBuilder.timeToIdleExpiration(Duration.of(CACHE_TIME_MINUTES, ChronoUnit.MINUTES)))
                             .build());
         }
@@ -55,7 +55,7 @@ public class DiffModelCachedResource {
     /**
      * Loads and caches settings value. Stored value will be removed/updated if the time since it was last accessed > CACHE_TIME_MINUTES
      */
-    public static DiffModel get(String projectId, String settingName, String cacheBucketId) {
+    public static WorkItemsDiffModel get(String projectId, String settingName, String cacheBucketId) {
         // Do not cache value if the bucket isn't used
         if (StringUtils.isEmpty(cacheBucketId)) {
             logger.info("Bucket is not used for getting model. " + Arrays.stream(Thread.currentThread().getStackTrace())
@@ -68,7 +68,7 @@ public class DiffModelCachedResource {
         String key = "%s|%s|%s".formatted(projectId, settingName, cacheBucketId);
 
         // Cache is lazily initialized when first accessed
-        DiffModel cachedModel = CacheHolder.CACHE.get(key);
+        WorkItemsDiffModel cachedModel = CacheHolder.CACHE.get(key);
         if (cachedModel != null) {
             return cachedModel;
         }
@@ -86,7 +86,7 @@ public class DiffModelCachedResource {
                 }
 
                 // If still null, load the model and cache it
-                DiffModel model = loadModel(projectId, settingName);
+                WorkItemsDiffModel model = loadModel(projectId, settingName);
                 CacheHolder.CACHE.put(key, model);
                 return model;
             } finally {
@@ -95,8 +95,8 @@ public class DiffModelCachedResource {
         }
     }
 
-    private static DiffModel loadModel(String projectId, String settingName) {
-        DiffSettings diffSettings = (DiffSettings) NamedSettingsRegistry.INSTANCE.getByFeatureName(DiffSettings.FEATURE_NAME);
+    private static WorkItemsDiffModel loadModel(String projectId, String settingName) {
+        WorkItemsDiffSettings diffSettings = (WorkItemsDiffSettings) NamedSettingsRegistry.INSTANCE.getByFeatureName(WorkItemsDiffSettings.FEATURE_NAME);
         return settingName == null ? diffSettings.defaultValues() :
                 diffSettings.read(ScopeUtils.getScopeFromProject(projectId), SettingId.fromName(settingName), null);
     }

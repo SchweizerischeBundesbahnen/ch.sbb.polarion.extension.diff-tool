@@ -10,7 +10,7 @@ import ch.sbb.polarion.extension.diff_tool.rest.model.diff.ChapterMergeParams;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.LinkRoleDirection;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.MergeDirection;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.ReferencedItemsHandling;
-import ch.sbb.polarion.extension.diff_tool.rest.model.settings.DiffModel;
+import ch.sbb.polarion.extension.diff_tool.rest.model.settings.WorkItemsDiffModel;
 import com.polarion.alm.tracker.model.IModule;
 import com.polarion.alm.tracker.model.IWorkItem;
 import com.polarion.core.util.types.Text;
@@ -68,7 +68,7 @@ public final class DocumentsChapterMergeContext extends SettingsAwareMergeContex
      * are copied, and which fields these are depends on the item's type, so the model is replaced per item.
      */
     @Setter
-    private DiffModel currentDiffModel;
+    private WorkItemsDiffModel currentWorkItemsDiffModel;
 
     /** Outline number the merged chapter got in the target document. */
     @Setter
@@ -98,7 +98,7 @@ public final class DocumentsChapterMergeContext extends SettingsAwareMergeContex
     }
 
     public DocumentsChapterMergeContext(@NotNull PolarionService polarionService, @NotNull ChapterMergeParams params) {
-        super(MergeDirection.LEFT_TO_RIGHT, "", LinkRoleDirection.DIRECT, DiffModel.builder().build(), true);
+        super(MergeDirection.LEFT_TO_RIGHT, "", LinkRoleDirection.DIRECT, WorkItemsDiffModel.builder().build(), true);
         this.sourceDocumentIdentifier = params.getSourceDocument();
         this.targetDocumentIdentifier = params.getTargetDocument();
         this.sourceModule = polarionService.getModule(sourceDocumentIdentifier);
@@ -122,8 +122,8 @@ public final class DocumentsChapterMergeContext extends SettingsAwareMergeContex
     }
 
     @Override
-    public DiffModel getDiffModel() {
-        return currentDiffModel != null ? currentDiffModel : super.getDiffModel();
+    public WorkItemsDiffModel getWorkItemsDiffModel() {
+        return currentWorkItemsDiffModel != null ? currentWorkItemsDiffModel : super.getWorkItemsDiffModel();
     }
 
     public boolean sameProject() {

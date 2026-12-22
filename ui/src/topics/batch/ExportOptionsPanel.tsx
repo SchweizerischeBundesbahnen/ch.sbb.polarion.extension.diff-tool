@@ -4,11 +4,11 @@ import type { EmbedViewOptions } from '../../embed/exportMode';
 import type { Orientation, PaperSize } from '../../services/pdfExport';
 import { linkRoleOptions } from '../PickerControls';
 import type { LinkRoleOption } from '../types';
-import { needsConfiguration, needsLinkRole } from './batchExport';
+import { needsConfiguration, needsFieldsConfiguration, needsLinkRole } from './batchExport';
 import type { BatchSettings, CompareAs, DiffView } from './batchExport';
 
-/** The options of a batch which this panel edits: everything but the link role and the configuration. */
-export type ExportOptions = Omit<BatchSettings, 'linkRole' | 'config'>;
+/** The options of a batch which this panel edits: everything but the link role and the two configurations. */
+export type ExportOptions = Omit<BatchSettings, 'linkRole' | 'config' | 'fieldsConfig'>;
 
 export const DEFAULT_EXPORT_OPTIONS: ExportOptions = {
   compareAs: 'Workitems',
@@ -61,6 +61,9 @@ interface Props {
   configurations: SettingName[];
   configuration: string;
   onConfigurationChange: (value: string) => void;
+  fieldsConfigurations: SettingName[];
+  fieldsConfiguration: string;
+  onFieldsConfigurationChange: (value: string) => void;
 }
 
 function Checkbox({
@@ -90,6 +93,9 @@ export default function ExportOptionsPanel({
   configurations,
   configuration,
   onConfigurationChange,
+  fieldsConfigurations,
+  fieldsConfiguration,
+  onFieldsConfigurationChange,
 }: Readonly<Props>) {
   const setView = (option: keyof EmbedViewOptions, checked: boolean) =>
     onChange({ ...value, view: { ...value.view, [option]: checked } });
@@ -131,6 +137,18 @@ export default function ExportOptionsPanel({
                 value={configuration}
                 onChange={onConfigurationChange}
                 options={configurations.map((setting) => ({ id: setting.name, name: setting.name }))}
+                placeholder="Select Configuration..."
+              />
+            </div>
+          ) : null}
+          {needsFieldsConfiguration(value.compareAs) ? (
+            <div className="option-row">
+              <label htmlFor="batch-fields-config">Fields configuration</label>
+              <SearchableSelect
+                id="batch-fields-config"
+                value={fieldsConfiguration}
+                onChange={onFieldsConfigurationChange}
+                options={fieldsConfigurations.map((setting) => ({ id: setting.name, name: setting.name }))}
                 placeholder="Select Configuration..."
               />
             </div>

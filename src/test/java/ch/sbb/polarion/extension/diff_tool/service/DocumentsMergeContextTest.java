@@ -5,7 +5,7 @@ import ch.sbb.polarion.extension.diff_tool.rest.model.diff.LinkRoleDirection;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.MergeDirection;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItem;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemsPair;
-import ch.sbb.polarion.extension.diff_tool.rest.model.settings.DiffModel;
+import ch.sbb.polarion.extension.diff_tool.rest.model.settings.WorkItemsDiffModel;
 import com.polarion.alm.tracker.model.ILinkRoleOpt;
 import com.polarion.alm.tracker.model.IModule;
 import com.polarion.alm.tracker.model.ITrackerProject;
@@ -57,7 +57,7 @@ class DocumentsMergeContextTest {
     private ITrackerProject trackerProject;
 
     @Mock
-    private DiffModel diffModel;
+    private WorkItemsDiffModel workItemsDiffModel;
 
     @Mock
     private ILocation leftLocation;
@@ -103,11 +103,11 @@ class DocumentsMergeContextTest {
 
         DocumentsMergeContext context = new DocumentsMergeContext(
                 polarionService, leftDocIdentifier, rightDocIdentifier,
-                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, diffModel, false);
+                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, workItemsDiffModel, false);
 
         assertEquals(MergeDirection.LEFT_TO_RIGHT, context.getDirection());
         assertEquals(LINK_ROLE, context.getLinkRole());
-        assertEquals(diffModel, context.getDiffModel());
+        assertEquals(workItemsDiffModel, context.getWorkItemsDiffModel());
         assertNotNull(context.getMergeReport());
     }
 
@@ -118,7 +118,7 @@ class DocumentsMergeContextTest {
 
         DocumentsMergeContext context = new DocumentsMergeContext(
                 polarionService, leftDocIdentifier, rightDocIdentifier,
-                MergeDirection.RIGHT_TO_LEFT, LINK_ROLE, LinkRoleDirection.DIRECT, diffModel, false);
+                MergeDirection.RIGHT_TO_LEFT, LINK_ROLE, LinkRoleDirection.DIRECT, workItemsDiffModel, false);
 
         assertEquals(MergeDirection.RIGHT_TO_LEFT, context.getDirection());
     }
@@ -130,7 +130,7 @@ class DocumentsMergeContextTest {
 
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () ->
                 new DocumentsMergeContext(polarionService, leftDocIdentifier, rightDocIdentifier,
-                        MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, diffModel, false));
+                        MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, workItemsDiffModel, false));
 
         assertTrue(exception.getMessage().contains(LINK_ROLE));
     }
@@ -148,7 +148,7 @@ class DocumentsMergeContextTest {
 
         DocumentsMergeContext context = new DocumentsMergeContext(
                 polarionService, left, right,
-                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, diffModel, false);
+                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, workItemsDiffModel, false);
 
         assertNotNull(context);
     }
@@ -159,7 +159,7 @@ class DocumentsMergeContextTest {
 
         DocumentsMergeContext context = new DocumentsMergeContext(
                 polarionService, leftDocIdentifier, rightDocIdentifier,
-                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, diffModel, false);
+                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, workItemsDiffModel, false);
 
         assertEquals(leftModule, context.getSourceModule());
     }
@@ -171,7 +171,7 @@ class DocumentsMergeContextTest {
 
         DocumentsMergeContext context = new DocumentsMergeContext(
                 polarionService, leftDocIdentifier, rightDocIdentifier,
-                MergeDirection.RIGHT_TO_LEFT, LINK_ROLE, LinkRoleDirection.DIRECT, diffModel, false);
+                MergeDirection.RIGHT_TO_LEFT, LINK_ROLE, LinkRoleDirection.DIRECT, workItemsDiffModel, false);
 
         assertEquals(rightModule, context.getSourceModule());
     }
@@ -182,7 +182,7 @@ class DocumentsMergeContextTest {
 
         DocumentsMergeContext context = new DocumentsMergeContext(
                 polarionService, leftDocIdentifier, rightDocIdentifier,
-                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, diffModel, false);
+                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, workItemsDiffModel, false);
 
         assertEquals(rightModule, context.getTargetModule());
     }
@@ -194,7 +194,7 @@ class DocumentsMergeContextTest {
 
         DocumentsMergeContext context = new DocumentsMergeContext(
                 polarionService, leftDocIdentifier, rightDocIdentifier,
-                MergeDirection.RIGHT_TO_LEFT, LINK_ROLE, LinkRoleDirection.DIRECT, diffModel, false);
+                MergeDirection.RIGHT_TO_LEFT, LINK_ROLE, LinkRoleDirection.DIRECT, workItemsDiffModel, false);
 
         assertEquals(leftModule, context.getTargetModule());
     }
@@ -205,7 +205,7 @@ class DocumentsMergeContextTest {
 
         DocumentsMergeContext context = new DocumentsMergeContext(
                 polarionService, leftDocIdentifier, rightDocIdentifier,
-                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, diffModel, false);
+                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, workItemsDiffModel, false);
 
         assertEquals(rightDocIdentifier, context.getTargetDocumentIdentifier());
     }
@@ -217,7 +217,7 @@ class DocumentsMergeContextTest {
 
         DocumentsMergeContext context = new DocumentsMergeContext(
                 polarionService, leftDocIdentifier, rightDocIdentifier,
-                MergeDirection.RIGHT_TO_LEFT, LINK_ROLE, LinkRoleDirection.DIRECT, diffModel, false);
+                MergeDirection.RIGHT_TO_LEFT, LINK_ROLE, LinkRoleDirection.DIRECT, workItemsDiffModel, false);
 
         assertEquals(leftDocIdentifier, context.getTargetDocumentIdentifier());
     }
@@ -228,7 +228,7 @@ class DocumentsMergeContextTest {
 
         DocumentsMergeContext context = new DocumentsMergeContext(
                 polarionService, leftDocIdentifier, rightDocIdentifier,
-                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, diffModel, false);
+                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, workItemsDiffModel, false);
 
         WorkItemsPair pair = new WorkItemsPair();
         pair.setLeftWorkItem(null);
@@ -247,7 +247,7 @@ class DocumentsMergeContextTest {
 
         DocumentsMergeContext context = new DocumentsMergeContext(
                 polarionService, leftDocIdentifier, rightDocIdentifier,
-                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, diffModel, false);
+                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, workItemsDiffModel, false);
 
         WorkItemsPair pair = new WorkItemsPair();
         pair.setLeftWorkItem(WorkItem.builder().id("left1").build());
@@ -266,7 +266,7 @@ class DocumentsMergeContextTest {
 
         DocumentsMergeContext context = new DocumentsMergeContext(
                 polarionService, leftDocIdentifier, rightDocIdentifier,
-                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, diffModel, false);
+                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, workItemsDiffModel, false);
 
         assertNotNull(context.getAffectedModules());
         assertTrue(context.getAffectedModules().isEmpty());
@@ -278,7 +278,7 @@ class DocumentsMergeContextTest {
 
         DocumentsMergeContext context = new DocumentsMergeContext(
                 polarionService, leftDocIdentifier, rightDocIdentifier,
-                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, diffModel, false);
+                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, workItemsDiffModel, false);
         DocumentsMergeContext.AffectedModule affectedModule = DocumentsMergeContext.AffectedModule.builder()
                 .module(mock(IModule.class))
                 .workItem(mock(IWorkItem.class))
@@ -298,7 +298,7 @@ class DocumentsMergeContextTest {
 
         DocumentsMergeContext context = new DocumentsMergeContext(
                 polarionService, leftDocIdentifier, rightDocIdentifier,
-                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, diffModel, false);
+                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, workItemsDiffModel, false);
 
         assertFalse(context.isAllowedReferencedWorkItemMerge());
 
@@ -315,7 +315,7 @@ class DocumentsMergeContextTest {
 
         DocumentsMergeContext context = new DocumentsMergeContext(
                 polarionService, leftDocIdentifier, rightDocIdentifier,
-                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, diffModel, false);
+                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, workItemsDiffModel, false);
 
         assertFalse(context.isPreserveComments());
 
@@ -332,7 +332,7 @@ class DocumentsMergeContextTest {
 
         DocumentsMergeContext context = new DocumentsMergeContext(
                 polarionService, leftDocIdentifier, rightDocIdentifier,
-                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, diffModel, false);
+                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, workItemsDiffModel, false);
 
         IModule.IStructureNode sourceNode = mock(IModule.IStructureNode.class);
         IModule.IStructureNode targetNode = mock(IModule.IStructureNode.class);
@@ -349,7 +349,7 @@ class DocumentsMergeContextTest {
 
         DocumentsMergeContext context = new DocumentsMergeContext(
                 polarionService, leftDocIdentifier, rightDocIdentifier,
-                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, diffModel, false);
+                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, workItemsDiffModel, false);
 
         IWorkItem sourceWorkItem = mock(IWorkItem.class);
         IModule oppositeModule = mock(IModule.class);
@@ -386,7 +386,7 @@ class DocumentsMergeContextTest {
 
         DocumentsMergeContext context = new DocumentsMergeContext(
                 polarionService, leftDocIdentifier, rightDocIdentifier,
-                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, diffModel, false);
+                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, workItemsDiffModel, false);
 
         assertNotNull(context.getSourceDocumentReference());
         assertNotNull(context.getTargetDocumentReference());
@@ -399,7 +399,7 @@ class DocumentsMergeContextTest {
 
         DocumentsMergeContext context = new DocumentsMergeContext(
                 polarionService, leftDocIdentifier, rightDocIdentifier,
-                MergeDirection.RIGHT_TO_LEFT, LINK_ROLE, LinkRoleDirection.DIRECT, diffModel, false);
+                MergeDirection.RIGHT_TO_LEFT, LINK_ROLE, LinkRoleDirection.DIRECT, workItemsDiffModel, false);
 
         assertNotNull(context.getSourceDocumentReference());
         assertNotNull(context.getTargetDocumentReference());
@@ -419,7 +419,7 @@ class DocumentsMergeContextTest {
 
         DocumentsMergeContext context = new DocumentsMergeContext(
                 polarionService, leftWithRevision, rightDocIdentifier,
-                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, diffModel, false);
+                MergeDirection.LEFT_TO_RIGHT, LINK_ROLE, LinkRoleDirection.DIRECT, workItemsDiffModel, false);
 
         assertNotNull(context.getSourceDocumentReference());
     }

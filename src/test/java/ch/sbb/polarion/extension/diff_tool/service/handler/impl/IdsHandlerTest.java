@@ -31,7 +31,7 @@ class IdsHandlerTest {
 
     @BeforeEach
     void init() {
-        TestUtils.mockDiffSettings();
+        TestUtils.mockWorkItemsDiffSettings();
         handler = new IdsHandler();
     }
 

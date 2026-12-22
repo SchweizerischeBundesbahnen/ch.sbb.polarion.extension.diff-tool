@@ -8,7 +8,7 @@ import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DiffField;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemField;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.MergeResult;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.ReferencedItemsHandling;
-import ch.sbb.polarion.extension.diff_tool.rest.model.settings.DiffModel;
+import ch.sbb.polarion.extension.diff_tool.rest.model.settings.WorkItemsDiffModel;
 import ch.sbb.polarion.extension.diff_tool.service.DocumentsChapterMergeContext.MovedText;
 import com.polarion.alm.shared.api.transaction.RunnableInWriteTransaction;
 import com.polarion.alm.shared.api.transaction.TransactionalExecutor;
@@ -926,7 +926,7 @@ class DocumentsChapterMergeServiceTest {
         IWorkItem sourceWorkItem = workItem("SOURCE-1", "requirement");
         withDescription(sourceWorkItem, "<p>a<span id=\"polarion-comment:5\"></span>b<span id=\"polarion-comment:6\"></span></p>");
         DocumentsChapterMergeContext context = documentCommentsContext(Map.of());
-        DiffModel fields = DiffModel.builder().diffFields(List.of(DiffField.builder().key("description").build())).build();
+        WorkItemsDiffModel fields = WorkItemsDiffModel.builder().diffFields(List.of(DiffField.builder().key("description").build())).build();
         when(commentsCopier.copyComments(eq(sourceModule), eq(targetModule), any(), any())).thenReturn(Map.of("5", "17", "6", "18"));
 
         assertEquals(Map.of("5", "17", "6", "18"), documentsChapterMergeService.copyDocumentCommentsOnText(context, sourceWorkItem, fields));
@@ -943,7 +943,7 @@ class DocumentsChapterMergeServiceTest {
         IWorkItem sourceWorkItem = workItem("SOURCE-1", "requirement");
         withDescription(sourceWorkItem, "<p>no comments here</p>");
         DocumentsChapterMergeContext context = documentCommentsContext(Map.of());
-        DiffModel fields = DiffModel.builder().diffFields(List.of(DiffField.builder().key("description").build())).build();
+        WorkItemsDiffModel fields = WorkItemsDiffModel.builder().diffFields(List.of(DiffField.builder().key("description").build())).build();
 
         assertEquals(Map.of(), documentsChapterMergeService.copyDocumentCommentsOnText(context, sourceWorkItem, fields));
 

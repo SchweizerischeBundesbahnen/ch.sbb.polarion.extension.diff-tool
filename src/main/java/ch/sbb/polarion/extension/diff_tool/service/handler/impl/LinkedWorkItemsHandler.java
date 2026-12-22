@@ -117,7 +117,7 @@ public class LinkedWorkItemsHandler implements DiffLifecycleHandler {
         if (role.getName() == null) {
             logger.warn("Link role '%s' with null name encountered: looks like the link role has been removed from configuration".formatted(role.getId()));
         }
-        return context.getDiffModel().getLinkedWorkItemRoles().isEmpty() || context.getDiffModel().getLinkedWorkItemRoles().contains(role.getId());
+        return context.getWorkItemsDiffModel().getLinkedWorkItemRoles().isEmpty() || context.getWorkItemsDiffModel().getLinkedWorkItemRoles().contains(role.getId());
     }
 
     private void processInterlinkedItems(List<String> resultRows, List<ILinkRoleOpt> allRoles,

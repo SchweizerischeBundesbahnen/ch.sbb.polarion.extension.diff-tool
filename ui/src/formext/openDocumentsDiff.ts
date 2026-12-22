@@ -15,6 +15,8 @@ export interface DiffRequest {
   targetRevision: string;
   linkRole: string;
   config: string;
+  /** The fields diff configuration the "Fields" mode starts with. */
+  fieldsConfig: string;
   branched: boolean;
   filter?: WorkItemsFilter;
 }
@@ -79,6 +81,7 @@ export function buildDocumentsDiffUrl(request: DiffRequest, now: number = Date.n
   params.set('targetSpaceId', request.targetSpaceId);
   params.set('targetDocument', request.targetDocument);
   params.set('config', request.config);
+  params.set('fieldsConfig', request.fieldsConfig);
   params.set('compareAs', 'Workitems');
   params.set('branched', String(request.branched));
   if (request.linkRole) {

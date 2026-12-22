@@ -5,7 +5,7 @@ import ch.sbb.polarion.extension.diff_tool.rest.model.diff.LinkRoleDirection;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.MergeDirection;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItem;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemsPair;
-import ch.sbb.polarion.extension.diff_tool.rest.model.settings.DiffModel;
+import ch.sbb.polarion.extension.diff_tool.rest.model.settings.WorkItemsDiffModel;
 import com.polarion.alm.shared.api.model.document.DocumentReference;
 import com.polarion.alm.tracker.model.ILinkRoleOpt;
 import com.polarion.alm.tracker.model.IModule;
@@ -44,8 +44,8 @@ public final class DocumentsMergeContext extends SettingsAwareMergeContext imple
     @SuppressWarnings("java:S107")
     public DocumentsMergeContext(@NotNull PolarionService polarionService, @NotNull DocumentIdentifier leftDocumentIdentifier, @NotNull DocumentIdentifier rightDocumentIdentifier,
                                  @NotNull MergeDirection direction, @NotNull String linkRole, @NotNull LinkRoleDirection linkRoleDirection,
-                                 @NotNull DiffModel diffModel, boolean updateAttachmentReferences) {
-        super(direction, linkRole, linkRoleDirection, diffModel, updateAttachmentReferences);
+                                 @NotNull WorkItemsDiffModel workItemsDiffModel, boolean updateAttachmentReferences) {
+        super(direction, linkRole, linkRoleDirection, workItemsDiffModel, updateAttachmentReferences);
         this.leftDocumentIdentifier = leftDocumentIdentifier;
         this.rightDocumentIdentifier = rightDocumentIdentifier;
 

@@ -16,7 +16,7 @@ describe('nodeForFeature', () => {
   });
 
   it('returns null for features no admin node opens', () => {
-    expect(nodeForFeature('diff-configurations')).toBeNull();
+    expect(nodeForFeature('workitems-diff-configurations')).toBeNull();
     expect(nodeForFeature('merge-authorization')).toBeNull();
   });
 });

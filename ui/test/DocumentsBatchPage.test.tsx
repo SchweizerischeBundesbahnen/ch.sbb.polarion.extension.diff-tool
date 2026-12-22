@@ -20,6 +20,10 @@ const PROJECTS = [
 const LINK_ROLES = [{ id: 'relates_to', name: 'relates to', oppositeName: 'is related to' }];
 
 const CONFIGURATIONS = [{ name: 'Default', scope: '' }];
+const FIELDS_CONFIGURATIONS = [
+  { name: 'Default', scope: '' },
+  { name: 'Specs', scope: '' },
+];
 
 const document_ = (spaceId: string, id: string, title: string, spaceTitle: string = spaceId) => ({
   id: id,
@@ -69,6 +73,7 @@ function routes(overrides: Route[] = []): Route[] {
     { method: 'GET', match: /\/projects$/, json: PROJECTS },
     { method: 'GET', match: /\/projects\/elibrary\/link-roles$/, json: LINK_ROLES },
     { method: 'GET', match: /\/settings\/diff\/names/, json: CONFIGURATIONS },
+    { method: 'GET', match: /\/settings\/fields-diff\/names/, json: FIELDS_CONFIGURATIONS },
     { method: 'GET', match: /\/projects\/elibrary\/documents\/search/, json: SEARCH },
     {
       method: 'GET',
@@ -302,6 +307,7 @@ describe('DocumentsBatchPage', () => {
       expect.objectContaining({
         linkRole: 'relates_to',
         config: 'Default',
+        fieldsConfig: 'Default',
         compareAs: 'Workitems',
         pdf: { paperSize: 'A4', orientation: 'landscape' },
       }),
@@ -483,6 +489,26 @@ describe('DocumentsBatchPage', () => {
 
     setFieldValue(document.querySelector<HTMLSelectElement>('#batch-compare-as')!, 'Workitems');
     await vi.waitFor(() => expect(document.querySelector('#batch-link-role')).not.toBeNull());
+  });
+
+  it('compares the fields with a fields configuration instead of the diff configuration', async () => {
+    await renderPage();
+    expect(document.querySelector('#batch-fields-config')).toBeNull();
+
+    setFieldValue(document.querySelector<HTMLSelectElement>('#batch-compare-as')!, 'Fields');
+
+    await vi.waitFor(() => expect(document.querySelector('#batch-fields-config')).not.toBeNull());
+    expect(document.querySelector('#batch-config')).toBeNull();
+    expect(
+      Array.from(document.querySelectorAll<HTMLOptionElement>('#batch-fields-config option')).map(
+        (option) => option.value,
+      ),
+    ).toEqual(['Default', 'Specs']);
+
+    setFieldValue(document.querySelector<HTMLSelectElement>('#batch-fields-config')!, 'Specs');
+    await vi.waitFor(() =>
+      expect(new URLSearchParams(window.location.search).get('fieldsConfiguration')).toBe('Specs'),
+    );
   });
 
   it('compares the layouts without a link role and without a diff configuration', async () => {

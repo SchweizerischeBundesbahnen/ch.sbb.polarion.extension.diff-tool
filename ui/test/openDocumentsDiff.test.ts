@@ -20,6 +20,7 @@ const REQUEST: DiffRequest = {
   targetRevision: '',
   linkRole: '',
   config: 'Default',
+  fieldsConfig: 'Default',
   branched: false,
 };
 
@@ -46,7 +47,7 @@ describe('buildDocumentsDiffUrl', () => {
     expect(query.replace(/&additionalParams=.*/, '')).toBe(
       'sourceProjectId=elibrary&sourceSpaceId=specification&sourceDocument=Product+Specification' +
         '&targetProjectId=drivepilot&targetSpaceId=design&targetDocument=Design+Spec' +
-        '&config=Default&compareAs=Workitems&branched=false',
+        '&config=Default&fieldsConfig=Default&compareAs=Workitems&branched=false',
     );
     expect(url).not.toContain('linkRole=');
     expect(url).not.toContain('sourceRevision=');
@@ -64,6 +65,7 @@ describe('buildDocumentsDiffUrl', () => {
         targetDocument: 'Design #2',
         targetSpaceId: 'a/b',
         config: '100% Strict & Fast',
+        fieldsConfig: 'Specs & Plans',
         linkRole: 'relates&to',
       },
       NOW,
@@ -74,6 +76,7 @@ describe('buildDocumentsDiffUrl', () => {
     expect(query.get('targetDocument')).toBe('Design #2');
     expect(query.get('targetSpaceId')).toBe('a/b');
     expect(query.get('config')).toBe('100% Strict & Fast');
+    expect(query.get('fieldsConfig')).toBe('Specs & Plans');
     expect(query.get('linkRole')).toBe('relates&to');
     // Nothing leaked into a stray parameter or a fragment.
     expect(Array.from(query.keys()).filter((key) => key === 'sourceDocument')).toHaveLength(1);

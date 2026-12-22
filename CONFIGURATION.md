@@ -101,6 +101,6 @@ Polarion must be restarted for these values to take effect — they are read onc
 ## Extension configuration
 
 1. On the top of the project's navigation pane click ⚙ (Actions) ➙ 🔧 Administration. Project's administration page will be opened.
-2. On the administration's navigation pane select `Diff Tool`. There are 2 sub-menus with different configuration options for Diff Tool.
+2. On the administration's navigation pane select `Diff Tool`. Its sub-menus hold the configuration options of Diff Tool.
 3. They have either `Quick Help` section with short description or their content is self-evident.
 4. To change configuration of Diff Tool extension just edit corresponding section and press `Save` button.

@@ -239,7 +239,7 @@ public class DiffInternalController {
             throw new BadRequestException("Parameters 'leftDocument' and 'rightDocument' should be provided");
         }
         return schedule(DIFF_DOCUMENTS_FIELDS, () ->
-                diffService.getDocumentsFieldsDiff(params.getLeftDocument(), params.getRightDocument(),
+                diffService.getDocumentsFieldsDiff(params.getLeftDocument(), params.getRightDocument(), params.getConfigName(),
                         Boolean.TRUE.equals(params.getCompareEnumsById()), Boolean.TRUE.equals(params.getCompareOnlyMutualFields()))
         );
     }

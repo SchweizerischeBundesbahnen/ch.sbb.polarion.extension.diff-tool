@@ -87,6 +87,7 @@ describe('readPanelProps', () => {
     expect(props.projects).toEqual([{ id: 'a', name: 'A' }]);
     // Absent keys fall back to empty rather than undefined, so the panel never maps over undefined.
     expect(props.configurations).toEqual([]);
+    expect(props.fieldsConfigurations).toEqual([]);
   });
 
   it('degrades to empty props rather than throwing when the attribute is missing or malformed', () => {
@@ -151,6 +152,7 @@ describe('DiffToolPanel', () => {
     const { shadow } = await open();
 
     expect($<HTMLSelectElement>(shadow, '#comparison-config-selector').value).toBe('Default');
+    expect($<HTMLSelectElement>(shadow, '#comparison-fields-config-selector').value).toBe('Default');
   });
 
   it('shows each space by its title, with its ID as the hint', async () => {
@@ -220,6 +222,7 @@ describe('DiffToolPanel', () => {
     await vi.waitFor(() => expect(compareButton(shadow).disabled).toBe(false));
     await selectOption(shadow, 'comparison-link-role-selector', 'relates_to');
     await selectOption(shadow, 'comparison-config-selector', 'Strict');
+    await selectOption(shadow, 'comparison-fields-config-selector', 'Specs');
 
     compareButton(shadow).click();
 
@@ -233,6 +236,7 @@ describe('DiffToolPanel', () => {
     expect(query.get('targetDocument')).toBe('Design Spec');
     expect(query.get('linkRole')).toBe('relates_to');
     expect(query.get('config')).toBe('Strict');
+    expect(query.get('fieldsConfig')).toBe('Specs');
     expect(query.get('branched')).toBe('false');
   });
 
@@ -434,6 +438,7 @@ describe('remembered selections', () => {
     await pickTargetDocument(shadow);
     await selectOption(shadow, 'comparison-link-role-selector', 'relates_to');
     await selectOption(shadow, 'comparison-config-selector', 'Strict');
+    await selectOption(shadow, 'comparison-fields-config-selector', 'Specs');
 
     const { shadow: reopened } = await reopen();
 
@@ -446,6 +451,7 @@ describe('remembered selections', () => {
     await vi.waitFor(() => expect($<HTMLSelectElement>(reopened, '#document-selector').value).toBe('Design Spec'));
     expect($<HTMLSelectElement>(reopened, '#comparison-link-role-selector').value).toBe('relates_to');
     expect($<HTMLSelectElement>(reopened, '#comparison-config-selector').value).toBe('Strict');
+    expect($<HTMLSelectElement>(reopened, '#comparison-fields-config-selector').value).toBe('Specs');
   });
 
   it('stores the choice under the cookie name the legacy dropdown used', async () => {

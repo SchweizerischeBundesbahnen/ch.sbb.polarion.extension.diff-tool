@@ -2,11 +2,11 @@ package ch.sbb.polarion.extension.diff_tool.service.handler.impl;
 
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItem;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemsPairDiffParams;
-import ch.sbb.polarion.extension.diff_tool.rest.model.settings.DiffModel;
+import ch.sbb.polarion.extension.diff_tool.rest.model.settings.WorkItemsDiffModel;
 import ch.sbb.polarion.extension.diff_tool.service.PolarionService;
 import ch.sbb.polarion.extension.diff_tool.service.handler.DiffContext;
-import ch.sbb.polarion.extension.diff_tool.settings.DiffSettings;
-import ch.sbb.polarion.extension.diff_tool.util.DiffModelCachedResource;
+import ch.sbb.polarion.extension.diff_tool.settings.WorkItemsDiffSettings;
+import ch.sbb.polarion.extension.diff_tool.util.WorkItemsDiffModelCachedResource;
 import ch.sbb.polarion.extension.generic.settings.NamedSettingsRegistry;
 import ch.sbb.polarion.extension.generic.settings.SettingName;
 import com.polarion.alm.tracker.model.ILinkRoleOpt;
@@ -67,11 +67,11 @@ class LinkedWorkItemsHandlerTest {
     void testPostProcessAppropriateCase() {
         ITrackerProject trackerProject = mock(ITrackerProject.class);
 
-        DiffSettings settings = mock(DiffSettings.class, Answers.RETURNS_DEEP_STUBS);
+        WorkItemsDiffSettings settings = mock(WorkItemsDiffSettings.class, Answers.RETURNS_DEEP_STUBS);
 
-        when(settings.getFeatureName()).thenReturn(DiffSettings.FEATURE_NAME);
+        when(settings.getFeatureName()).thenReturn(WorkItemsDiffSettings.FEATURE_NAME);
         when(settings.readNames(any())).thenReturn(Set.of(SettingName.builder().id("settingId").name("settingName").build()));
-        when(settings.read(any(), any(), any())).thenReturn(DiffModel.builder().linkedWorkItemRoles(List.of(LINK_ROLE_ID_1)).build());
+        when(settings.read(any(), any(), any())).thenReturn(WorkItemsDiffModel.builder().linkedWorkItemRoles(List.of(LINK_ROLE_ID_1)).build());
         NamedSettingsRegistry.INSTANCE.register(List.of(settings));
 
         IModule document1 = mockDocument("document1", new Date());
@@ -126,8 +126,8 @@ class LinkedWorkItemsHandlerTest {
         assertEquals("to_be_untouched", new LinkedWorkItemsHandler().postProcess("to_be_untouched", context));
 
         // Case #2 - paired WorkItems differ flag in context
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockStatic(DiffModelCachedResource.class)) {
-            mockDiffModelCachedResource.when(() -> DiffModelCachedResource.get(any(), any(), any())).thenReturn(DiffModel.builder().build());
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockStatic(WorkItemsDiffModelCachedResource.class)) {
+            mockWorkItemsDiffModelCachedResource.when(() -> WorkItemsDiffModelCachedResource.get(any(), any(), any())).thenReturn(WorkItemsDiffModel.builder().build());
             context = new DiffContext(null, null, "test", WorkItemsPairDiffParams.builder().pairedWorkItemsDiffer(true).build(), mock(PolarionService.class));
             assertEquals("to_be_untouched", new LinkedWorkItemsHandler().postProcess("to_be_untouched", context));
         }
@@ -147,9 +147,9 @@ class LinkedWorkItemsHandlerTest {
         ILinkedWorkItemStruct linkToA = mockLink(workItemA, LINK_ROLE_ID_1);
         mockLinks(workItemB, List.of(linkToA), List.of());
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockStatic(DiffModelCachedResource.class)) {
-            mockDiffModelCachedResource.when(() -> DiffModelCachedResource.get(any(), any(), any()))
-                    .thenReturn(DiffModel.builder().linkedWorkItemRoles(List.of(LINK_ROLE_ID_1)).build());
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockStatic(WorkItemsDiffModelCachedResource.class)) {
+            mockWorkItemsDiffModelCachedResource.when(() -> WorkItemsDiffModelCachedResource.get(any(), any(), any()))
+                    .thenReturn(WorkItemsDiffModel.builder().linkedWorkItemRoles(List.of(LINK_ROLE_ID_1)).build());
 
             DiffContext context = createContext(workItemA, workItemB);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
@@ -176,7 +176,7 @@ class LinkedWorkItemsHandlerTest {
         ILinkedWorkItemStruct backLinkToA = mockLink(workItemA, LINK_ROLE_ID_1);
         mockLinks(workItemB, List.of(), List.of(backLinkToA));
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of(LINK_ROLE_ID_1))) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of(LINK_ROLE_ID_1))) {
             DiffContext context = createContext(workItemA, workItemB);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -200,7 +200,7 @@ class LinkedWorkItemsHandlerTest {
         mockLinks(workItemA, List.of(mockLink(workItemB, LINK_ROLE_ID_1)), List.of());
         mockLinks(workItemB, List.of(), List.of(mockLink(workItemA, LINK_ROLE_ID_1)));
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of(LINK_ROLE_ID_1))) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of(LINK_ROLE_ID_1))) {
             DiffContext context = createContext(workItemA, workItemB);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -229,7 +229,7 @@ class LinkedWorkItemsHandlerTest {
         ILinkedWorkItemStruct linkB = mockLinkWithRoleAndRevision(targetItem, sharedRole, "rev1");
         mockLinks(workItemB, List.of(linkB), List.of());
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of(LINK_ROLE_ID_1))) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of(LINK_ROLE_ID_1))) {
             DiffContext context = createContext(workItemA, workItemB);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -258,7 +258,7 @@ class LinkedWorkItemsHandlerTest {
         ILinkedWorkItemStruct linkB = mockLinkWithRoleAndRevision(targetItem, sharedRole, "rev2");
         mockLinks(workItemB, List.of(linkB), List.of());
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of(LINK_ROLE_ID_1))) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of(LINK_ROLE_ID_1))) {
             DiffContext context = createContext(workItemA, workItemB);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -290,7 +290,7 @@ class LinkedWorkItemsHandlerTest {
         ILinkedWorkItemStruct linkB = mockLinkWithRole(targetItemC, sharedRole);
         mockLinks(workItemB, List.of(linkB), List.of());
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of(LINK_ROLE_ID_1))) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of(LINK_ROLE_ID_1))) {
             DiffContext context = createContext(workItemA, workItemB);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -325,7 +325,7 @@ class LinkedWorkItemsHandlerTest {
         when(polarionService.getPairedWorkItems(linkedItemB2, "projectA", "pairing-role"))
                 .thenReturn(List.of(linkedItemA2));
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of(LINK_ROLE_ID_1))) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of(LINK_ROLE_ID_1))) {
             DiffContext context = createContextWithService(workItemA, workItemB, polarionService);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -361,7 +361,7 @@ class LinkedWorkItemsHandlerTest {
         when(polarionService.getPairedWorkItems(linkedItemB2, "projectA", "pairing-role"))
                 .thenReturn(List.of());
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of(LINK_ROLE_ID_1))) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of(LINK_ROLE_ID_1))) {
             DiffContext context = createContextWithService(workItemA, workItemB, polarionService);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -375,7 +375,7 @@ class LinkedWorkItemsHandlerTest {
 
     @Test
     void testLinkRoleFiltering_OnlyConfiguredRolesIncluded() {
-        // Only links with roles in DiffModel.linkedWorkItemRoles should be included
+        // Only links with roles in WorkItemsDiffModel.linkedWorkItemRoles should be included
         ITrackerProject trackerProject = mock(ITrackerProject.class);
 
         IModule document = mockDocument("doc", new Date());
@@ -389,7 +389,7 @@ class LinkedWorkItemsHandlerTest {
         ILinkedWorkItemStruct link2 = mockLink(linkedItem2, LINK_ROLE_ID_2); // Not in configured roles
         mockLinks(workItemB, List.of(link1, link2), List.of());
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of(LINK_ROLE_ID_1))) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of(LINK_ROLE_ID_1))) {
             DiffContext context = createContext(workItemA, workItemB);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -417,7 +417,7 @@ class LinkedWorkItemsHandlerTest {
         ILinkedWorkItemStruct link2 = mockLink(linkedItem2, LINK_ROLE_ID_2);
         mockLinks(workItemB, List.of(link1, link2), List.of());
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of())) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of())) {
             DiffContext context = createContext(workItemA, workItemB);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -440,7 +440,7 @@ class LinkedWorkItemsHandlerTest {
         ILinkedWorkItemStruct link = mockLink(linkedItem, LINK_ROLE_ID_1);
         mockLinks(workItemB, List.of(link), List.of());
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of(LINK_ROLE_ID_1))) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of(LINK_ROLE_ID_1))) {
             DiffContext context = createContext(null, workItemB);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -463,7 +463,7 @@ class LinkedWorkItemsHandlerTest {
         ILinkedWorkItemStruct link = mockLink(linkedItem, LINK_ROLE_ID_1);
         mockLinks(workItemA, List.of(link), List.of());
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of(LINK_ROLE_ID_1))) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of(LINK_ROLE_ID_1))) {
             DiffContext context = createContext(workItemA, null);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -486,7 +486,7 @@ class LinkedWorkItemsHandlerTest {
         IWorkItem linkedItem = mockWorkItem(trackerProject, document, "WI-Link", "open");
         mockLinks(sourceWorkItem, List.of(mockLink(linkedItem, LINK_ROLE_ID_1)), List.of());
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of(LINK_ROLE_ID_1))) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of(LINK_ROLE_ID_1))) {
             DiffContext context = createContext(null, sourceWorkItem).reverseStyles(true);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -514,7 +514,7 @@ class LinkedWorkItemsHandlerTest {
         IWorkItem sourceOnly = mockWorkItem(trackerProject, document, "WI-SourceOnly", "open");
         mockLinks(sourceWorkItem, List.of(mockLinkWithRole(sourceOnly, sharedRole)), List.of());
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of(LINK_ROLE_ID_1))) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of(LINK_ROLE_ID_1))) {
             DiffContext context = createContext(targetWorkItem, sourceWorkItem).reverseStyles(true);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -529,7 +529,7 @@ class LinkedWorkItemsHandlerTest {
     @Test
     void testEdgeCase_BothWorkItemsNull_EmptyResult() {
         // Both workItems are null → handler returns diff unchanged (inappropriate case)
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of(LINK_ROLE_ID_1))) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of(LINK_ROLE_ID_1))) {
             DiffContext context = createContext(null, null);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -552,7 +552,7 @@ class LinkedWorkItemsHandlerTest {
         mockLinks(workItemA, List.of(), List.of());
         mockLinks(workItemB, List.of(), List.of());
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of(LINK_ROLE_ID_1))) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of(LINK_ROLE_ID_1))) {
             DiffContext context = createContext(workItemA, workItemB);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -578,7 +578,7 @@ class LinkedWorkItemsHandlerTest {
         ILinkedWorkItemStruct link2 = mockLink(linkedItem2, LINK_ROLE_ID_1);
         mockLinks(workItemB, List.of(link1, link2), List.of());
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of(LINK_ROLE_ID_1))) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of(LINK_ROLE_ID_1))) {
             DiffContext context = createContext(workItemA, workItemB);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -619,7 +619,7 @@ class LinkedWorkItemsHandlerTest {
 
         mockLinks(workItemB, List.of(link), List.of());
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of())) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of())) {
             DiffContext context = createContext(workItemA, workItemB);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -659,7 +659,7 @@ class LinkedWorkItemsHandlerTest {
 
         mockLinks(workItemB, List.of(linkWithNullName, linkWithValidName), List.of());
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of(LINK_ROLE_ID_1))) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of(LINK_ROLE_ID_1))) {
             DiffContext context = createContext(workItemA, workItemB);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -688,7 +688,7 @@ class LinkedWorkItemsHandlerTest {
         ILinkedWorkItemStruct linkB = mockLink(targetItem, LINK_ROLE_ID_1);
         mockLinks(workItemB, List.of(linkB), List.of());
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of(LINK_ROLE_ID_1))) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of(LINK_ROLE_ID_1))) {
             DiffContext context = createContext(workItemA, workItemB);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -729,7 +729,7 @@ class LinkedWorkItemsHandlerTest {
         when(polarionService.getPairedWorkItems(linkedItemB2, "projectA", "pairing-role"))
                 .thenReturn(List.of(linkedItemA2));
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of(LINK_ROLE_ID_1))) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of(LINK_ROLE_ID_1))) {
             DiffContext context = createContextWithService(workItemA, workItemB, polarionService);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -783,7 +783,7 @@ class LinkedWorkItemsHandlerTest {
         mockLinks(workItemA, List.of(linkA), List.of());
         mockLinks(workItemB, List.of(linkB), List.of());
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of(LINK_ROLE_ID_1))) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of(LINK_ROLE_ID_1))) {
             DiffContext context = createContext(workItemA, workItemB);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -813,7 +813,7 @@ class LinkedWorkItemsHandlerTest {
         mockLinks(workItemA, List.of(linkA), List.of());
         mockLinks(workItemB, List.of(linkB), List.of());
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of(LINK_ROLE_ID_1))) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of(LINK_ROLE_ID_1))) {
             DiffContext context = createContext(workItemA, workItemB);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -843,7 +843,7 @@ class LinkedWorkItemsHandlerTest {
         mockLinks(workItemA, List.of(linkA), List.of());
         mockLinks(workItemB, List.of(linkB), List.of());
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of(LINK_ROLE_ID_1))) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of(LINK_ROLE_ID_1))) {
             DiffContext context = createContext(workItemA, workItemB);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -872,7 +872,7 @@ class LinkedWorkItemsHandlerTest {
         mockLinks(workItemA, List.of(linkA), List.of());
         mockLinks(workItemB, List.of(linkB), List.of());
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of(LINK_ROLE_ID_1))) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of(LINK_ROLE_ID_1))) {
             DiffContext context = createContext(workItemA, workItemB);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -905,7 +905,7 @@ class LinkedWorkItemsHandlerTest {
         mockLinks(workItemA, List.of(linkA1, linkA2), List.of());
         mockLinks(workItemB, List.of(linkB1, linkB3), List.of());
 
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockDiffModelResource(List.of(LINK_ROLE_ID_1))) {
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockWorkItemsDiffModelResource(List.of(LINK_ROLE_ID_1))) {
             DiffContext context = createContext(workItemA, workItemB);
             LinkedWorkItemsHandler handler = createPartiallyMockedHandler();
 
@@ -937,9 +937,9 @@ class LinkedWorkItemsHandlerTest {
         assertTrue(handler.isInappropriateCaseForHandler(context2));
 
         // Case 3: pairedWorkItemsDiffer = true
-        try (MockedStatic<DiffModelCachedResource> mockDiffModelCachedResource = mockStatic(DiffModelCachedResource.class)) {
-            mockDiffModelCachedResource.when(() -> DiffModelCachedResource.get(any(), any(), any()))
-                    .thenReturn(DiffModel.builder().build());
+        try (MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelCachedResource = mockStatic(WorkItemsDiffModelCachedResource.class)) {
+            mockWorkItemsDiffModelCachedResource.when(() -> WorkItemsDiffModelCachedResource.get(any(), any(), any()))
+                    .thenReturn(WorkItemsDiffModel.builder().build());
             DiffContext context3 = new DiffContext(null, null, "linkedWorkItems",
                     WorkItemsPairDiffParams.builder().pairedWorkItemsDiffer(true).build(), mock(PolarionService.class));
             assertTrue(handler.isInappropriateCaseForHandler(context3));
@@ -968,10 +968,10 @@ class LinkedWorkItemsHandlerTest {
                 polarionService);
     }
 
-    private MockedStatic<DiffModelCachedResource> mockDiffModelResource(List<String> linkedWorkItemRoles) {
-        MockedStatic<DiffModelCachedResource> mock = mockStatic(DiffModelCachedResource.class);
-        mock.when(() -> DiffModelCachedResource.get(any(), any(), any()))
-                .thenReturn(DiffModel.builder().linkedWorkItemRoles(linkedWorkItemRoles).build());
+    private MockedStatic<WorkItemsDiffModelCachedResource> mockWorkItemsDiffModelResource(List<String> linkedWorkItemRoles) {
+        MockedStatic<WorkItemsDiffModelCachedResource> mock = mockStatic(WorkItemsDiffModelCachedResource.class);
+        mock.when(() -> WorkItemsDiffModelCachedResource.get(any(), any(), any()))
+                .thenReturn(WorkItemsDiffModel.builder().linkedWorkItemRoles(linkedWorkItemRoles).build());
         return mock;
     }
 

@@ -10,7 +10,7 @@ import ch.sbb.polarion.extension.diff_tool.rest.model.diff.MergeResult;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.MergeWorkItemsPair;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.ReferencedItemsHandling;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemField;
-import ch.sbb.polarion.extension.diff_tool.rest.model.settings.DiffModel;
+import ch.sbb.polarion.extension.diff_tool.rest.model.settings.WorkItemsDiffModel;
 import ch.sbb.polarion.extension.diff_tool.service.DocumentsChapterMergeContext.MovedText;
 import ch.sbb.polarion.extension.diff_tool.util.CommentUtils;
 import com.polarion.alm.projects.model.IUniqueObject;
@@ -569,10 +569,10 @@ public class DocumentsChapterMergeService {
         // The comments come first: the text copied right after them names them, and it can only name the copies.
         // The text names only document comments: the comments of the work item itself have no marker in it.
         commentsCopier.copyComments(sourceWorkItem, createdWorkItem);
-        DiffModel fieldsToCopy = fieldsToCopy(sourceWorkItem, context.getSourceModule());
+        WorkItemsDiffModel fieldsToCopy = fieldsToCopy(sourceWorkItem, context.getSourceModule());
         // The markers in a referenced work item name comments of the document it belongs to, not of the source one
         context.setCommentIdMapping(sourceNode.external() ? Map.of() : copyDocumentCommentsOnText(context, sourceWorkItem, fieldsToCopy));
-        context.setCurrentDiffModel(fieldsToCopy);
+        context.setCurrentWorkItemsDiffModel(fieldsToCopy);
         mergeService.merge(sourceWorkItem, createdWorkItem, context, new MergeWorkItemsPair(sourceWorkItem, createdWorkItem, List.of()));
         Text copiedDescription = createdWorkItem.getDescription();
         mergeService.insertNode(createdWorkItem, context.getTargetModule(), parentNode, index, false);
@@ -668,7 +668,7 @@ public class DocumentsChapterMergeService {
      */
     @VisibleForTesting
     @NotNull
-    Map<String, String> copyDocumentCommentsOnText(@NotNull DocumentsChapterMergeContext context, @NotNull IWorkItem sourceWorkItem, @NotNull DiffModel fields) {
+    Map<String, String> copyDocumentCommentsOnText(@NotNull DocumentsChapterMergeContext context, @NotNull IWorkItem sourceWorkItem, @NotNull WorkItemsDiffModel fields) {
         Set<String> commentIds = new HashSet<>();
         for (DiffField field : fields.getDiffFields()) {
             if (polarionService.getFieldValue(sourceWorkItem, field.getKey()) instanceof Text text) {
@@ -693,7 +693,7 @@ public class DocumentsChapterMergeService {
      */
     @VisibleForTesting
     @NotNull
-    DiffModel fieldsToCopy(@NotNull IWorkItem workItem, @NotNull IModule module) {
+    WorkItemsDiffModel fieldsToCopy(@NotNull IWorkItem workItem, @NotNull IModule module) {
         IContextId contextId = module.getProject().getContextId();
         List<WorkItemField> standardFields = polarionService.getStandardFields().stream().filter(PolarionService.deletableFieldsFilter).toList();
         List<DiffField> diffFields = polarionService.getDeletableFields(workItem, contextId, standardFields).stream()
@@ -702,7 +702,7 @@ public class DocumentsChapterMergeService {
                 .filter(key -> polarionService.getFieldValue(workItem, key) != null)
                 .map(key -> DiffField.builder().key(key).build())
                 .toList();
-        return DiffModel.builder().diffFields(diffFields).build();
+        return WorkItemsDiffModel.builder().diffFields(diffFields).build();
     }
 
     /**

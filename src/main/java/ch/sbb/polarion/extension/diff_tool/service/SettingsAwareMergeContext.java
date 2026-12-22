@@ -6,7 +6,7 @@ import ch.sbb.polarion.extension.diff_tool.rest.model.diff.LinkRoleDirection;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.MergeDirection;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItem;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemsPair;
-import ch.sbb.polarion.extension.diff_tool.rest.model.settings.DiffModel;
+import ch.sbb.polarion.extension.diff_tool.rest.model.settings.WorkItemsDiffModel;
 import com.polarion.alm.tracker.model.IWorkItem;
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
@@ -15,14 +15,14 @@ import org.jetbrains.annotations.NotNull;
 public abstract class SettingsAwareMergeContext extends MergeContext {
     protected final String linkRole;
     protected final LinkRoleDirection linkRoleDirection;
-    protected final DiffModel diffModel;
+    protected final WorkItemsDiffModel workItemsDiffModel;
 
     protected SettingsAwareMergeContext(@NotNull MergeDirection direction, @NotNull String linkRole, @NotNull LinkRoleDirection linkRoleDirection,
-                                        @NotNull DiffModel diffModel, boolean updateAttachmentReferences) {
+                                        @NotNull WorkItemsDiffModel workItemsDiffModel, boolean updateAttachmentReferences) {
         super(direction, updateAttachmentReferences);
         this.linkRole = linkRole;
         this.linkRoleDirection = linkRoleDirection;
-        this.diffModel = diffModel;
+        this.workItemsDiffModel = workItemsDiffModel;
     }
 
     public WorkItem getSourceWorkItem(WorkItemsPair pair) {

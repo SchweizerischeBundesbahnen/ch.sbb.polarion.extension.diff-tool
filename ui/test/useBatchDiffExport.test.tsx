@@ -16,7 +16,12 @@ const pair = (name: string): DocumentPair => ({
   targetRevision: '',
 });
 
-const SETTINGS: BatchSettings = { ...DEFAULT_EXPORT_OPTIONS, linkRole: 'relates_to', config: 'Default' };
+const SETTINGS: BatchSettings = {
+  ...DEFAULT_EXPORT_OPTIONS,
+  linkRole: 'relates_to',
+  config: 'Default',
+  fieldsConfig: 'Default',
+};
 
 const PDF = new Blob(['%PDF']);
 

@@ -17,13 +17,14 @@ import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItem;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemField;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemsMergeParams;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItemsPair;
-import ch.sbb.polarion.extension.diff_tool.rest.model.settings.DiffModel;
+import ch.sbb.polarion.extension.diff_tool.rest.model.settings.WorkItemsDiffModel;
+import ch.sbb.polarion.extension.diff_tool.rest.model.settings.FieldsDiffModel;
 import ch.sbb.polarion.extension.diff_tool.rest.model.settings.LinkRole;
 import ch.sbb.polarion.extension.diff_tool.service.cleaners.FieldCleaner;
 import ch.sbb.polarion.extension.diff_tool.service.cleaners.ListFieldCleaner;
 import ch.sbb.polarion.extension.diff_tool.service.cleaners.NonListFieldCleaner;
 import ch.sbb.polarion.extension.diff_tool.util.CommentUtils;
-import ch.sbb.polarion.extension.diff_tool.util.DiffModelCachedResource;
+import ch.sbb.polarion.extension.diff_tool.util.WorkItemsDiffModelCachedResource;
 import ch.sbb.polarion.extension.generic.regex.RegexMatcher;
 import com.polarion.alm.shared.api.model.document.internal.InternalDocument;
 import com.polarion.alm.shared.api.model.document.internal.InternalUpdatableDocument;
@@ -119,9 +120,9 @@ public class MergeService {
         // Evict cache of work items of specified documents before merging their work items, as after merge cache can become invalid
         polarionService.evictDocumentsCache(documentIdentifier1, documentIdentifier2);
 
-        DiffModel diffModel = DiffModelCachedResource.get(documentIdentifier1.getProjectId(), mergeParams.getConfigName(), mergeParams.getConfigCacheBucketId());
+        WorkItemsDiffModel workItemsDiffModel = WorkItemsDiffModelCachedResource.get(documentIdentifier1.getProjectId(), mergeParams.getConfigName(), mergeParams.getConfigCacheBucketId());
         DocumentsMergeContext context = new DocumentsMergeContext(polarionService, documentIdentifier1, documentIdentifier2, mergeParams.getMergeDirection(),
-                mergeParams.getLinkRole(), mergeParams.getLinkRoleDirection(), diffModel, mergeParams.isUpdateAttachmentReferences())
+                mergeParams.getLinkRole(), mergeParams.getLinkRoleDirection(), workItemsDiffModel, mergeParams.isUpdateAttachmentReferences())
                 .setAllowReferencedWorkItemMerge(mergeParams.isAllowedReferencedWorkItemMerge())
                 .setPreserveComments(mergeParams.isPreserveComments())
                 .setCopyMissingDocumentAttachments(mergeParams.isCopyMissingDocumentAttachments());
@@ -191,8 +192,15 @@ public class MergeService {
             return MergeResult.builder().success(false).mergeNotAuthorized(true).build();
         }
 
+        // The diff showed only the fields of this configuration, so no other field may be merged
+        FieldsDiffModel model = polarionService.getFieldsDiffModel(mergeParams.getLeftDocument().getProjectId(), mergeParams.getConfigName());
+
         TransactionalExecutor.executeInWriteTransaction(transaction -> {
             for (String fieldId : mergeParams.getFieldIds()) {
+                if (!model.getDiffFields().contains(fieldId)) {
+                    context.reportEntry(WARNING, fieldId, "not copied, the field is not part of configuration '%s'".formatted(mergeParams.getConfigName()));
+                    continue;
+                }
                 try {
                     target.setValue(fieldId, source.getValue(fieldId));
                     context.reportEntry(COPIED, fieldId, "value successfully copied");
@@ -293,9 +301,9 @@ public class MergeService {
 
     public MergeResult mergeWorkItems(@NotNull WorkItemsMergeParams mergeParams) {
         String leftProjectId = mergeParams.getLeftProject().getId();
-        DiffModel diffModel = DiffModelCachedResource.get(leftProjectId, mergeParams.getConfigName(), mergeParams.getConfigCacheBucketId());
+        WorkItemsDiffModel workItemsDiffModel = WorkItemsDiffModelCachedResource.get(leftProjectId, mergeParams.getConfigName(), mergeParams.getConfigCacheBucketId());
         WorkItemsMergeContext context = new WorkItemsMergeContext(mergeParams.getLeftProject(), mergeParams.getRightProject(),
-                mergeParams.getMergeDirection(), mergeParams.getLinkRole(), mergeParams.getLinkRoleDirection(), diffModel, mergeParams.isUpdateAttachmentReferences());
+                mergeParams.getMergeDirection(), mergeParams.getLinkRole(), mergeParams.getLinkRoleDirection(), workItemsDiffModel, mergeParams.isUpdateAttachmentReferences());
 
         if (!polarionService.userAuthorizedForMerge(context.getTargetProject().getId())) {
             return MergeResult.builder().success(false).mergeNotAuthorized(true).build();
@@ -637,7 +645,7 @@ public class MergeService {
             }
             removeWrongHyperlinks(createdWorkItem, context, pair);
 
-            List<DiffField> allowedFields = context.getDiffModel().getDiffFields().stream().filter(pair::fieldSelectedForMerge).toList();
+            List<DiffField> allowedFields = context.getWorkItemsDiffModel().getDiffFields().stream().filter(pair::fieldSelectedForMerge).toList();
 
             cleanUpFields(createdWorkItem, context.getTargetModule().getProject().getContextId(), allowedFields, new NonListFieldCleaner());
             cleanUpFields(createdWorkItem, context.getTargetModule().getProject().getContextId(), allowedFields, new ListFieldCleaner());
@@ -728,8 +736,8 @@ public class MergeService {
     }
 
     private boolean isHyperlinkRoleAllowedInConfiguration(HyperlinkStruct link, ITypeOpt type, SettingsAwareMergeContext context) {
-        return context.getDiffModel().getHyperlinkRoles().isEmpty() ||
-                context.getDiffModel().getHyperlinkRoles().contains((type == null ? "" : type.getId()) + "#" + link.getRole().getId());
+        return context.getWorkItemsDiffModel().getHyperlinkRoles().isEmpty() ||
+                context.getWorkItemsDiffModel().getHyperlinkRoles().contains((type == null ? "" : type.getId()) + "#" + link.getRole().getId());
     }
 
     @VisibleForTesting
@@ -810,7 +818,7 @@ public class MergeService {
     }
 
     void merge(IWorkItem source, IWorkItem target, SettingsAwareMergeContext context, MergeWorkItemsPair pair) {
-        for (DiffField field : orderForMerge(context.getDiffModel().getDiffFields())) {
+        for (DiffField field : orderForMerge(context.getWorkItemsDiffModel().getDiffFields())) {
             if (shouldMergeField(field, pair)) {
                 mergeField(source, target, context, pair, field);
             }
@@ -1071,7 +1079,7 @@ public class MergeService {
     }
 
     private Collection<ILinkedWorkItemStruct> filterLinksByRoles(Collection<ILinkedWorkItemStruct> links, SettingsAwareMergeContext context) {
-        List<String> allowedRoles = context.getDiffModel().getLinkedWorkItemRoles();
+        List<String> allowedRoles = context.getWorkItemsDiffModel().getLinkedWorkItemRoles();
         if (allowedRoles.isEmpty()) {
             return links;
         }

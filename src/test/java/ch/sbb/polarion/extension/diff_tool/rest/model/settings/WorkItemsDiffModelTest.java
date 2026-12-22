@@ -20,9 +20,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-class DiffModelTest {
+class WorkItemsDiffModelTest {
 
-    private static Stream<Arguments> testValuesForDiffModel() {
+    private static Stream<Arguments> testValuesForWorkItemsDiffModel() {
         return Stream.of(
                 Arguments.of(null, null, List.of(), List.of(), List.of(), List.of()),
                 Arguments.of("", null, List.of(), List.of(), List.of(), List.of()),
@@ -85,12 +85,12 @@ class DiffModelTest {
     }
 
     @ParameterizedTest
-    @MethodSource("testValuesForDiffModel")
+    @MethodSource("testValuesForWorkItemsDiffModel")
     void getProperExpectedResults(String locationContent, String expectedBundleTimestamp,
                                   List<DiffField> expectedFields, List<String> expectedStatusesToIgnore,
                                   List<String> expectedHyperlinkRoles, List<String> expectedLinkedWorkItemRoles) {
 
-        DiffModel model = new DiffModel();
+        WorkItemsDiffModel model = new WorkItemsDiffModel();
         model.deserialize(locationContent);
 
         assertEquals(expectedBundleTimestamp, model.getBundleTimestamp());
@@ -100,7 +100,7 @@ class DiffModelTest {
         assertEquals(expectedLinkedWorkItemRoles, model.getLinkedWorkItemRoles());
     }
 
-    private static Stream<Arguments> testInvalidValuesForDiffModel() {
+    private static Stream<Arguments> testInvalidValuesForWorkItemsDiffModel() {
         return Stream.of(
                 Arguments.of(String.format(
                                 "-----BEGIN DIFF FIELDS-----%1$s" +
@@ -126,9 +126,9 @@ class DiffModelTest {
     }
 
     @ParameterizedTest
-    @MethodSource("testInvalidValuesForDiffModel")
+    @MethodSource("testInvalidValuesForWorkItemsDiffModel")
     void getProperInvalidResults(String modelContent, String expectedMessage) {
-        DiffModel model = new DiffModel();
+        WorkItemsDiffModel model = new WorkItemsDiffModel();
 
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> model.deserialize(modelContent));
         assertEquals(expectedMessage, exception.getMessage());
@@ -146,7 +146,7 @@ class DiffModelTest {
         when(polarionService.getModule(leftIdentifier)).thenReturn(leftModule);
         when(polarionService.getModule(rightIdentifier)).thenReturn(rightModule);
 
-        DiffModel model = mock(DiffModel.class);
+        WorkItemsDiffModel model = mock(WorkItemsDiffModel.class);
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () ->
                 new DocumentsMergeContext(polarionService, leftIdentifier, rightIdentifier, MergeDirection.LEFT_TO_RIGHT, "someLinkRole", LinkRoleDirection.DIRECT, model, false));
         assertEquals("No link role could be found by ID 'someLinkRole'", exception.getMessage());

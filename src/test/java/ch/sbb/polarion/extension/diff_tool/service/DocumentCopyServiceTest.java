@@ -5,10 +5,10 @@ import ch.sbb.polarion.extension.diff_tool.rest.model.DocumentDuplicateParams;
 import ch.sbb.polarion.extension.diff_tool.rest.model.DocumentIdentifier;
 import ch.sbb.polarion.extension.diff_tool.rest.model.HandleReferencesType;
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.DiffField;
-import ch.sbb.polarion.extension.diff_tool.rest.model.settings.DiffModel;
+import ch.sbb.polarion.extension.diff_tool.rest.model.settings.WorkItemsDiffModel;
 import ch.sbb.polarion.extension.diff_tool.service.cleaners.ListFieldCleaner;
 import ch.sbb.polarion.extension.diff_tool.service.cleaners.NonListFieldCleaner;
-import ch.sbb.polarion.extension.diff_tool.util.DiffModelCachedResource;
+import ch.sbb.polarion.extension.diff_tool.util.WorkItemsDiffModelCachedResource;
 import com.polarion.alm.projects.IProjectService;
 import com.polarion.alm.projects.model.IProject;
 import com.polarion.alm.projects.model.IUser;
@@ -84,7 +84,7 @@ class DocumentCopyServiceTest {
 
     private MockedStatic<TransactionalExecutor> transactionalExecutorMockedStatic;
 
-    private MockedStatic<DiffModelCachedResource> mockModelCache;
+    private MockedStatic<WorkItemsDiffModelCachedResource> mockModelCache;
 
     @BeforeEach
     void init() {
@@ -92,9 +92,9 @@ class DocumentCopyServiceTest {
         mergeService = mock(MergeService.class);
         copyService = spy(new DocumentCopyService(polarionService, mergeService));
 
-        mockModelCache = mockStatic(DiffModelCachedResource.class);
-        DiffModel cachedModel = mock(DiffModel.class);
-        mockModelCache.when(() -> DiffModelCachedResource.get(anyString(), anyString(), nullable(String.class))).thenReturn(cachedModel);
+        mockModelCache = mockStatic(WorkItemsDiffModelCachedResource.class);
+        WorkItemsDiffModel cachedModel = mock(WorkItemsDiffModel.class);
+        mockModelCache.when(() -> WorkItemsDiffModelCachedResource.get(anyString(), anyString(), nullable(String.class))).thenReturn(cachedModel);
 
         transactionalExecutorMockedStatic = Mockito.mockStatic(TransactionalExecutor.class);
         internalWriteTransactionMock = mock(InternalWriteTransaction.class);

@@ -1,7 +1,7 @@
 package ch.sbb.polarion.extension.diff_tool.service.handler.impl;
 
 import ch.sbb.polarion.extension.diff_tool.rest.model.diff.WorkItem;
-import ch.sbb.polarion.extension.diff_tool.rest.model.settings.DiffModel;
+import ch.sbb.polarion.extension.diff_tool.rest.model.settings.WorkItemsDiffModel;
 import ch.sbb.polarion.extension.diff_tool.service.handler.DiffContext;
 import com.polarion.alm.tracker.internal.model.HyperlinkStruct;
 import com.polarion.alm.tracker.model.IHyperlinkRoleOpt;
@@ -49,7 +49,7 @@ class HyperlinksHandlerTest {
         context.setWorkItemA(mock(WorkItem.class, RETURNS_DEEP_STUBS));
         context.setWorkItemB(mock(WorkItem.class, RETURNS_DEEP_STUBS));
 
-        context.setDiffModel(mock(DiffModel.class, RETURNS_DEEP_STUBS));
+        context.setWorkItemsDiffModel(mock(WorkItemsDiffModel.class, RETURNS_DEEP_STUBS));
 
         ITypeOpt typeA = mock(ITypeOpt.class);
         when(typeA.getId()).thenReturn("someType");
@@ -71,7 +71,7 @@ class HyperlinksHandlerTest {
         when(context.getWorkItemA().getUnderlyingObject().getHyperlinks()).thenReturn(hyperlinksA);
         when(context.getWorkItemB().getUnderlyingObject().getHyperlinks()).thenReturn(hyperlinksB);
 
-        when(context.getDiffModel().getHyperlinkRoles()).thenReturn(List.of("someType#role1", "someType#role2"));
+        when(context.getWorkItemsDiffModel().getHyperlinkRoles()).thenReturn(List.of("someType#role1", "someType#role2"));
         return context;
     }
 
