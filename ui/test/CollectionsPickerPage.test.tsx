@@ -2,6 +2,7 @@ import { pageViolations } from '@sbb-polarion/react-sbb-polarion/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-react';
 import CollectionsPickerPage from '../src/topics/CollectionsPickerPage';
+import { setFieldValue } from './formextHelpers';
 import { type FetchMock, type Route, installFetchMock } from './mockFetch';
 
 // Behaviour of the port of collections.jsp + CollectionsDiffWidgetRenderer: two tables side by side, one
@@ -16,6 +17,10 @@ const PROJECTS = [
 
 const LINK_ROLES = [{ id: 'relates_to', name: 'relates to', oppositeName: 'is related to' }];
 const CONFIGURATIONS = [{ name: 'Default', scope: '' }];
+const FIELDS_CONFIGURATIONS = [
+  { name: 'Default', scope: '' },
+  { name: 'Specs', scope: '' },
+];
 
 const collection = (id: string, projectId: string) => ({
   id: id,
@@ -42,6 +47,7 @@ function routes(overrides: Route[] = []): Route[] {
     { method: 'GET', match: /\/projects$/, json: PROJECTS },
     { method: 'GET', match: /\/projects\/elibrary\/link-roles$/, json: LINK_ROLES },
     { method: 'GET', match: /\/settings\/diff\/names/, json: CONFIGURATIONS },
+    { method: 'GET', match: /\/settings\/fields-diff\/names/, json: FIELDS_CONFIGURATIONS },
     {
       method: 'GET',
       match: /\/projects\/elibrary\/collections\/search/,
@@ -58,12 +64,14 @@ function routes(overrides: Route[] = []): Route[] {
 const columns = () => Array.from(document.querySelectorAll('.columns .column'));
 const radios = (side: 'source' | 'target') =>
   Array.from(document.querySelectorAll<HTMLInputElement>(`input[name="${side}-collection"]`));
+const fieldsConfigSelect = () => document.querySelector<HTMLSelectElement>('#fields-config-selector')!;
 const compareButton = () => document.querySelector<HTMLButtonElement>('#compare-items')!;
 
 async function renderPage(fetchMock: FetchMock = installFetchMock(routes())) {
   render(<CollectionsPickerPage />);
   await vi.waitFor(() => expect(radios('source').length).toBe(1));
   await vi.waitFor(() => expect(radios('target').length).toBe(2));
+  await vi.waitFor(() => expect(fieldsConfigSelect().value).toBe('Default'));
   return fetchMock;
 }
 
@@ -147,8 +155,48 @@ describe('CollectionsPickerPage', () => {
     expect(open).toHaveBeenCalledWith(
       '/polarion/diff-tool-app/ui/app/collections.html' +
         '?sourceProjectId=elibrary&sourceCollectionId=c1&targetProjectId=drivepilot&targetCollectionId=c3' +
-        '&linkRole=relates_to&config=Default&compareAs=Workitems',
+        '&linkRole=relates_to&config=Default&fieldsConfig=Default&compareAs=Workitems',
       '_blank',
+    );
+  });
+
+  it('offers the fields configurations of the source project next to the work items ones', async () => {
+    const fetchMock = await renderPage();
+
+    expect(document.querySelector('label[for="config-selector"]')!.textContent).toBe('WorkItems configuration:');
+    expect(document.querySelector('label[for="fields-config-selector"]')!.textContent).toBe('Fields configuration:');
+    await vi.waitFor(() =>
+      expect(Array.from(fieldsConfigSelect().options).map((option) => option.value)).toEqual(['Default', 'Specs']),
+    );
+    expect(
+      fetchMock.mock.calls.some(([url]) => String(url).endsWith('/settings/fields-diff/names?scope=project/elibrary/')),
+    ).toBe(true);
+  });
+
+  it('hands the chosen fields configuration over to the comparison', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    await renderPage();
+
+    setFieldValue(fieldsConfigSelect(), 'Specs');
+    await vi.waitFor(() =>
+      expect(new URLSearchParams(window.location.search).get('fieldsConfiguration')).toBe('Specs'),
+    );
+    radios('source')[0].click();
+    radios('target')[0].click();
+    await vi.waitFor(() => expect(compareButton().disabled).toBe(false));
+    compareButton().click();
+
+    expect(open).toHaveBeenCalledWith(expect.stringContaining('&config=Default&fieldsConfig=Specs&'), '_blank');
+  });
+
+  it('reports fields configurations which could not be loaded', async () => {
+    installFetchMock(routes([{ method: 'GET', match: /\/settings\/fields-diff\/names/, status: 500, json: {} }]));
+    render(<CollectionsPickerPage />);
+
+    await vi.waitFor(() =>
+      expect(document.querySelector('.alert-error')!.textContent).toContain(
+        'Error occurred loading fields configurations',
+      ),
     );
   });
 

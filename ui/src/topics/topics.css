@@ -107,6 +107,12 @@
   width: 100px;
 }
 
+/* The collections topic names two configurations, and their labels do not fit into 100px on one line. */
+.diff-topics .main-pane:has(#fields-config-selector) > .link-role > label,
+.diff-topics .main-pane:has(#fields-config-selector) > .configuration > label {
+  width: 170px;
+}
+
 .diff-topics .target-project,
 .diff-topics .link-role,
 .diff-topics .configuration,
