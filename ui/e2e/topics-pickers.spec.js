@@ -49,6 +49,7 @@ async function stubRest(page) {
   await page.route('**/rest/internal/projects', (route) => route.fulfill(json(PROJECTS)));
   await page.route('**/rest/internal/projects/*/link-roles', (route) => route.fulfill(json(LINK_ROLES)));
   await page.route('**/rest/internal/settings/diff/names**', (route) => route.fulfill(json(CONFIGURATIONS)));
+  await page.route('**/rest/internal/settings/fields-diff/names**', (route) => route.fulfill(json(CONFIGURATIONS)));
   await page.route('**/rest/internal/projects/elibrary/workitems/search**', (route) =>
     route.fulfill(json(searchResult([workItem('EL-1'), workItem('EL-2')], 'elibrary'))),
   );
@@ -165,6 +166,7 @@ test.describe('collections picker topic', () => {
     expect(url.pathname).toBe('/polarion/diff-tool-app/ui/app/collections.html');
     expect(url.searchParams.get('sourceCollectionId')).toBe('c1');
     expect(url.searchParams.get('targetCollectionId')).toBe('c2');
+    expect(url.searchParams.get('fieldsConfig')).toBe('Default');
     expect(url.searchParams.get('compareAs')).toBe('Workitems');
   });
 });

@@ -21,6 +21,7 @@ const COLLECTIONS_REQUEST = {
   targetCollectionId: 'c2',
   linkRole: 'relates_to',
   config: 'Default',
+  fieldsConfig: 'Specs',
 };
 
 afterEach(() => {
@@ -95,8 +96,14 @@ describe('openCollectionsDiff', () => {
     expect(buildCollectionsDiffUrl(COLLECTIONS_REQUEST)).toBe(
       '/polarion/diff-tool-app/ui/app/collections.html' +
         '?sourceProjectId=elibrary&sourceCollectionId=c1&targetProjectId=drivepilot&targetCollectionId=c2' +
-        '&linkRole=relates_to&config=Default&compareAs=Workitems',
+        '&linkRole=relates_to&config=Default&fieldsConfig=Specs&compareAs=Workitems',
     );
+  });
+
+  it('percent-encodes the fields configuration', () => {
+    const url = buildCollectionsDiffUrl({ ...COLLECTIONS_REQUEST, fieldsConfig: 'Specs & Plans' });
+
+    expect(new URLSearchParams(url.split('?')[1]).get('fieldsConfig')).toBe('Specs & Plans');
   });
 
   it('opens the comparison in a new tab', () => {

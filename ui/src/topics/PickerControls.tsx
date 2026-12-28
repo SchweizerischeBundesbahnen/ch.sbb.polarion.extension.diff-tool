@@ -26,6 +26,12 @@ interface PickerControlsProps {
   configurations?: SettingName[];
   configuration?: string;
   onConfigurationChange?: (value: string) => void;
+  /** The label of the configuration select; "Configuration:" by default. */
+  configurationLabel?: string;
+  /** The fields diff configuration select. Only the collections picker shows it: work items have no document fields. */
+  fieldsConfigurations?: SettingName[];
+  fieldsConfiguration?: string;
+  onFieldsConfigurationChange?: (value: string) => void;
   error?: string | null;
 }
 
@@ -76,6 +82,10 @@ export default function PickerControls({
   configurations,
   configuration,
   onConfigurationChange,
+  configurationLabel = 'Configuration:',
+  fieldsConfigurations,
+  fieldsConfiguration,
+  onFieldsConfigurationChange,
   error,
 }: Readonly<PickerControlsProps>) {
   return (
@@ -117,12 +127,25 @@ export default function PickerControls({
 
       {onConfigurationChange ? (
         <div className="configuration">
-          <label htmlFor="config-selector">Configuration:</label>
+          <label htmlFor="config-selector">{configurationLabel}</label>
           <SearchableSelect
             id="config-selector"
             value={configuration ?? ''}
             onChange={onConfigurationChange}
             options={(configurations ?? []).map((setting) => ({ id: setting.name, name: setting.name }))}
+            placeholder="Select Configuration..."
+          />
+        </div>
+      ) : null}
+
+      {onFieldsConfigurationChange ? (
+        <div className="configuration">
+          <label htmlFor="fields-config-selector">Fields configuration:</label>
+          <SearchableSelect
+            id="fields-config-selector"
+            value={fieldsConfiguration ?? ''}
+            onChange={onFieldsConfigurationChange}
+            options={(fieldsConfigurations ?? []).map((setting) => ({ id: setting.name, name: setting.name }))}
             placeholder="Select Configuration..."
           />
         </div>

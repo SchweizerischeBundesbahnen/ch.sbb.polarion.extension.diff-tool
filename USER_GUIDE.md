@@ -44,7 +44,7 @@ the project first, see [Configuration](CONFIGURATION.md).
 1. In Polarion navigation tree choose Diff Tool ➙ Collections.
 2. You will see 2 tables listing collections. Left one is displaying collections from current project, right one is displaying collections from project selected in dropdown Target project.
 3. Select one collection from left table and one collection from right table, preliminary filtering them to show ones you need.
-4. Choose link role by which work items to be linked, then click Compare button.
+4. Choose link role by which work items to be linked, WorkItems configuration and Fields configuration, then click Compare button.
 5. Another tab will be opened in browser listing documents differences. One pair of documents is shown at a time: choose another document of the collections in side pane, in the `Source documents` list. Each document is compared in the revision its collection holds it in, or in HEAD if the collection does not fix one. Later you can select certain differences and merge them from left to right document. Merging is possible only into a document in HEAD.
 
 ## Batch PDF export of documents diffs
@@ -116,7 +116,7 @@ The `Fields` comparison compares the custom fields of the two documents.
 - Only the fields listed in the chosen fields diff configuration are compared and merged.
 - A configuration with no field listed compares nothing. The `Default` configuration lists no field until an
   administrator saves one.
-- Choose the configuration in the `Fields configuration` field of the Documents Comparison form.
+- Choose the configuration in the `Fields configuration` field of the Documents Comparison form or of the Collections page.
 - Change it later in the configuration pane of the diff view.
 - The configuration is read from the project of the left document.
 
