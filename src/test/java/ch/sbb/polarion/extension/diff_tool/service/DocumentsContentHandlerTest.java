@@ -539,6 +539,15 @@ class DocumentsContentHandlerTest {
     }
 
     @Test
+    void testDocumentWithoutAPageHasNoHeadingLevelToAlign() {
+        IModule targetModule = mock(IModule.class);
+
+        handler.alignHeadingLevel(targetModule, "BB-10", "BB-1");
+
+        verify(targetModule, never()).setHomePageContent(any());
+    }
+
+    @Test
     void testMergedWorkItemsWhichAreAlreadyInPlaceAreNotMoved() {
         String documentContent = anchor("h2", "BB-1") + anchor("h3", "BB-10") + anchor("div", "BB-11")
                 + text("existing") + anchor("div", "BB-9");
