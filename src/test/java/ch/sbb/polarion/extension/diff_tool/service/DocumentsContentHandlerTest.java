@@ -515,6 +515,30 @@ class DocumentsContentHandlerTest {
     }
 
     @Test
+    void testHeadingGetsTheLevelOfTheReferenceHeading() {
+        IModule targetModule = mock(IModule.class);
+        when(targetModule.getHomePageContent()).thenReturn(Text.html(anchor("h2", "BB-1") + text("existing") + anchor("h1", "BB-10") + anchor("h2", "BB-2")));
+
+        handler.alignHeadingLevel(targetModule, "BB-10", "BB-1");
+
+        ArgumentCaptor<Text> contentCaptor = ArgumentCaptor.forClass(Text.class);
+        verify(targetModule).setHomePageContent(contentCaptor.capture());
+        assertEquals(anchor("h2", "BB-1") + text("existing") + anchor("h2", "BB-10") + anchor("h2", "BB-2"), contentCaptor.getValue().getContent());
+    }
+
+    @Test
+    void testPageIsLeftAloneWhenThereIsNoHeadingLevelToAlign() {
+        IModule targetModule = mock(IModule.class);
+        when(targetModule.getHomePageContent()).thenReturn(Text.html(anchor("h2", "BB-1") + anchor("h2", "BB-10")));
+
+        handler.alignHeadingLevel(targetModule, "BB-10", "BB-1");
+        handler.alignHeadingLevel(targetModule, "BB-404", "BB-1");
+        handler.alignHeadingLevel(targetModule, "BB-10", "BB-404");
+
+        verify(targetModule, never()).setHomePageContent(any());
+    }
+
+    @Test
     void testMergedWorkItemsWhichAreAlreadyInPlaceAreNotMoved() {
         String documentContent = anchor("h2", "BB-1") + anchor("h3", "BB-10") + anchor("div", "BB-11")
                 + text("existing") + anchor("div", "BB-9");

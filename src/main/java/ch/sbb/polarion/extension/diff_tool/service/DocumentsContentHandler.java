@@ -392,6 +392,26 @@ class DocumentsContentHandler {
     }
 
     /**
+     * Gives the heading of a work item the level which the heading of another work item has on the same page.
+     */
+    public void alignHeadingLevel(@NotNull IModule targetModule, @NotNull String workItemId, @NotNull String referenceWorkItemId) {
+        String documentContent = targetModule.getHomePageContent() == null ? "" : targetModule.getHomePageContent().getContent();
+        Matcher anchorMatcher = Pattern.compile(ANCHOR_REGEX.formatted(Pattern.quote(workItemId))).matcher(documentContent);
+        Matcher referenceMatcher = Pattern.compile(ANCHOR_REGEX.formatted(Pattern.quote(referenceWorkItemId))).matcher(documentContent);
+        if (!anchorMatcher.find() || !referenceMatcher.find()) {
+            return;
+        }
+        String tag = anchorMatcher.group("tag");
+        String referenceTag = referenceMatcher.group("tag");
+        if (tag.equals(referenceTag)) {
+            return;
+        }
+        String anchor = anchorMatcher.group();
+        String alignedAnchor = "<" + referenceTag + anchor.substring(tag.length() + 1, anchor.length() - tag.length() - 1) + referenceTag + ">";
+        targetModule.setHomePageContent(Text.html(documentContent.substring(0, anchorMatcher.start()) + alignedAnchor + documentContent.substring(anchorMatcher.end())));
+    }
+
+    /**
      * IDs of the comments which are written on the text between the given work items, i.e. the comments a merge of
      * these work items takes along with that text.
      */
