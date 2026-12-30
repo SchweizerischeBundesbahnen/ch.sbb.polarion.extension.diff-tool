@@ -110,7 +110,8 @@ public class DocumentsChapterMergeService {
     /**
      * Where the merged chapter is placed in the target document.
      *
-     * @param parentWorkItem work item of the node the merged chapter becomes a child of
+     * @param parentWorkItem work item of the node the merged chapter becomes a child of, {@code null} for the root
+     *                       node of the document, which has no work item
      * @param index          position among the children of that node
      */
     @VisibleForTesting
@@ -330,7 +331,7 @@ public class DocumentsChapterMergeService {
             // Between two work items: nothing of this merge is in the target document yet, so a merge which stops
             // here leaves it as it was - the transaction this runs in is rolled back by the exception.
             checkStillWanted(abortRequested);
-            IModule.IStructureNode parentNode = resolveParentNode(context, sourceNode, insertionPoint, targetChapterWorkItem);
+            IModule.IStructureNode parentNode = resolveParentNode(context, sourceNode, insertionPoint);
             if (sourceNode.parentId() != null && parentNode == null) {
                 // Its parent didn't make it into the target document, so placing this item would tear the chapter apart
                 context.reportChapterEntry(CREATION_FAILED, "workitem '%s' was skipped because its parent workitem '%s' could not be merged"
@@ -342,6 +343,11 @@ public class DocumentsChapterMergeService {
                 IWorkItem targetWorkItem = processNode(sourceNode, context, parentNode, index);
                 if (targetWorkItem != null) {
                     context.bindCopy(sourceNode.workItem(), targetWorkItem);
+                    if (sourceNode.parentId() == null && insertionPoint.parentWorkItem() == null) {
+                        // Polarion makes a heading below the root node the title of the document (h1). The reload
+                        // builds the structure from the page, so the level has to be right before it.
+                        documentsContentHandler.alignHeadingLevel(context.getTargetModule(), targetWorkItem.getId(), targetChapterWorkItem.getId());
+                    }
                     mergeService.reloadModule(context.getTargetModule());
                 }
             } catch (Exception e) {
@@ -503,10 +509,10 @@ public class DocumentsChapterMergeService {
     }
 
     private @Nullable IModule.IStructureNode resolveParentNode(@NotNull DocumentsChapterMergeContext context, @NotNull SourceNode sourceNode,
-                                                               @NotNull InsertionPoint insertionPoint, @NotNull IWorkItem targetChapterWorkItem) {
+                                                               @NotNull InsertionPoint insertionPoint) {
         if (sourceNode.parentId() == null) {
-            IWorkItem parentWorkItem = insertionPoint.parentWorkItem() != null ? insertionPoint.parentWorkItem() : targetChapterWorkItem;
-            return context.getTargetModule().getStructureNodeOfWI(parentWorkItem);
+            IWorkItem parentWorkItem = insertionPoint.parentWorkItem();
+            return parentWorkItem == null ? context.getTargetModule().getRootNode() : context.getTargetModule().getStructureNodeOfWI(parentWorkItem);
         }
         IWorkItem parentCopy = context.getItemMapping().get(sourceNode.parentId());
         return parentCopy == null ? null : context.getTargetModule().getStructureNodeOfWI(parentCopy);
