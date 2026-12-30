@@ -7,13 +7,15 @@ export interface CollectionsDiffRequest {
   targetCollectionId: string;
   linkRole: string;
   config: string;
+  /** The fields diff configuration the "Fields" mode starts with. */
+  fieldsConfig: string;
 }
 
 /**
  * Builds the collections-comparison URL, ported verbatim from
  * `webapp/diff-tool/js/diff-tool-widget-utils.js` (`openCollectionsDiffApplication`). The parameter names,
  * their order and `compareAs=Workitems` are the contract `src/pages/CollectionsPage.jsx` reads; only the
- * percent-encoding is new, as in openWorkItemsDiff.
+ * percent-encoding and `fieldsConfig` are new, the encoding as in openWorkItemsDiff.
  *
  * Returned rather than only opened so the contract can be asserted in a test.
  */
@@ -25,6 +27,7 @@ export function buildCollectionsDiffUrl(request: CollectionsDiffRequest): string
   params.set('targetCollectionId', request.targetCollectionId);
   params.set('linkRole', request.linkRole);
   params.set('config', request.config);
+  params.set('fieldsConfig', request.fieldsConfig);
   params.set('compareAs', 'Workitems');
 
   return `${VIEWER_PATH}?${params.toString()}`;

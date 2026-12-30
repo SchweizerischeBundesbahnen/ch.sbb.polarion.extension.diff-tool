@@ -52,10 +52,16 @@ export default function CollectionsPickerPage() {
     progressMessage: 'Loading configurations',
     errorMessage: 'Error occurred loading configurations',
   });
+  const fieldsConfigurations = useRemoteList<SettingName>({
+    url: sourceProjectId ? `/settings/fields-diff/names?scope=project/${encode(sourceProjectId)}/` : null,
+    progressMessage: 'Loading fields configurations',
+    errorMessage: 'Error occurred loading fields configurations',
+  });
 
   const targetProjectId = params.get('targetProjectId') || projects.items[0]?.id || '';
   const linkRole = params.get('linkRole') || linkRoles.items[0]?.id || '';
   const configuration = params.get('configuration') || configurations.items[0]?.name || '';
+  const fieldsConfiguration = params.get('fieldsConfiguration') || fieldsConfigurations.items[0]?.name || '';
 
   const sourceQuery = params.get('sourceQuery');
   const sourcePage = params.getNumber('sourcePage', 1);
@@ -86,6 +92,7 @@ export default function CollectionsPickerPage() {
       targetCollectionId: targetCollectionId,
       linkRole: linkRole,
       config: configuration,
+      fieldsConfig: fieldsConfiguration,
     });
 
   const table = (
@@ -178,10 +185,18 @@ export default function CollectionsPickerPage() {
           linkRoles={linkRoles.items}
           linkRole={linkRole}
           onLinkRoleChange={(value) => params.update({ linkRole: value })}
+          configurationLabel="WorkItems configuration:"
           configurations={configurations.items}
           configuration={configuration}
           onConfigurationChange={(value) => params.update({ configuration: value })}
-          error={firstError(projects, linkRoles, configurations) ?? sourceSearch.error ?? targetSearch.error}
+          fieldsConfigurations={fieldsConfigurations.items}
+          fieldsConfiguration={fieldsConfiguration}
+          onFieldsConfigurationChange={(value) => params.update({ fieldsConfiguration: value })}
+          error={
+            firstError(projects, linkRoles, configurations, fieldsConfigurations) ??
+            sourceSearch.error ??
+            targetSearch.error
+          }
         />
 
         <div className="columns">

@@ -92,6 +92,13 @@ describe('WorkItemsPickerPage', () => {
     expect(cells.slice(1)).toEqual(['EL-1', 'Title of EL-1', 'Task', 'Open', 'Major']);
   });
 
+  it('offers no fields configuration, which applies to documents only', async () => {
+    await renderPage();
+
+    expect(document.querySelector('label[for="config-selector"]')!.textContent).toBe('Configuration:');
+    expect(document.querySelector('#fields-config-selector')).toBeNull();
+  });
+
   it('links every ID into Polarion, behind the type icon Polarion shows there', async () => {
     await renderPage();
 

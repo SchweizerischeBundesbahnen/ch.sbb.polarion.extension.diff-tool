@@ -803,6 +803,22 @@ class DocumentsChapterMergeServiceTest {
     }
 
     @Test
+    void testChapterIsPlacedUnderTheRootNodeWhenTheTargetDocumentHasNoTitle() {
+        chapter(sourceModule, "2", heading("SOURCE-1"));
+        IModule.IStructureNode targetChapter = chapter(targetModule, "3.1", heading("TARGET-1"));
+        IModule.IStructureNode rootNode = node(null, false);
+        addChild(rootNode, targetChapter);
+        when(targetChapter.getParent()).thenReturn(rootNode);
+        when(targetModule.getRootNode()).thenReturn(rootNode);
+        IWorkItem created = trackerProjectCreates("TARGET-100", "heading");
+
+        inTransaction(() -> documentsChapterMergeService.mergeChapter(params(ChapterMergeMode.COPY, ChapterInsertMode.AFTER)));
+
+        verify(mergeService).insertNode(created, targetModule, rootNode, 1, false);
+        verify(documentsContentHandler).alignHeadingLevel(targetModule, "TARGET-100", "TARGET-1");
+    }
+
+    @Test
     void testFreeContentOfTheChapterIsCopied() {
         chapter(sourceModule, "2", heading("SOURCE-1"));
         chapter(targetModule, "3.1", heading("TARGET-1"));

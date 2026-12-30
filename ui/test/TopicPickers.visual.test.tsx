@@ -53,6 +53,7 @@ function routes() {
     { method: 'GET', match: /\/projects$/, json: PROJECTS },
     { method: 'GET', match: /\/link-roles$/, json: LINK_ROLES },
     { method: 'GET', match: /\/settings\/diff\/names\?/, json: CONFIGURATIONS },
+    { method: 'GET', match: /\/settings\/fields-diff\/names\?/, json: CONFIGURATIONS },
     {
       method: 'GET',
       match: /\/workitems\/search/,
@@ -124,6 +125,9 @@ describe.skipIf(!__PIXEL_REFERENCES__)('navigation topics visual', () => {
   it('collections picker (two columns split by the divider)', async () => {
     await renderTopic('compare-collections', '&targetProjectId=drivepilot');
     await vi.waitFor(() => expect(document.querySelectorAll('input[name="target-collection"]').length).toBe(2));
+    await vi.waitFor(() =>
+      expect(document.querySelector<HTMLSelectElement>('#fields-config-selector')!.value).toBe('Default'),
+    );
 
     await snapshot('collections-picker');
   });
